@@ -96,6 +96,30 @@ class _ChatMessage {
     'audioPath': audioPath,
     'audioDurationMs': audioDurationMs,
   };
+
+  _ChatMessage copyWith({
+    String? role,
+    String? text,
+    String? verdict,
+    String? type,
+    String? errorCode,
+    List<AskAICitation>? citations,
+    int? ts,
+    String? ocrText,
+    String? audioPath,
+    int? audioDurationMs,
+  }) => _ChatMessage(
+    role: role ?? this.role,
+    text: text ?? this.text,
+    verdict: verdict ?? this.verdict,
+    type: type ?? this.type,
+    errorCode: errorCode ?? this.errorCode,
+    citations: citations ?? this.citations,
+    ts: ts ?? this.ts,
+    ocrText: ocrText ?? this.ocrText,
+    audioPath: audioPath ?? this.audioPath,
+    audioDurationMs: audioDurationMs ?? this.audioDurationMs,
+  );
 }
 
 class _AiChatScreenState extends State<AiChatScreen> {
@@ -194,12 +218,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_scrollController.hasClients) return;
-      final target = _scrollController.position.maxScrollExtent;
+      // The chat list is `reverse: true`, so offset 0 IS the bottom (the newest
+      // message). Jumping to the max extends would scroll to the OLDEST message.
       if (instant) {
-        _scrollController.jumpTo(target);
+        _scrollController.jumpTo(0);
       } else {
         _scrollController.animateTo(
-          target,
+          0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -272,6 +297,66 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
     final gen = ++_generation;
     await _runAnswer(question, ocrText: userMsg.ocrText, generation: gen);
+  }
+
+  /// Edit the most recent user question: a prefilled dialog replaces the text,
+  /// any AI reply that followed it is dropped as stale, and the question is
+  /// re-answered with the corrected wording.
+  Future<void> _startEdit(int idx) async {
+    if (_busy) return;
+    if (idx < 0 || idx >= _messages.length) return;
+    final m = _messages[idx];
+    if (m.role != 'user') return;
+    // Voice/photo messages carry a real recording or OCR payload — re-editing
+    // them as plain text would break what the pipeline archived.
+    if (m.audioPath != null && m.audioPath!.isNotEmpty) return;
+    if (m.ocrText != null && m.ocrText!.isNotEmpty) return;
+    if (m.text.startsWith('[')) return;
+
+    final controller = TextEditingController(text: m.text);
+    final edited = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final loc = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(loc.translate('aiEditMessage')),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 4,
+            textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: loc.translate('aiEditHint'),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(loc.translate('aiCancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: Text(loc.translate('aiSave')),
+            ),
+          ],
+        );
+      },
+    );
+    if (edited == null) return;
+    final fixed = edited.trim();
+    if (fixed.isEmpty || fixed == m.text) return;
+    setState(() {
+      _messages[idx] = m.copyWith(text: fixed);
+      // Drop the stale AI reply that answered the previous wording.
+      if (idx + 1 < _messages.length && _messages[idx + 1].role == 'ai') {
+        _messages.removeAt(idx + 1);
+      }
+      _busy = true;
+    });
+    _persist();
+    _scrollToBottom();
+    await _runAnswer(fixed, generation: ++_generation);
   }
 
   Future<void> _runAnswer(
@@ -812,29 +897,50 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                      // reverse: index 0 renders the NEWEST message at the
+                      // bottom, so a loaded conversation is already pinned to
+                      // the last message instead of mid-scroll.
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                       itemCount: _messages.length + (_busy ? 1 : 0),
                       itemBuilder: (context, i) {
-                        if (i == _messages.length) {
+                        if (_busy && i == 0) {
                           return _TypeIndicator(phase: _phase);
                         }
-                        final m = _messages[i];
+                        final idx =
+                            _messages.length - 1 - (i - (_busy ? 1 : 0));
+                        final m = _messages[idx];
+                        // Editing is allowed only for the most recent USER
+                        // message (older ones are read-only text you can copy).
+                        final lastUserIdx = _messages.lastIndexWhere(
+                          (e) => e.role == 'user',
+                        );
+                        final prevIdx = idx - 1;
                         final showDate =
-                            i == 0 || !_sameDay(_messages[i - 1].ts, m.ts);
+                            prevIdx < 0 ||
+                            !_sameDay(_messages[prevIdx].ts, m.ts);
                         return Column(
                           children: [
                             if (showDate) _DateSeparator(ts: m.ts),
                             m.role == 'user'
                                 ? _UserBubble(
+                                    key: ValueKey('bubble_$idx'),
                                     text: m.text,
                                     audioPath: m.audioPath,
                                     audioDurationMs: m.audioDurationMs,
+                                    onCopy: m.text.startsWith('[')
+                                        ? null
+                                        : () => _copyMessage(m.text),
+                                    onEdit: idx == lastUserIdx && !_busy
+                                        ? () => _startEdit(idx)
+                                        : null,
                                   )
                                 : _AiBubble(
+                                    key: ValueKey('bubble_$idx'),
                                     message: m,
                                     onCopy: _copyMessage,
                                     onRetry: m.isRetryable
-                                        ? () => _retryFailed(i)
+                                        ? () => _retryFailed(idx)
                                         : null,
                                   ),
                             _TimeLabel(ts: m.ts, alignEnd: m.role == 'user'),
@@ -1312,52 +1418,113 @@ class _UserBubble extends StatelessWidget {
   final String text;
   final String? audioPath;
   final int audioDurationMs;
+  final VoidCallback? onCopy;
+  final VoidCallback? onEdit;
   const _UserBubble({
+    super.key,
     required this.text,
     this.audioPath,
     this.audioDurationMs = 0,
+    this.onCopy,
+    this.onEdit,
   });
+
+  void _showActions(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.bgWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onCopy != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.copy_rounded,
+                  color: AppColors.primaryDark,
+                ),
+                title: const Text('Copy'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onCopy!();
+                },
+              ),
+            if (onEdit != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.edit_rounded,
+                  color: AppColors.primaryDark,
+                ),
+                title: const Text('Edit'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onEdit!();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final audio = audioPath;
+    final actionable = onCopy != null || onEdit != null;
     return Align(
       alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(top: 6, bottom: 6, left: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: const BoxDecoration(
-          color: AppColors.primaryDark,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
-            bottomLeft: Radius.circular(16),
-            bottomRight: Radius.circular(4),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (audio != null && audio.isNotEmpty) ...[
-              _VoiceBubble(
-                path: audio,
-                durationMs: audioDurationMs,
-                color: AppColors.textWhite,
-                accent: AppColors.gold,
-              ),
-              const SizedBox(height: 6),
-            ],
-            Text(
-              text,
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                color: AppColors.textWhite,
-                height: 1.4,
-              ),
+      child: GestureDetector(
+        onLongPress: actionable ? () => _showActions(context) : null,
+        child: Container(
+          margin: const EdgeInsets.only(top: 6, bottom: 6, left: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: const BoxDecoration(
+            color: AppColors.primaryDark,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
+              bottomRight: Radius.circular(4),
             ),
-          ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (audio != null && audio.isNotEmpty) ...[
+                _VoiceBubble(
+                  path: audio,
+                  durationMs: audioDurationMs,
+                  color: AppColors.textWhite,
+                  accent: AppColors.gold,
+                ),
+                const SizedBox(height: 6),
+              ],
+              Text(
+                text,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 14,
+                  color: AppColors.textWhite,
+                  height: 1.4,
+                ),
+              ),
+              if (onCopy != null) ...[
+                const SizedBox(height: 4),
+                GestureDetector(
+                  onTap: onCopy,
+                  child: const Icon(
+                    Icons.copy_rounded,
+                    size: 15,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -1584,7 +1751,12 @@ class _AiBubble extends StatelessWidget {
   final _ChatMessage message;
   final void Function(String) onCopy;
   final VoidCallback? onRetry;
-  const _AiBubble({required this.message, required this.onCopy, this.onRetry});
+  const _AiBubble({
+    super.key,
+    required this.message,
+    required this.onCopy,
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {

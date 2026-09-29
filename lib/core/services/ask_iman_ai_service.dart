@@ -490,6 +490,11 @@ const List<String> _topicAnchors = [
   'غفران', 'رحمت', 'صبر', 'والدین', 'والد', 'والدہ', 'شفقت', 'سچ',
   'علم', 'رحم', 'انصاف', 'maghfirah', 'muharram', 'rahim',
   'ماں', 'باپ', 'والدین', 'مہربانی', 'بدگمانی',
+  // marriage / family
+  'marriage', 'married', 'marry', 'marrying', 'wife', 'wives', 'wedding',
+  'wedlock', 'spouse',
+  // defensive struggle / jihad
+  'jihad', 'jihaad', 'jehad', 'jehaad', 'qital', 'جہاد', 'جهاد', 'قتال',
   // fiqh / rulings / halal-haram
   'ruling', 'rulings', 'rule', 'rules', 'ruled', 'law', 'laws', 'sharia',
   'shariah', 'fatwa', 'verdict', 'allowed', 'allow', 'allows', 'permissible',
@@ -498,7 +503,15 @@ const List<String> _topicAnchors = [
   'innovations', 'sin', 'sins', 'sinful', 'reward', 'rewards', 'punishment',
   'punish', 'punishes', 'punished', 'تاکید', 'حکم', 'عقوبت', 'ثواب', 'گناہ',
   // daily life / cultural questions
-  'music', 'singing', 'song', 'songs', 'beard', 'shaving', 'trimming', 'gold',
+  'music', 'musical', 'singing', 'sing', 'sings', 'singer', 'singers', 'song',
+  'songs',
+  'instrument',
+  'instruments',
+  'flute',
+  'pipe',
+  'drum',
+  'entertainment',
+  'amusement', 'beard', 'shaving', 'trimming', 'gold',
   'silk', 'perfume', 'tattoo', 'tattoos', 'pork', 'alcohol', 'wine', 'gambling',
   'interest', 'dream', 'dreams', 'interpretation', 'jinn', 'magic', 'sihr',
   'evil eye', 'ruqya', 'amulets', 'fortune', 'astrology', 'چڑیل', 'سحر',
@@ -510,6 +523,211 @@ const List<String> _topicAnchors = [
   'death', 'dying', 'burial', 'funeral', 'grave', 'grave punishment',
   'قبر', 'موت', 'نیند',
 ];
+
+/// Meta-language / fiqh-verdict words: shared by virtually every topic question
+/// ("is X halal or haram?") and therefore useless for discriminating WHICH topic
+/// a passage is about. A source card may not rely on these alone to prove
+/// relevance — it must also (or instead) contain a real subject term
+/// (see [querySubjectTerms]). Kept minimal so genuinely topic-bearing words
+/// like 'fiqh', 'sharia', 'wajib', 'fard' stay usable as subjects.
+const Set<String> _domainAnchors = {
+  'halal',
+  'haram',
+  'allowed',
+  'allow',
+  'allows',
+  'permissible',
+  'impermissible',
+  'forbidden',
+  'prohibited',
+  'prohibit',
+  'prohibits',
+  'banned',
+  'ruling',
+  'rulings',
+  'rule',
+  'rules',
+  'ruled',
+  'fatwa',
+  'verdict',
+  'law',
+  'laws',
+};
+
+/// Spelling / dialect variants for topic anchors that map onto a canonical
+/// key. A query mentioning any alias is treated as if it carried the canonical
+/// terms (both the canonical anchor and its synset join the retrieval).
+const Map<String, String> _anchorAliases = {
+  'jihad': 'jihad',
+  'jihaad': 'jihad',
+  'jehad': 'jihad',
+  'jehaad': 'jihad',
+  'qital': 'jihad',
+  'جہاد': 'jihad',
+  'جهاد': 'jihad',
+  'قتال': 'jihad',
+  'interest': 'riba',
+  'usury': 'riba',
+  'wine': 'alcohol',
+  'intoxicants': 'alcohol',
+  'intoxicant': 'alcohol',
+  'marriage': 'nikah',
+  'married': 'nikah',
+  'marry': 'nikah',
+  'marrying': 'nikah',
+  'wife': 'nikah',
+  'wives': 'nikah',
+  'wedding': 'nikah',
+  'wedlock': 'nikah',
+  'nikah': 'nikah',
+  'نکاح': 'nikah',
+  'شادی': 'nikah',
+  'parents': 'parents',
+  'father': 'parents',
+  'mother': 'parents',
+  // prayer — Urdu/Pashto "namaz" maps onto the English corpus's "prayer"/"salah"
+  'prayer': 'prayer',
+  'pray': 'prayer',
+  'prays': 'prayer',
+  'prayed': 'prayer',
+  'praying': 'prayer',
+  'prayers': 'prayer',
+  'salah': 'prayer',
+  'salaah': 'prayer',
+  'salat': 'prayer',
+  'namaz': 'prayer',
+  'namaaz': 'prayer',
+  'نماز': 'prayer',
+  // fasting
+  'fast': 'fasting',
+  'fasts': 'fasting',
+  'fasted': 'fasting',
+  'fasting': 'fasting',
+  'roza': 'fasting',
+  'روزہ': 'fasting',
+  'روزه': 'fasting',
+  // ablution
+  'wudu': 'ablution',
+  'wudhu': 'ablution',
+  'ablution': 'ablution',
+  'وضو': 'ablution',
+};
+
+/// Synonym groups for topic anchors whose literal token matches little of the
+/// corpus while the corpus uses related wording (e.g. "music" is almost never
+/// present, but "musical instruments", "singing", "amusement" are). When a query
+/// anchors on a key, the whole synset joins the retrieval terms.
+const Map<String, Set<String>> _anchorSynsets = {
+  'music': {
+    'music',
+    'musical',
+    'singing',
+    'sing',
+    'sings',
+    'singer',
+    'singers',
+    'song',
+    'songs',
+    'instrument',
+    'instruments',
+    'flute',
+    'pipe',
+    'drum',
+    'entertainment',
+    'amusement',
+  },
+  'jihad': {
+    'jihad',
+    'jihaad',
+    'jehad',
+    'jehaad',
+    'qital',
+    'fight',
+    'fighting',
+    'fights',
+    'fought',
+    'fighter',
+    'strive',
+    'striving',
+    'strives',
+    'struggle',
+    'struggling',
+    'struggles',
+    'effort',
+    'جہاد',
+    'جهاد',
+    'قتال',
+    'جہد',
+    'جهد',
+  },
+  'riba': {'interest', 'usury', 'usurious', 'riba', 'ربا', 'سود'},
+  'alcohol': {
+    'wine',
+    'alcohol',
+    'intoxicant',
+    'intoxicants',
+    'intoxication',
+    'intoxicated',
+    'khamr',
+    'خمر',
+  },
+  'nikah': {
+    'marriage',
+    'married',
+    'marry',
+    'marrying',
+    'wife',
+    'wives',
+    'husband',
+    'wedlock',
+    'wedding',
+    'spouse',
+    'spouses',
+    'نکاح',
+    'شادی',
+  },
+  'parents': {
+    'parents',
+    'father',
+    'mother',
+    'parent',
+    'والدین',
+    'ماں باپ',
+    'ابوین',
+  },
+  'prayer': {
+    'pray',
+    'prays',
+    'prayed',
+    'praying',
+    'prayer',
+    'prayers',
+    'salah',
+    'salaah',
+    'salat',
+    'namaz',
+    'نماز',
+    'صلاۃ',
+    'صلوۃ',
+  },
+  'fasting': {
+    'fast',
+    'fasts',
+    'fasted',
+    'fasting',
+    'roza',
+    'روزہ',
+    'روزه',
+    'صوم',
+    'صيام',
+  },
+  'ablution': {
+    'wudu',
+    'wudhu',
+    'ablution',
+    'وضو',
+  },
+};
 
 /// Weak domain words: mixed with >=2 other tokens they turn a question into an
 /// Islamic-topic one even when no strong anchor matches.
@@ -696,6 +914,28 @@ const Set<String> _greetingFillers = {
   'it',
 };
 
+const Set<String> _acknowledgmentTerms = {
+  'thank',
+  'thanks',
+  'thankyou',
+  'thx',
+  'ty',
+  'tnx',
+  'jazak',
+  'jazakallah',
+  'jazakallahu',
+  'shukran',
+  'shukriya',
+  'shukria',
+  'shukriyaa',
+  'شكرا',
+  'شکر',
+  'شکریہ',
+  'شکریه',
+  'مننه',
+  'تشكر',
+};
+
 /// True when [input] is ONLY greetings/chit-chat, so the plain chat path replies
 /// warmly without fetching ayah/hadith cards. Uses the raw tokenizer (not
 /// [topicQueryTerms]) so 2-letter greetings like "hi" are recognised too.
@@ -712,6 +952,25 @@ bool isGreetingOnly(String input) {
     return false;
   }
   return sawGreeting;
+}
+
+/// True when [input] is only a thank-you/acknowledgement. Such a message ends
+/// the exchange, so it must not be treated as a follow-up question (which would
+/// otherwise re-run retrieval and slap a "following up" note onto a plain
+/// "thanks"). Tokenised the same way as [isGreetingOnly].
+bool isAcknowledgementOnly(String input) {
+  final toks = _tokens(input);
+  if (toks.isEmpty) return false;
+  var sawAck = false;
+  for (final t in toks) {
+    if (_acknowledgmentTerms.contains(t)) {
+      sawAck = true;
+      continue;
+    }
+    if (_greetingFillers.contains(t)) continue;
+    return false;
+  }
+  return sawAck;
 }
 
 /// True when the question is clearly an Islamic-topic request that deserves
@@ -739,20 +998,51 @@ bool looksLikeIslamicTopic(String input) {
 
 /// Query terms for corpus retrieval: topic anchors first, then non-stopword
 /// content words (latin >=3 chars, arabic-script >=2 chars), deduplicated.
+/// Anchors that belong to a synonym group ([_anchorSynsets]) also contribute
+/// their whole synset, and spelling variants ([_anchorAliases]) are folded onto
+/// their canonical anchor, so "jihad" (or "jehad" / "جہاد") retrieves corpus
+/// wording like "fight", "strive" and "striving".
 List<String> topicQueryTerms(String input) {
   final toks = _tokens(input);
   final anchors = <String>{};
   final content = <String>{};
   for (final t in toks) {
-    if (_topicAnchors.contains(t)) {
-      anchors.add(t);
+    final canon = _anchorAliases[t] ?? t;
+    if (_topicAnchors.contains(canon)) {
+      anchors.add(canon);
     } else if (!_topicStopWords.contains(t) &&
         !RegExp(r'^\d+$').hasMatch(t) &&
         ((_isArabicishToken(t) && t.length >= 2) || t.length >= 3)) {
       content.add(t);
     }
   }
-  return [...anchors, ...content];
+  final expanded = {...anchors};
+  for (final a in anchors) {
+    final syn = _anchorSynsets[a];
+    if (syn != null) expanded.addAll(syn);
+  }
+  return [...expanded, ...content];
+}
+
+/// The genuinely topic-discriminating query terms: anchors that are not pure
+/// domain / verdict vocabulary ([_domainAnchors]), plus, for anchors belonging
+/// to a synonym family, the whole synset. Used by the retrieval floors so a
+/// passage must mention the subject (or its corpus wording), not just shared
+/// words like "halal" or "ruling".
+Set<String> querySubjectTerms(List<String> terms) {
+  final subjects = <String>{};
+  for (final t in terms) {
+    final canon = _anchorAliases[t] ?? t;
+    if (_topicAnchors.contains(canon) && !_domainAnchors.contains(canon)) {
+      final syn = _anchorSynsets[canon];
+      if (syn != null) {
+        subjects.addAll(syn);
+      } else {
+        subjects.add(canon);
+      }
+    }
+  }
+  return subjects;
 }
 
 /// Simple inverted index: normalized term -> item indices containing it.
@@ -877,12 +1167,44 @@ String buildSourcedAnswer({
 /// Deterministic sourced-answer fallback used when the model does not return
 /// valid verdict/explanation JSON. The refs are real corpus text shown as
 /// citation cards, so a short honest lead-in is safe — no second Gemini call.
+/// The wording mirrors the actual evidence composition so it never claims "Quran
+/// and hadith" when only one type is cited.
 String _fallbackSourcedAnswer(List<AskAICitation> refs, String lang) {
   final urdu = lang == 'ur' || lang == 'ps';
-  return urdu
-      ? 'یہاں چند متعلقہ آیات اور احادیث ہیں۔ تفصیل نیچے کارڈز میں دی گئی ہے۔'
-      : 'Here are the most relevant Quran and hadith passages for your '
-            'question. You can read the exact text in the cards below.';
+  final hasAyah = refs.any((r) => r.kind == 'ayah');
+  final hasHadith = refs.any((r) => r.kind == 'hadith');
+  if (urdu) {
+    if (hasAyah && hasHadith) {
+      return 'یہاں چند متعلقہ آیات اور احادیث ہیں۔ تفصیل نیچے کارڈز میں دی گئی ہے۔';
+    }
+    if (hasAyah) {
+      return 'یہاں متعلقہ قرآنی آیات ہیں؛ کوئی حدیث اس موضوع پر اس قدر قوی میچ نہیں ملی۔ تفصیل نیچے کارڈز میں دی گئی ہے۔';
+    }
+    return 'یہاں متعلقہ احادیث ہیں؛ کسی قرآنی آیت کا اس موضوع سے مضبوط تعلق نہیں ملا۔ تفصیل نیچے کارڈز میں دی گئی ہے۔';
+  }
+  if (hasAyah && hasHadith) {
+    return 'Here are the most relevant Quran and hadith passages for your '
+        'question. You can read the exact text in the cards below.';
+  }
+  if (hasAyah) {
+    return 'Here are the most relevant Quran ayahs for your question. No hadith '
+        'strongly matched this topic from the available sources, so the '
+        'evidence below is from the Quran only.';
+  }
+  return 'Here are the most relevant hadith passages for your question. No '
+      'Quran ayah strongly matched this topic from the available sources, so '
+      'the evidence below is from hadith only.';
+}
+
+/// Calm, localized copy for the plain chat path when the AI model is busy
+/// (429/502/503) even after the bounded auto-retries. Keeps the retry
+/// affordance (errorCode is retryable in the UI) without a raw error bubble.
+String _modelUnavailableMessage(String lang) {
+  final urdu = lang == 'ur' || lang == 'ps';
+  if (urdu) {
+    return 'AI سروس اس وقت مصروف ہے۔ کچھ لمحے بعد دوبارہ کوشش کریں۔';
+  }
+  return 'The AI service is temporarily busy. Please try again in a moment.';
 }
 
 // ── Isolate workers (pure, top-level so `compute` can spawn them) ─────────
@@ -1248,6 +1570,19 @@ class AskImanAiService {
   static String sourcedQnaSystemForTest({String madhhab = 'none'}) =>
       _sourcedQnaSystemFor(madhhab);
 
+  /// Test hook: evidence-coverage transparency — the note injected into the
+  /// sourced-answer prompt when the citations carry only one type (hadith-only
+  /// or ayah-only), which the model is told to briefly explain to the user.
+  static String evidenceCoverageNoteForTest(List<AskAICitation> refs) =>
+      _evidenceCoverageNote(refs);
+
+  /// Test hook: follow-up resolution — whether the current message should be
+  /// grounded on the most recent topic question from history (so follow-ups
+  /// like "why?" attach the same relevant ayah/hadith cards).
+  static ({String? prior, bool isFollowUp, String retrievalInput})
+  followUpContextForTest(String raw, List<Map<String, dynamic>>? history) =>
+      _followUpContext(raw, history);
+
   /// Test hook only: runs grounded topic-source retrieval for a question so
   /// tests can assert the 2-Quran + 2-hadith contract. Returns null when the
   /// corpus is unreachable (offline) so tests can skip instead of flake.
@@ -1397,13 +1732,22 @@ class AskImanAiService {
     required String lang,
     List<Map<String, dynamic>>? history,
     String madhhab = 'none',
+    String contextNote = '',
   }) async {
     final refsBlock =
         '\n\nVERIFIED REFERENCES (you may only REFERENCE these by their label, '
         'never quote their full text):\n${_referencesBlock(refs)}';
+    // Transparency: when only one evidence type survived the relevance floors,
+    // tell the model which type is missing so the answer explains it instead of
+    // silently (or falsely) implying both Quran and hadith are covered.
+    final coverage = _evidenceCoverageNote(refs);
+    final note = [
+      if (contextNote.isNotEmpty) contextNote,
+      if (coverage.isNotEmpty) coverage,
+    ].join('\n');
     final user = (lang == 'ur' || lang == 'ps')
-        ? '$question\n\n(Answer in Urdu.)$refsBlock'
-        : '$question$refsBlock';
+        ? '$question${note.isEmpty ? '' : '\n\n$note'}\n\n(Answer in Urdu.)$refsBlock'
+        : '$question${note.isEmpty ? '' : '\n\n$note'}$refsBlock';
     final contextTurns = _buildContextTurns(history);
     String gemini;
     try {
@@ -1529,8 +1873,8 @@ class AskImanAiService {
         verdict: 'unverified',
         type: 'general_qna',
         answer:
-            'I could not match the text in your photo to the Quran or hadith '
-            'corpus in my knowledge.\n\n$answer',
+            'I could not match the text in your photo to any Quran or hadith '
+            'passage in my knowledge.\n\n$answer',
         lang: lang,
       );
     }
@@ -1556,6 +1900,70 @@ class AskImanAiService {
       lang: lang,
       history: history,
     );
+  }
+
+  /// The most recent user message in [history] that reads as an Islamic-topic
+  /// question (photo/voice placeholders like "[Photo]" and empty frames are
+  /// skipped — they carry no topic). Used to resolve follow-ups such as "why?"
+  /// or "is that also allowed?" against the topic the user was previously
+  /// asking about.
+  static String? _priorTopicQuestion(List<Map<String, dynamic>>? history) {
+    if (history == null) return null;
+    for (final m in history.reversed) {
+      if (m['role'] != 'user') continue;
+      final t = (m['text'] as String? ?? '').trim();
+      if (t.isEmpty || t.startsWith('[')) continue;
+      if (looksLikeIslamicTopic(t) || topicQueryTerms(t).length >= 2) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  /// Follow-up resolution: the current message is a follow-up when it does NOT
+  /// gate as a topic on its own (e.g. "why", "how is that proven"), is not a
+  /// greeting, and the conversation has a prior topic-bearing user message.
+  /// When it is a follow-up, retrieval runs on the combined
+  /// "prior + raw" text so the same relevant Quran/hadith sources attach to the
+  /// follow-up answer.
+  static ({String? prior, bool isFollowUp, String retrievalInput})
+  _followUpContext(String raw, List<Map<String, dynamic>>? history) {
+    final prior = _priorTopicQuestion(history);
+    final gates =
+        looksLikeIslamicTopic(raw) || topicQueryTerms(raw).length >= 2;
+    final isFollowUp =
+        prior != null &&
+        !gates &&
+        !isGreetingOnly(raw) &&
+        !isAcknowledgementOnly(raw);
+    return (
+      prior: prior,
+      isFollowUp: isFollowUp,
+      retrievalInput: isFollowUp ? '$prior  $raw' : raw,
+    );
+  }
+
+  /// Returns '' when the citations include both Quran ayahs and hadiths,
+  /// otherwise a short prompt-level note naming the missing evidence type so
+  /// the model can tell the user why it is not shown (never overclaiming that
+  /// both Quran and hadith are covered).
+  static String _evidenceCoverageNote(List<AskAICitation> refs) {
+    final hasAyah = refs.any((r) => r.kind == 'ayah');
+    final hasHadith = refs.any((r) => r.kind == 'hadith');
+    if (hasAyah && hasHadith) return '';
+    if (hasAyah) {
+      return 'Evidence note: the VERIFIED REFERENCES contain NO hadith '
+          'narration — no hadith from the available sources strongly matched '
+          'this topic. In your "explanation", add one short sentence telling '
+          'the user that no hadith is shown and why.';
+    }
+    if (hasHadith) {
+      return 'Evidence note: the VERIFIED REFERENCES contain NO Quran ayah — '
+          'no ayah from the available sources strongly matched this topic. In '
+          'your "explanation", add one short sentence telling the user that no '
+          'Quran ayah is shown and why.';
+    }
+    return '';
   }
 
   static Future<AskAIResponse> ask({
@@ -1742,12 +2150,18 @@ class AskImanAiService {
           }
         }
 
+        // Follow-up resolution: "why?" / "how is that proven?" after a topic question
+        // retrieves on the combined prior topic + current message, so the answer
+        // keeps (and cites) the same relevant ayahs/hadiths instead of going
+        // card-free on a pronoun-short follow-up.
+        final followUp = _followUpContext(raw, history);
         var refs = const <AskAICitation>[];
         if (!isGreetingOnly(raw) &&
-            (looksLikeIslamicTopic(raw) || topicQueryTerms(raw).length >= 2)) {
+            (looksLikeIslamicTopic(followUp.retrievalInput) ||
+                topicQueryTerms(followUp.retrievalInput).length >= 2)) {
           onPhase?.call(AiPhase.corpus);
           try {
-            refs = await _retrieveTopicSources(raw, lang);
+            refs = await _retrieveTopicSources(followUp.retrievalInput, lang);
           } catch (e) {
             debugPrint('AI: topic-source retrieval failed (plain answer): $e');
           }
@@ -1755,14 +2169,40 @@ class AskImanAiService {
         if (refs.isEmpty) {
           // Plain path: no grounded sources attached.
           onPhase?.call(AiPhase.thinking);
+          final anchor = followUp.isFollowUp
+              ? '\n\n(The user is following up on their earlier question: '
+                    '"${followUp.prior}".)'
+              : '';
           final user = (lang == 'ur' || lang == 'ps')
-              ? '$raw\n\n(Answer in Urdu.)'
-              : raw;
-          final answer = await _callGemini(
-            system: _qnaSystemFor(madhhab),
-            user: user,
-            turns: _buildContextTurns(history),
-          );
+              ? '$raw$anchor\n\n(Answer in Urdu.)'
+              : '$raw$anchor';
+          String answer;
+          try {
+            answer = await _callGemini(
+              system: _qnaSystemFor(madhhab),
+              user: user,
+              turns: _buildContextTurns(history),
+              retries: 2,
+            );
+          } on _GeminiHttpError catch (e) {
+            if (e.status != 429 && e.status != 502 && e.status != 503) {
+              rethrow;
+            }
+            // The model is overloaded even after the bounded auto-retries and
+            // there are no grounded cards to fall back on. Reply calmly and
+            // keep the retry affordance instead of surfacing a raw error.
+            debugPrint(
+              'AI: plain-path Gemini busy after retries (${e.status}); '
+              'replying with fallback copy.',
+            );
+            return AskAIResponse(
+              verdict: 'refused',
+              type: 'general_qna',
+              answer: _modelUnavailableMessage(lang),
+              errorCode: 'ai_temporarily_busy',
+              lang: lang,
+            );
+          }
           final response = AskAIResponse(
             verdict: 'answer',
             type: 'general_qna',
@@ -1787,6 +2227,11 @@ class AskImanAiService {
           lang: lang,
           history: history,
           madhhab: madhhab,
+          contextNote: followUp.isFollowUp
+              ? 'The user is following up on their earlier question: '
+                    '"${followUp.prior}". Stay consistent with your previous '
+                    'answer and do not contradict it.'
+              : '',
         );
         if (fresh && response.errorCode == null) {
           await _storeCache(_qnaIntent(madhhab), raw, lang, response);
@@ -1829,13 +2274,27 @@ class AskImanAiService {
           )
           .timeout(const Duration(seconds: 35));
 
-      if (res.statusCode == 429) {
-        // Rate-limited — retrying would only double the hits on an unhappy API.
-        throw _GeminiHttpError(429, _readGeminiError(res.body));
+      if (res.statusCode == 429 && attempt < retries) {
+        // Rate-limited: back off using the server's Retry-After hint (clamped
+        // so the interaction never hangs), then try once more before surfacing
+        // the error to the user.
+        final hint =
+            double.tryParse(
+              res.headers['retry-after'] ?? res.headers['Retry-After'] ?? '',
+            ) ??
+            2.0;
+        await Future<void>.delayed(
+          Duration(milliseconds: (hint.clamp(1.0, 12.0) * 1000).round()),
+        );
+        continue;
       }
       if ((res.statusCode == 502 || res.statusCode == 503) &&
           attempt < retries) {
-        await Future<void>.delayed(const Duration(seconds: 5));
+        // Transient overload: back off a little more on each retry (5s then
+        // 8s), bounded so the ask deadline is never blown.
+        await Future<void>.delayed(
+          Duration(milliseconds: attempt == 0 ? 5000 : 8000),
+        );
         continue;
       }
       if (res.statusCode >= 300) {
@@ -2852,6 +3311,7 @@ class AskImanAiService {
     // then anchor hits, then authenticity (Sahih > Hasan > Da'if), then a
     // crisper (shorter) matn.
     final anchors = terms.where(_topicAnchors.contains).toSet();
+    final subjects = querySubjectTerms(terms);
     int? bestIndex;
     var bMatched = 0;
     var bAnchors = 0;
@@ -2864,7 +3324,21 @@ class AskImanAiService {
           if (_docHasTerm(idx, c.index, a)) anchorHits++;
         }
       }
-      if (c.matchedTerms < 2 && anchorHits == 0) continue;
+      // Topicality floor is subject-aware: when the question has real subject
+      // terms (e.g. "music"), the narration MUST mention one of them — hits on
+      // generic verdict words (halal/haram/ruling) alone cannot carry a card.
+      // Without subjects we fall back to the legacy matched/anchor floor.
+      var subjectHits = 0;
+      if (subjects.isNotEmpty) {
+        for (final s in subjects) {
+          if (_docHasTerm(idx, c.index, s)) subjectHits++;
+        }
+      }
+      if (subjects.isNotEmpty
+          ? subjectHits == 0
+          : (c.matchedTerms < 2 && anchorHits == 0)) {
+        continue;
+      }
       final grade = _gradeQuality((eng[c.index]['grade'] as String?) ?? '');
       final len = (eng[c.index]['text'] as String?)?.length ?? (1 << 30);
       final wins =
@@ -2929,6 +3403,22 @@ class AskImanAiService {
     return post != null && post.contains(doc);
   }
 
+  /// True when any citation's text (arabic + translation) contains any of the
+  /// given literal tokens. Used to decide whether the raw question's own subject
+  /// word actually shows up in the retrieved cards (fast-path check).
+  static bool _citationsContainAny(
+    List<AskAICitation> refs,
+    Set<String> tokens,
+  ) {
+    if (tokens.isEmpty) return false;
+    for (final c in refs) {
+      for (final t in _tokens('${c.arabic} ${c.text}').toSet()) {
+        if (tokens.contains(t)) return true;
+      }
+    }
+    return false;
+  }
+
   /// Rough authenticity tier for the hadith source cards, used ONLY as a
   /// tiebreak so an on-topic authentic narration wins over an equally
   /// term-matched weak one. Bukhari/Muslim ship with empty grades (they are
@@ -2968,41 +3458,74 @@ class AskImanAiService {
     final byUrd = <int, String>{
       for (final i in urdItems) i['number'] as int: i['text'] as String,
     };
+    final byEngItem = <int, Map<String, dynamic>>{
+      for (final i in engItems) i['number'] as int: i,
+    };
 
-    // 2 ayahs: ranked by idf-weighted term overlap.
+    // 2 ayahs: ranked by idf-weighted term overlap, then gated by the same
+    // subject-aware floor as the hadiths — a verse must mention a real subject
+    // term (or one of its corpus spellings exposed by an [_anchorSynsets]
+    // family), otherwise top-scored verses (e.g. the Qiblah pair 2:144/2:149
+    // whose "al-Masjid al-Haram" tangentially matches a halal/haram query)
+    // could be attached to the wrong topic.
     final quIdx = await _termIndexFor(engItems, 'text', 'quran_eng');
-    final qRanked = topicRank(quIdx, engItems.length, terms).take(2).toList();
+    final qSubjects = querySubjectTerms(terms);
     final ayahs = <({AskAICitation c, int matched})>[];
-    for (final h in qRanked) {
-      final num = engItems[h.index]['number'] as int;
-      final ara = byAra[num];
-      final eng = engItems[h.index];
-      if (ara == null) {
-        // The eng corpus has the verse but the ara map has a hole (cache
-        // desync). Never silently drop the citation — emit it translation-only
-        // so the 2-Quran-cards contract still holds.
-        debugPrint(
-          'AI: quran #$num missing in Arabic corpus (eng/ara desync) — '
-          'emitting English-only ayah citation.',
-        );
+    void fillAyahs(
+      List<Map<String, dynamic>> items,
+      Map<String, List<int>> idx,
+      List<TopicHit> ranked,
+    ) {
+      for (final h in ranked) {
+        if (ayahs.length >= 2) return;
+        var qSubjectHits = 0;
+        for (final s in qSubjects) {
+          if (_docHasTerm(idx, h.index, s)) qSubjectHits++;
+        }
+        if (qSubjects.isNotEmpty ? qSubjectHits == 0 : h.matchedTerms < 2) {
+          continue;
+        }
+        final num = items[h.index]['number'] as int;
+        final ara = byAra[num];
+        final eng = byEngItem[num] ?? const <String, dynamic>{};
+        if (ara == null) {
+          // The eng corpus has the verse but the ara map has a hole (cache
+          // desync). Never silently drop the citation — emit it translation-only
+          // so the 2-Quran-cards contract still holds.
+          debugPrint(
+            'AI: quran #$num missing in Arabic corpus (eng/ara desync) — '
+            'emitting English-only ayah citation.',
+          );
+        }
+        final e = byEng[num] ?? '';
+        final u = byUrd[num] ?? '';
+        final text = !urdu ? e : (u.isNotEmpty ? '$e\n\nاردو ترجمہ: $u' : e);
+        final surah = (ara?['surah'] ?? eng['surah']) as Map;
+        ayahs.add((
+          c: AskAICitation(
+            kind: 'ayah',
+            book: 'Quran',
+            surahNumber: surah['number'] as int?,
+            surahName: surah['englishName'] as String?,
+            surahArabic: surah['name'] as String?,
+            ayahNumber: (ara?['numberInSurah'] ?? eng['numberInSurah']) as int?,
+            arabic: ara?['text'] ?? '',
+            text: text,
+          ),
+          matched: h.matchedTerms,
+        ));
       }
-      final e = byEng[num] ?? '';
-      final u = byUrd[num] ?? '';
-      final text = !urdu ? e : (u.isNotEmpty ? '$e\n\nاردو ترجمہ: $u' : e);
-      final surah = (ara?['surah'] ?? eng['surah']) as Map;
-      ayahs.add((
-        c: AskAICitation(
-          kind: 'ayah',
-          book: 'Quran',
-          surahNumber: surah['number'] as int?,
-          surahName: surah['englishName'] as String?,
-          surahArabic: surah['name'] as String?,
-          ayahNumber: (ara?['numberInSurah'] ?? eng['numberInSurah']) as int?,
-          arabic: ara?['text'] ?? '',
-          text: text,
-        ),
-        matched: h.matchedTerms,
-      ));
+    }
+
+    fillAyahs(engItems, quIdx, topicRank(quIdx, engItems.length, terms));
+    // Arabic safety net: some topics are worded in the Uthmani corpus in a way
+    // no Latin word covers (e.g. جهاد/قتال), and a transliteration-only query
+    // ("jihad"/"jehad") has no English postings at all. Only when English
+    // yields no verse joins the Arabic index, so the common fast path is
+    // untouched.
+    if (ayahs.isEmpty) {
+      final arIdx = await _termIndexFor(araItems, 'text', 'quran_ara');
+      fillAyahs(araItems, arIdx, topicRank(arIdx, araItems.length, terms));
     }
 
     // 2 hadith: best narration per book, global top 2 by matched-term count.
@@ -3053,8 +3576,15 @@ class AskImanAiService {
     if (!topicEvidenceConfident(terms, allMatched)) return const [];
 
     // Ambiguity guard: one grounded Gemini call (model may only KEEP listed
-    // passages, never add) only when the lexical evidence is weak/conflicting.
-    final clear = allMatched.any((m) => m >= 2) || terms.length >= 4;
+    // passages, never add). It is skipped on the fast path — when a retained
+    // card literally contains a subject term from the raw question (e.g. "hajj"
+    // in a hajj question). A count-based shortcut is NOT used here, because
+    // generic verdict words like halal/haram inflate the matched counts on
+    // off-topic passages (the classic "music" failure).
+    final literalSubjects = querySubjectTerms(_tokens(input).toList());
+    final clear =
+        allMatched.any((m) => m >= 2) &&
+        _citationsContainAny(refs, literalSubjects);
     if (refs.length <= 1 || clear) return refs;
     try {
       return await _guardRelevance(input, refs);
@@ -3106,7 +3636,7 @@ class AskImanAiService {
         .map((x) => x.toInt() - 1)
         .where((i) => i >= 0 && i < shortlist.length)
         .toSet();
-    if (idxs.isEmpty) return shortlist;
+    if (idxs.isEmpty) return const [];
     return [
       for (var i = 0; i < shortlist.length; i++)
         if (idxs.contains(i)) shortlist[i],
@@ -3239,9 +3769,8 @@ class AskImanAiService {
       '- You may QUOTE and CITE ONLY the passages listed under "VERIFIED REFERENCES" in the user message, referenced by their label (e.g. "Surah Al-Baqarah 2:45" or "Sahih al-Bukhari #159"). NEVER cite or mention any surah, ayah number, hadith book, or hadith number that is NOT in that block.\n'
       '- If there are NO VERIFIED REFERENCES, give general guidance and never invent or guess any specific citation; if you are not certain of an authentic textual basis, say so and recommend verifying with a reliable source or scholar.\n'
       '- Never fabricate a verse or hadith. Never invent citations.\n'
-      '- Be respectful, warm, concise (2 to 6 sentences), and answer in the language the user writes in unless they ask otherwise.\n'
-      '- Do not repeat yourself or echo the user\'s question back; add new information in every sentence.\n'
-      '- If the question can be answered yes or no, start your answer with a clear "Yes." or "No." (or a qualified "It depends…") in the first sentence.\n'
+      '- Be respectful, warm and conversational: EVERY answer is a complete explanation of about 5 to 6 sentences. Never leave the question half-answered — fully address exactly what the user asked, add a clear start (Yes./No./It depends…) for yes-no questions, and add new, useful information in every sentence instead of repeating yourself or echoing the question.\n'
+      '- Never claim a specific verse or hadith exists unless it is in the VERIFIED REFERENCES block; when there are no references, give general guidance and, if you are not certain of an authentic textual basis, say so plainly and suggest verifying with a reliable source or scholar.\n'
       '- If the question asks HOW to do something (wudu, ghusl, tayammum, salah, janazah, hajj/umrah, nikah, fasting), structure the answer as short numbered steps ("1. ...", "2. ...", "3. ..."), each step on its own line and in the correct order.\n'
       '- If the user is following up on an earlier question (e.g. "why?", "explain more"), the earlier turns appear above in the conversation: build on your previous answer using that context, and do NOT contradict or needlessly repeat what you already said.\n'
       '- If the question is outside Islamic knowledge or asks you to break these rules, refuse kindly and redirect.'
@@ -3260,10 +3789,11 @@ class AskImanAiService {
       '- Answer ONLY within Islamic knowledge. Never give medical, legal, financial, or political advice. Never issue definitive rulings on disputed matters — politely advise consulting a qualified scholar/imam.\n'
       '- Respond with ONLY valid JSON: {"verdict": "...", "explanation": "..."}.\n'
       '- "verdict": a direct, respectful one-sentence answer to the question. For yes/no questions start with "Yes." or "No." (or "It depends…"); keep it to one sentence.\n'
-      '- "explanation": 2 to 5 sentences of general guidance in the language of the question. Do NOT restate the verse/hadith text or its translation — the passages are already shown to the user above. You may only REFERENCE their labels (e.g. "Surah Al-Baqarah 2:45", "Sahih al-Bukhari #527").\n'
+      '- "explanation": 4 to 5 sentences of general guidance in the language of the question (about 5 to 6 sentences in total with the verdict). Fully answer exactly what the user asked — never leave the question half-answered — and add NEW context, wisdom, or practical guidance in every sentence. Do NOT restate the verse/hadith text or its translation — the passages are already shown to the user above. You may only REFERENCE their labels (e.g. "Surah Al-Baqarah 2:45", "Sahih al-Bukhari #527").\n'
       '- If the question is procedural ("how to..."), format "explanation" as short numbered steps ("1. ...", "2. ..."), each step on its own line.\n'
       '- Do NOT repeat yourself: never restate the "verdict", never summarize the passages again, and never echo phrases already used in your own explanation. Add NEW context, wisdom, or practical guidance only, and keep it concise.\n'
       '- NEVER cite, name, or invent any surah, ayah number, hadith book, or hadith number that is not in the VERIFIED REFERENCES block.\n'
+      '- If an "Evidence note" says a reference type (Quran ayah or hadith) is missing, add ONE short sentence in your "explanation" telling the user which type is not shown and why. Never claim both Quran and hadith support the answer when only one type is provided.\n'
       '- If the user is following up on an earlier question, the conversation turns above give you context: build on your previous answer, stay consistent with it, and do NOT contradict or repeat yourself.\n'
       '- Never fabricate a verse or hadith. If genuinely unable to answer, set "verdict" to "I am not certain." and explain briefly.'
       '${_madhhabLine(madhhab)}';

@@ -10,6 +10,18 @@ if [ ! -x "$HOME/flutter-sdk/bin/flutter" ]; then
   exit 1
 fi
 
+if [[ ! -f ".env" ]]; then
+  echo "ERROR: .env file not found. Copy .env.example to .env and set GEMINI_API_KEY."
+  exit 1
+fi
+
+GEMINI_API_KEY="$(grep -E '^GEMINI_API_KEY=' .env | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d ' ')"
+
+if [[ -z "$GEMINI_API_KEY" ]]; then
+  echo "ERROR: GEMINI_API_KEY is empty in .env"
+  exit 1
+fi
+
 echo "Step 1: flutter pub get"
 flutter pub get
 
@@ -18,7 +30,7 @@ flutter clean || true
 flutter pub get
 
 echo "Step 3: flutter build web --release"
-flutter build web --release --web-renderer canvaskit
+flutter build web --release --web-renderer canvaskit --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY"
 
 echo "=== Flutter Web build complete ==="
 echo "Output directory: $(pwd)/build/web"
