@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_service.dart';
-import 'pending_approval_screen.dart';
-import '../../shared/widgets/main_shell.dart';
+import 'auth_navigation.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -34,27 +33,15 @@ class _SignInScreenState extends State<SignInScreen> {
       if (!mounted) return;
       final uid = AuthService.instance.currentUser?.uid;
       if (uid == null) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainShell()),
-          (route) => false,
-        );
+        enterApp(context);
         return;
       }
       final userData = await AuthService.instance.getUserDoc(uid);
       if (!mounted) return;
       if (userData != null && userData['isApproved'] == false) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) =>
-                PendingApprovalScreen(role: userData['role'] ?? 'student'),
-          ),
-          (route) => false,
-        );
+        showPendingApproval(context, userData['role'] ?? 'student');
       } else {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainShell()),
-          (route) => false,
-        );
+        enterApp(context);
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) {

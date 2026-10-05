@@ -18,14 +18,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import 'package:ask_iman/core/providers/locale_provider.dart';
+import 'package:ask_iman/core/providers/theme_provider.dart';
 import 'package:ask_iman/core/theme/app_theme.dart';
 import 'package:ask_iman/web/pages/about_page.dart';
 import 'package:ask_iman/web/pages/calendar_tools_page.dart';
 import 'package:ask_iman/web/pages/coming_soon_page.dart';
 import 'package:ask_iman/web/pages/home_page.dart';
 import 'package:ask_iman/web/pages/names_of_allah_page.dart';
+import 'package:ask_iman/web/pages/quran/surah_reading_page.dart';
+import 'package:ask_iman/web/pages/quran/tafseer_web.dart';
+import 'package:ask_iman/web/pages/quran_page.dart';
 import 'package:ask_iman/web/pages/search_page.dart';
+import 'package:ask_iman/web/widgets/web_navbar.dart';
 
 /// Every route a page could navigate to (dummy targets) so any `context.go`
 /// triggered during layout/taps never throws.
@@ -82,10 +89,16 @@ Future<void> _pumpAt(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   await tester.pumpWidget(
-    MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.getTheme(const Locale('en'), Brightness.light),
-      routerConfig: _harness(page),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+      ],
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.getTheme(const Locale('en'), Brightness.light),
+        routerConfig: _harness(page),
+      ),
     ),
   );
   // Advance a few frames so entrance animations run their first frames.
@@ -176,6 +189,70 @@ void main() {
   ) async {
     for (final s in sizes) {
       await _pumpAt(t, const ComingSoonPage(), s, 'ComingSoon ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  // The Quran section gets its own coverage because it carries the most
+  // layout risk: pinned audio bar, nested reader columns and the 30-tile juz
+  // bookshelf all reflow per width.
+
+  testWidgets('QuranPage renders without overflow at all widths', (t) async {
+    for (final tab in [0, 1, 2]) {
+      for (final s in sizes) {
+        await _pumpAt(
+          t,
+          QuranPage(tab: tab),
+          s,
+          'Quran tab $tab ${sizeLabel(s)}',
+        );
+      }
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('TafseerWeb renders without overflow at all widths', (t) async {
+    // TafseerWeb is intentionally taller than any viewport (it stacks a long
+    // navigator list above the commentary). QuranPage wraps it in a
+    // SingleChildScrollView (quran_page.dart:96), so the test mirrors that
+    // composition instead of pumping it into a fixed-height box.
+    for (final s in sizes) {
+      await _pumpAt(
+        t,
+        const SingleChildScrollView(child: TafseerWeb()),
+        s,
+        'Tafseer ${sizeLabel(s)}',
+      );
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('SurahReadingPage renders without overflow at all widths', (
+    t,
+  ) async {
+    // 2:286 is the longest surah and the worst case for the chunked ayah list.
+    for (final surah in [1, 2, 114]) {
+      for (final s in sizes) {
+        await _pumpAt(
+          t,
+          SurahReadingPage(surahNum: surah),
+          s,
+          'Surah $surah ${sizeLabel(s)}',
+        );
+      }
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('WebNavbar renders without overflow at all widths', (t) async {
+    // The navbar opens the end drawer via Scaffold.of, so it needs a host.
+    for (final s in sizes) {
+      await _pumpAt(
+        t,
+        Scaffold(body: const WebNavbar(currentPath: '/quran')),
+        s,
+        'Navbar ${sizeLabel(s)}',
+      );
     }
     await _settleAndUnmount(t);
   });

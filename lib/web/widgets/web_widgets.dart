@@ -8,57 +8,105 @@
 // All colors use context.figma (ThemeExtension) for proper dark/light mode.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import '../../core/theme/figma_tokens.dart';
 import 'web_animations.dart';
 import 'web_footer.dart';
+
+// ── Canonical content rail ────────────────────────────────────────────────
+// Single source of truth for the website's reading column. Home pinned its
+// sections to 1240 while the Quran section used 1180 and the footer 1200, so
+// the same page could visibly jog by 60px as the reader scrolled. Everything
+// now resolves against this one constant.
+const double kWebContentMaxWidth = 1240;
+
+/// Centres its child inside the canonical reading column and keeps a safe
+/// gutter on narrow viewports. Use for any section that should line up with
+/// the footer and the homepage sections.
+class WebContentRail extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+
+  /// Horizontal breathing room applied outside the rail on every viewport.
+  /// Set to 0 for bands that manage their own inner padding.
+  final double gutter;
+
+  const WebContentRail({
+    super.key,
+    required this.child,
+    this.maxWidth = kWebContentMaxWidth,
+    this.gutter = 24,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inner = gutter <= 0
+        ? child
+        : Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: child,
+          );
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: inner,
+      ),
+    );
+  }
+}
 
 // ── Mint page background ──────────────────────────────────────────────────
 class WebPageScaffold extends StatelessWidget {
   final Widget child;
   final Widget? top;
   final double maxWidth;
+  final Color? backgroundColor;
 
   const WebPageScaffold({
     super.key,
     required this.child,
     this.top,
-    this.maxWidth = 1200,
+    this.maxWidth = kWebContentMaxWidth,
+    this.backgroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: context.figma.surfaceBackground,
+      color: backgroundColor ?? context.figma.surfaceBackground,
       alignment: Alignment.topCenter,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: webScrollPhysics,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ?top,
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: maxWidth),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: child,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 56),
-                  const WebFooter(),
-                ],
+          return ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              physics: webScrollPhysics,
+              dragDevices: {
+                PointerDeviceKind.mouse,
+                PointerDeviceKind.touch,
+                PointerDeviceKind.trackpad,
+                PointerDeviceKind.stylus,
+              },
+            ),
+            child: SingleChildScrollView(
+              physics: webScrollPhysics,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ?top,
+                        WebContentRail(child: child, maxWidth: maxWidth),
+                      ],
+                    ),
+                    const SizedBox(height: 56),
+                    const WebFooter(),
+                  ],
+                ),
               ),
             ),
           );
@@ -399,12 +447,21 @@ class HoverLift extends StatefulWidget {
   final double lift;
   final ValueChanged<bool>? onHoverChanged;
 
+  /// Optional gold glow applied while hovered. Defaults to null, which keeps
+  /// the plain scale + ink-splash behaviour for callers that pass nothing.
+  final Color? glowColor;
+  final double glowBlur;
+  final double glowSpread;
+
   const HoverLift({
     super.key,
     required this.child,
     this.onTap,
     this.lift = 1.02,
     this.onHoverChanged,
+    this.glowColor,
+    this.glowBlur = 22,
+    this.glowSpread = 1,
   });
 
   @override
@@ -432,14 +489,32 @@ class _HoverLiftState extends State<HoverLift> {
             ? Duration.zero
             : const Duration(milliseconds: 160),
         curve: Curves.easeOut,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(FigmaTokens.radiusCard),
-            splashColor: FigmaTokens.accentGoldAmber.withOpacity(0.08),
-            highlightColor: FigmaTokens.accentGoldAmber.withOpacity(0.03),
-            child: widget.child,
+            boxShadow: _hovered && widget.glowColor != null
+                ? [
+                    BoxShadow(
+                      color: widget.glowColor!,
+                      blurRadius: widget.glowBlur,
+                      spreadRadius: widget.glowSpread,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onTap,
+              borderRadius: BorderRadius.circular(FigmaTokens.radiusCard),
+              splashColor: FigmaTokens.accentGoldAmber.withOpacity(0.08),
+              highlightColor: FigmaTokens.accentGoldAmber.withOpacity(0.03),
+              child: widget.child,
+            ),
           ),
         ),
       ),
@@ -452,21 +527,20 @@ class WebDarkBand extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
-  const WebDarkBand({super.key, required this.child, this.maxWidth = 1200});
+  const WebDarkBand({
+    super.key,
+    required this.child,
+    this.maxWidth = kWebContentMaxWidth,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(gradient: FigmaTokens.darkBandGradient),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: child,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: WebContentRail(child: child, maxWidth: maxWidth),
       ),
     );
   }

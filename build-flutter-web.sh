@@ -22,6 +22,10 @@ if [[ -z "$GEMINI_API_KEY" ]]; then
   exit 1
 fi
 
+# Optional: OpenRouter text fallback key. When present it is baked in as a
+# --dart-define; when absent the fallback is simply disabled at runtime.
+OPENROUTER_API_KEY="$(grep -E '^OPENROUTER_API_KEY=' .env | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d ' ' || true)"
+
 echo "Step 1: flutter pub get"
 flutter pub get
 
@@ -30,7 +34,7 @@ flutter clean || true
 flutter pub get
 
 echo "Step 3: flutter build web --release"
-flutter build web --release --web-renderer canvaskit --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY"
+flutter build web --release --web-renderer canvaskit --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY" --dart-define=OPENROUTER_API_KEY="$OPENROUTER_API_KEY"
 
 echo "=== Flutter Web build complete ==="
 echo "Output directory: $(pwd)/build/web"

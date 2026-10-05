@@ -16,11 +16,13 @@ class TranslationTab extends StatefulWidget {
   final String searchQuery;
   final bool useUrduFont;
   final String? arabicFont;
+  final ValueNotifier<int>? subTabSync;
   const TranslationTab({
     super.key,
     this.searchQuery = '',
     this.useUrduFont = false,
     this.arabicFont,
+    this.subTabSync,
   });
 
   @override
@@ -30,15 +32,45 @@ class TranslationTab extends StatefulWidget {
 class _TranslationTabState extends State<TranslationTab>
     with SingleTickerProviderStateMixin {
   late TabController _sub;
+  bool _isUpdating = false;
 
   @override
   void initState() {
     super.initState();
     _sub = TabController(length: 2, vsync: this);
+    _sub.addListener(() {
+      if (_isUpdating) return;
+      _isUpdating = true;
+      widget.subTabSync?.value = _sub.index;
+      _isUpdating = false;
+    });
+    widget.subTabSync?.addListener(_onSync);
+  }
+
+  @override
+  void didUpdateWidget(covariant TranslationTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    oldWidget.subTabSync?.removeListener(_onSync);
+    widget.subTabSync?.addListener(_onSync);
+  }
+
+  void _onSync() {
+    if (_isUpdating || !mounted) return;
+    final target = widget.subTabSync?.value ?? 0;
+    if (_sub.index != target) {
+      _isUpdating = true;
+      _sub.animateTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _isUpdating = false;
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    widget.subTabSync?.removeListener(_onSync);
     _sub.dispose();
     super.dispose();
   }

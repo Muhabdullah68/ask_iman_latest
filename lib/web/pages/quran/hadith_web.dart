@@ -98,61 +98,68 @@ class HadithLibraryPage extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 480),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 48,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const WebSectionHeader(
-                      eyebrow: 'Ahadith',
-                      title: 'Authentic Hadith Library',
-                      subtitle:
-                          'Six canonical collections of the Prophet\'s '
-                          'traditions \u2014 Sahih al-Bukhari, Sahih Muslim, '
-                          'Jami at-Tirmidhi, Sunan Abu Dawud, Sunan an-Nasai '
-                          'and Sunan Ibn Majah.',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1180),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 48,
                     ),
-                    const SizedBox(height: 36),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cols = constraints.maxWidth >= 1020
-                            ? 3
-                            : constraints.maxWidth >= 720
-                            ? 2
-                            : 1;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: kHadithBookSlugs.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: cols,
-                                mainAxisSpacing: 28,
-                                crossAxisSpacing: 28,
-                                childAspectRatio: 1.55,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const WebSectionHeader(
+                          eyebrow: 'Ahadith',
+                          title: 'Authentic Hadith Library',
+                          subtitle:
+                              'Six canonical collections of the Prophet\'s '
+                              'traditions \u2014 Sahih al-Bukhari, Sahih Muslim, '
+                              'Jami at-Tirmidhi, Sunan Abu Dawud, Sunan an-Nasai '
+                              'and Sunan Ibn Majah.',
+                        ),
+                        const SizedBox(height: 36),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cols = constraints.maxWidth >= 1020
+                                ? 3
+                                : constraints.maxWidth >= 720
+                                ? 2
+                                : 1;
+                            return GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: kHadithBookSlugs.length,
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: cols,
+                                    mainAxisSpacing: 28,
+                                    crossAxisSpacing: 28,
+                                    childAspectRatio: 1.55,
+                                  ),
+                              itemBuilder: (context, i) => _BookCover(
+                                slug: kHadithBookSlugs[i],
+                                index: i,
+                                onTap: () => context.go(
+                                  '/quran/hadith/${kHadithBookSlugs[i]}',
+                                ),
                               ),
-                          itemBuilder: (context, i) => _BookCover(
-                            slug: kHadithBookSlugs[i],
-                            index: i,
-                            onTap: () => context.go(
-                              '/quran/hadith/${kHadithBookSlugs[i]}',
-                            ),
-                          ),
-                        );
-                      },
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 56),
+                      ],
                     ),
-                    const SizedBox(height: 56),
-                    const WebFooter(),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const WebFooter(),
+              const SizedBox(height: 72),
+            ],
           ),
         ),
       ),
@@ -183,11 +190,6 @@ class _BookCover extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: palette,
-              ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: figma.accentGoldAmber.withValues(alpha: 0.55),
@@ -201,77 +203,116 @@ class _BookCover extends StatelessWidget {
                 ),
               ],
             ),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Expanded(child: _BookSpine()),
-                    const Spacer(),
-                    const CrescentOrnament(size: 16),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  _bookArabic[slug] ?? '',
-                  textDirection: TextDirection.rtl,
-                  textHeightBehavior: const TextHeightBehavior(
-                    applyHeightToFirstAscent: false,
-                    applyHeightToLastDescent: false,
-                  ),
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                    fontSize: 19,
-                    height: 1.35,
-                    color: figma.accentGoldLight,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _bookName(slug),
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: FigmaTokens.textOnDark,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _bookBlurb(slug),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: FigmaTokens.textOnDark.withValues(alpha: 0.78),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Text(
-                      'READ \u2022 100 HADITHS',
-                      style: TextStyle(
-                        fontFamily: FigmaTokens.fontFamilyUiSans,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
-                        color: figma.accentGoldAmber,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: Image.asset(
+                      'web_assets/home_page/ahadees_book${index + 1}.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: palette,
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 18,
-                      color: figma.accentGoldAmber,
+                  ),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            palette.first.withValues(alpha: 0.72),
+                            palette.last.withValues(alpha: 0.88),
+                          ],
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Expanded(child: _BookSpine()),
+                            const Spacer(),
+                            const CrescentOrnament(size: 16),
+                          ],
+                        ),
+                        const Spacer(),
+                        Text(
+                          _bookArabic[slug] ?? '',
+                          textDirection: TextDirection.rtl,
+                          textHeightBehavior: const TextHeightBehavior(
+                            applyHeightToFirstAscent: false,
+                            applyHeightToLastDescent: false,
+                          ),
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyArabicSerif,
+                            fontSize: 19,
+                            height: 1.35,
+                            color: figma.accentGoldLight,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _bookName(slug),
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: FigmaTokens.textOnDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _bookBlurb(slug),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyUiSans,
+                            fontSize: 12.5,
+                            height: 1.45,
+                            color: FigmaTokens.textOnDark.withValues(alpha: 0.88),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Text(
+                              'READ \u2022 100 HADITHS',
+                              style: TextStyle(
+                                fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.6,
+                                color: figma.accentGoldAmber,
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: figma.accentGoldAmber,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -391,95 +432,104 @@ class HadithBookPage extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 22,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: FigmaTokens.heroGradientLight,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: figma.borderHairline),
-                          ),
-                          child: Row(
-                            children: [
-                              GoldIconBadge(
-                                icon: Icons.menu_book_rounded,
-                                size: 54,
-                                iconSize: 26,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1180),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 22,
                               ),
-                              const SizedBox(width: 18),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _name,
-                                      style: TextStyle(
-                                        fontFamily:
-                                            FigmaTokens.fontFamilyDisplaySerif,
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                        color: figma.textHeading,
-                                      ),
+                              decoration: BoxDecoration(
+                                gradient: FigmaTokens.heroGradientLight,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: figma.borderHairline),
+                              ),
+                              child: Row(
+                                children: [
+                                  GoldIconBadge(
+                                    icon: Icons.menu_book_rounded,
+                                    size: 54,
+                                    iconSize: 26,
+                                  ),
+                                  const SizedBox(width: 18),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _name,
+                                          style: TextStyle(
+                                            fontFamily: FigmaTokens
+                                                .fontFamilyDisplaySerif,
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w900,
+                                            color: figma.textHeading,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${hadiths.length} hadiths \u00b7 '
+                                          '${_bookBlurb(_resolved)}',
+                                          style: TextStyle(
+                                            fontFamily:
+                                                FigmaTokens.fontFamilyUiSans,
+                                            fontSize: 13,
+                                            color: figma.textBody,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${hadiths.length} hadiths \u00b7 '
-                                      '${_bookBlurb(_resolved)}',
-                                      style: TextStyle(
-                                        fontFamily:
-                                            FigmaTokens.fontFamilyUiSans,
-                                        fontSize: 13,
-                                        color: figma.textBody,
-                                      ),
+                                  ),
+                                  Text(
+                                    _bookArabic[_resolved] ?? '',
+                                    textDirection: TextDirection.rtl,
+                                    textHeightBehavior:
+                                        const TextHeightBehavior(
+                                      applyHeightToFirstAscent: false,
+                                      applyHeightToLastDescent: false,
                                     ),
-                                  ],
-                                ),
+                                    style: TextStyle(
+                                      fontFamily:
+                                          FigmaTokens.fontFamilyArabicSerif,
+                                      fontSize: 20,
+                                      height: 1.4,
+                                      color: FigmaTokens.brandDeepGreen,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                _bookArabic[_resolved] ?? '',
-                                textDirection: TextDirection.rtl,
-                                textHeightBehavior: const TextHeightBehavior(
-                                  applyHeightToFirstAscent: false,
-                                  applyHeightToLastDescent: false,
-                                ),
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                                  fontSize: 20,
-                                  height: 1.4,
-                                  color: FigmaTokens.brandDeepGreen,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 28),
+                            ...List.generate(hadiths.length, (i) {
+                              final h = hadiths[i];
+                              final isLast = i == hadiths.length - 1;
+                              return _HadithCard(
+                                number: h['number'] ?? '${i + 1}',
+                                arabic: h['arabic'] ?? '',
+                                english: h['id'] ?? '',
+                                last: isLast,
+                              );
+                            }),
+                            const SizedBox(height: 56),
+                          ],
                         ),
-                        const SizedBox(height: 28),
-                        ...List.generate(hadiths.length, (i) {
-                          final h = hadiths[i];
-                          final isLast = i == hadiths.length - 1;
-                          return _HadithCard(
-                            number: h['number'] ?? '${i + 1}',
-                            arabic: h['arabic'] ?? '',
-                            english: h['id'] ?? '',
-                            last: isLast,
-                          );
-                        }),
-                        const SizedBox(height: 56),
-                        const WebFooter(),
-                        const SizedBox(height: 72),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  const WebFooter(),
+                  const SizedBox(height: 72),
+                ],
               ),
             ),
           ),

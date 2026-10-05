@@ -37,6 +37,27 @@ const String _model = String.fromEnvironment(
   defaultValue: 'gemini-3.6-flash',
 );
 
+const List<String> _modelFallbackChain = [
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-2.5-flash',
+  'gemini-1.5-flash-latest',
+];
+
+const List<int> _backoff503Ms = [3500, 7000, 12000];
+
+// OpenRouter text fallback: used ONLY when the Gemini chain cannot produce a
+// text answer (key absent/invalid, exhausted 429/502/503, timeout, empty
+// body). Vision/audio/video paths stay Gemini-only.
+const String _openRouterApiKey = String.fromEnvironment('OPENROUTER_API_KEY');
+
+const String _openRouterModel = String.fromEnvironment(
+  'OPENROUTER_MODEL',
+  defaultValue: 'qwen/qwen-2.5-72b-instruct',
+);
+
+const String _openRouterBase = 'https://openrouter.ai/api/v1/chat/completions';
+
 const String _genBase =
     'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -721,12 +742,7 @@ const Map<String, Set<String>> _anchorSynsets = {
     'صوم',
     'صيام',
   },
-  'ablution': {
-    'wudu',
-    'wudhu',
-    'ablution',
-    'وضو',
-  },
+  'ablution': {'wudu', 'wudhu', 'ablution', 'وضو'},
 };
 
 /// Weak domain words: mixed with >=2 other tokens they turn a question into an
@@ -1308,10 +1324,36 @@ class AskImanAiService {
   static String? _deviceId;
 
   static String? _runtimeKey;
+  static String? _openRouterRuntimeKey;
+
+  /// Loads the optional OpenRouter key from the git-ignored asset
+  /// assets/secrets/openrouter.key. Runs on every bootstrap so the text
+  /// fallback is ready regardless of how the Gemini key was baked in.
+  static Future<void> _loadOpenRouterKey() async {
+    if (_openRouterApiKey.isNotEmpty) {
+      debugPrint(
+        'AI: using --dart-define OPENROUTER key (length=${_openRouterApiKey.length}).',
+      );
+      return;
+    }
+    if (_openRouterRuntimeKey != null) return;
+    try {
+      final data = await rootBundle.loadString('assets/secrets/openrouter.key');
+      _openRouterRuntimeKey = data.trim().isNotEmpty ? data.trim() : null;
+      debugPrint(
+        'AI: openrouter.key loaded '
+        '${_openRouterRuntimeKey == null ? 'but EMPTY' : '(length=${_openRouterRuntimeKey!.length})'}.',
+      );
+    } catch (_) {
+      // No openrouter.key asset — the fallback simply stays disabled.
+      _openRouterRuntimeKey = null;
+    }
+  }
 
   /// Loads the API key from the git-ignored asset assets/secrets/gemini.key
   /// when no --dart-define key was baked in at build time.
   static Future<void> bootstrap() async {
+    await _loadOpenRouterKey();
     debugPrint(
       'AI: bootstrap() called. _apiKey.isEmpty=${_apiKey.isEmpty}, _runtimeKey=null -> ${_runtimeKey == null}',
     );
@@ -1352,7 +1394,12 @@ class AskImanAiService {
   static String get _effectiveApiKey =>
       _apiKey.isNotEmpty ? _apiKey : (_runtimeKey ?? '');
 
-  static bool get isConfigured => _effectiveApiKey.isNotEmpty;
+  static String get _effectiveOpenRouterKey => _openRouterApiKey.isNotEmpty
+      ? _openRouterApiKey
+      : (_openRouterRuntimeKey ?? '');
+
+  static bool get isConfigured =>
+      _effectiveApiKey.isNotEmpty || _effectiveOpenRouterKey.isNotEmpty;
   static String get configModel => _model;
 
   // ── Cheap gate before any Gemini call ────────────────────────────────────
@@ -2245,7 +2292,65 @@ class AskImanAiService {
   }
 
   // ── Gemini HTTP call ─────────────────────────────────────────────────────
+  /// TEXT-only generation entry point. Runs the Gemini model chain with its
+  /// staggered backoffs, then — on ANY Gemini failure (absent/invalid key,
+  /// exhausted 429/502/503, timeout, empty body) — falls back to the OpenRouter
+  /// text model exactly once. Vision/audio/video paths never land here.
   static Future<String> _callGemini({
+    required String system,
+    required String user,
+    List<({String role, String text})>? turns,
+    double temperature = 0.3,
+    int retries = 1,
+  }) async {
+    if (_effectiveApiKey.isEmpty) {
+      if (_effectiveOpenRouterKey.isEmpty) {
+        throw _GeminiHttpError(401, 'No AI key configured');
+      }
+      debugPrint(
+        'AI: Gemini key not configured; using OpenRouter text fallback.',
+      );
+      return _tryOpenRouterText(
+        system: system,
+        user: user,
+        turns: turns,
+        temperature: temperature,
+      );
+    }
+    try {
+      return await _callGeminiChain(
+        system: system,
+        user: user,
+        turns: turns,
+        temperature: temperature,
+        retries: retries,
+      );
+    } catch (e) {
+      if (e is! _GeminiHttpError && e is! TimeoutException) rethrow;
+      if (_effectiveOpenRouterKey.isEmpty) rethrow;
+      debugPrint(
+        'AI: Gemini chain failed '
+        '(${e is _GeminiHttpError ? e.status : 'timeout'}); '
+        'trying OpenRouter text fallback.',
+      );
+      final original = e;
+      try {
+        return await _tryOpenRouterText(
+          system: system,
+          user: user,
+          turns: turns,
+          temperature: temperature,
+        );
+      } catch (or) {
+        debugPrint(
+          'AI: OpenRouter text fallback failed ($or); re-raising Gemini error.',
+        );
+        throw original;
+      }
+    }
+  }
+
+  static Future<String> _callGeminiChain({
     required String system,
     required String user,
     List<({String role, String text})>? turns,
@@ -2262,65 +2367,102 @@ class AskImanAiService {
       'generationConfig': {'temperature': temperature},
     };
 
-    for (var attempt = 0; attempt <= retries; attempt++) {
-      final res = await http
-          .post(
-            Uri.parse('$_genBase/$_model:generateContent'),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': _effectiveApiKey,
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 35));
+    final chain = _model.isNotEmpty
+        ? [_model, ..._modelFallbackChain.where((m) => m != _model)]
+        : _modelFallbackChain;
 
-      if (res.statusCode == 429 && attempt < retries) {
-        // Rate-limited: back off using the server's Retry-After hint (clamped
-        // so the interaction never hangs), then try once more before surfacing
-        // the error to the user.
-        final hint =
-            double.tryParse(
-              res.headers['retry-after'] ?? res.headers['Retry-After'] ?? '',
-            ) ??
-            2.0;
-        await Future<void>.delayed(
-          Duration(milliseconds: (hint.clamp(1.0, 12.0) * 1000).round()),
-        );
-        continue;
+    _GeminiHttpError? lastError;
+    for (var mi = 0; mi < chain.length; mi++) {
+      final model = chain[mi];
+      for (var attempt = 0; attempt <= retries; attempt++) {
+        final res = await http
+            .post(
+              Uri.parse('$_genBase/$model:generateContent'),
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': _effectiveApiKey,
+              },
+              body: jsonEncode(body),
+            )
+            .timeout(const Duration(seconds: 35));
+
+        if (res.statusCode == 429 && attempt < retries) {
+          final hint =
+              double.tryParse(
+                res.headers['retry-after'] ?? res.headers['Retry-After'] ?? '',
+              ) ??
+              2.0;
+          final ms = (hint * (1 + attempt * 0.5)).clamp(1.0, 15.0) * 1000;
+          await Future<void>.delayed(Duration(milliseconds: ms.round()));
+          continue;
+        }
+        if ((res.statusCode == 502 || res.statusCode == 503) &&
+            attempt < retries) {
+          final step =
+              _backoff503Ms[attempt.clamp(0, _backoff503Ms.length - 1)];
+          await Future<void>.delayed(Duration(milliseconds: step));
+          continue;
+        }
+        if (res.statusCode == 404 && mi < chain.length - 1) {
+          debugPrint(
+            'AI: model $model returned 404; skipping to next fallback.',
+          );
+          lastError = _GeminiHttpError(
+            res.statusCode,
+            _readGeminiError(res.body),
+          );
+          break;
+        }
+        if (res.statusCode >= 300) {
+          final e = _GeminiHttpError(
+            res.statusCode,
+            _readGeminiError(res.body),
+          );
+          final retryable =
+              (e.status == 429 || e.status == 502 || e.status == 503) &&
+              mi < chain.length - 1;
+          if (retryable) {
+            debugPrint(
+              'AI: model $model returned ${e.status}; falling back to ${chain[mi + 1]}.',
+            );
+            lastError = e;
+            break;
+          }
+          throw e;
+        }
+        final j = jsonDecode(res.body) as Map<String, dynamic>;
+        final candidates = (j['candidates'] as List?) ?? [];
+        final parts =
+            (candidates.isNotEmpty &&
+                candidates.first is Map &&
+                (candidates.first as Map)['content'] is Map)
+            ? ((candidates.first as Map)['content'] as Map)['parts'] as List?
+            : null;
+        final text =
+            ((parts ?? [])
+                    .map(
+                      (p) => (p is Map && p['text'] is String)
+                          ? p['text'] as String
+                          : '',
+                    )
+                    .join(''))
+                .trim();
+        if (text.isEmpty) {
+          if (attempt < retries) continue;
+          final e = _GeminiHttpError(200, 'Empty AI response');
+          if (mi < chain.length - 1) {
+            debugPrint(
+              'AI: model $model returned empty body; falling back to ${chain[mi + 1]}.',
+            );
+            lastError = e;
+            break;
+          }
+          throw e;
+        }
+        return text;
       }
-      if ((res.statusCode == 502 || res.statusCode == 503) &&
-          attempt < retries) {
-        // Transient overload: back off a little more on each retry (5s then
-        // 8s), bounded so the ask deadline is never blown.
-        await Future<void>.delayed(
-          Duration(milliseconds: attempt == 0 ? 5000 : 8000),
-        );
-        continue;
-      }
-      if (res.statusCode >= 300) {
-        throw _GeminiHttpError(res.statusCode, _readGeminiError(res.body));
-      }
-      final j = jsonDecode(res.body) as Map<String, dynamic>;
-      final candidates = (j['candidates'] as List?) ?? [];
-      final parts =
-          (candidates.isNotEmpty &&
-              candidates.first is Map &&
-              (candidates.first as Map)['content'] is Map)
-          ? ((candidates.first as Map)['content'] as Map)['parts'] as List?
-          : null;
-      final text =
-          ((parts ?? [])
-                  .map(
-                    (p) => (p is Map && p['text'] is String)
-                        ? p['text'] as String
-                        : '',
-                  )
-                  .join(''))
-              .trim();
-      if (text.isEmpty) throw _GeminiHttpError(200, 'Empty AI response');
-      return text;
     }
-    throw _GeminiHttpError(429, 'Rate limited');
+    throw lastError ?? _GeminiHttpError(429, 'Rate limited');
   }
 
   static String _readGeminiError(String body) {
@@ -2331,6 +2473,58 @@ class AskImanAiService {
         return err['message'] as String;
     } catch (_) {}
     return body;
+  }
+
+  /// OpenRouter chat-completions fallback for TEXT generation. Mirrors the
+  /// Gemini input shape (system → turns → user) onto its OpenAI-style format.
+  /// Single bounded attempt; length-only logging — the key is never printed.
+  static Future<String> _tryOpenRouterText({
+    required String system,
+    required String user,
+    List<({String role, String text})>? turns,
+    required double temperature,
+  }) async {
+    final key = _effectiveOpenRouterKey;
+    if (key.isEmpty) {
+      throw _GeminiHttpError(401, 'OpenRouter key not configured');
+    }
+    final messages = <Map<String, dynamic>>[
+      {'role': 'system', 'content': system},
+      for (final t in (turns ?? const []))
+        {
+          'role': t.role == 'assistant' ? 'assistant' : 'user',
+          'content': t.text,
+        },
+      {'role': 'user', 'content': user},
+    ];
+    final res = await http
+        .post(
+          Uri.parse(_openRouterBase),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $key',
+          },
+          body: jsonEncode({
+            'model': _openRouterModel,
+            'messages': messages,
+            'temperature': temperature,
+          }),
+        )
+        .timeout(const Duration(seconds: 35));
+    if (res.statusCode >= 300) {
+      throw _GeminiHttpError(res.statusCode, _readGeminiError(res.body));
+    }
+    final j = jsonDecode(res.body) as Map<String, dynamic>;
+    final choices = (j['choices'] as List?) ?? const [];
+    final first = choices.isNotEmpty ? choices.first : null;
+    final content = first is Map && first['message'] is Map
+        ? (first['message'] as Map)['content']
+        : null;
+    final text = content is String ? content.trim() : '';
+    if (text.isEmpty) {
+      throw _GeminiHttpError(200, 'Empty AI response');
+    }
+    return text;
   }
 
   static Map<String, dynamic>? _parseJsonObject(String text) {

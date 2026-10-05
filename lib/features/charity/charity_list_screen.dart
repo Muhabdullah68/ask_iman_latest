@@ -10,7 +10,24 @@ import 'my_charity_screen.dart';
 
 class CharityListScreen extends StatefulWidget {
   final bool showScaffold;
-  const CharityListScreen({super.key, this.showScaffold = true});
+
+  /// When true this widget is hosted inside an unbounded scroll view (the web
+  /// `/charity` page). The tab viewport is built from an `Expanded`, which is
+  /// illegal under an unbounded height constraint, so [embedded] bounds it
+  /// explicitly instead. Without this the web page threw a RenderFlex
+  /// "non-zero flex but incoming height constraints are unbounded" error and
+  /// rendered nothing.
+  final bool embedded;
+
+  /// Viewport height used when [embedded] is true.
+  final double embeddedHeight;
+
+  const CharityListScreen({
+    super.key,
+    this.showScaffold = true,
+    this.embedded = false,
+    this.embeddedHeight = 620,
+  });
 
   @override
   State<CharityListScreen> createState() => _CharityListScreenState();
@@ -84,7 +101,11 @@ class _CharityListScreenState extends State<CharityListScreen>
         ),
       ],
     );
-    if (!widget.showScaffold) return body;
+    if (!widget.showScaffold && !widget.embedded) return body;
+    if (widget.embedded) {
+      // Bound the viewport so the inner Expanded has something to expand into.
+      return SizedBox(height: widget.embeddedHeight, child: body);
+    }
     return Scaffold(
       backgroundColor: AppColors.bgCream,
       appBar: AskImanAppBar(title: loc.translate('charity')),
@@ -280,8 +301,8 @@ class _CharityListScreenState extends State<CharityListScreen>
   }
 
   Widget _buildCauseCard(BuildContext context, CharityCause cause) {
-    final imageUrl = _categoryImages[cause.category] ??
-        _categoryImages['Other']!;
+    final imageUrl =
+        _categoryImages[cause.category] ?? _categoryImages['Other']!;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.primaryDark,
@@ -306,7 +327,11 @@ class _CharityListScreenState extends State<CharityListScreen>
                 errorBuilder: (_, _, _) => Container(
                   color: AppColors.primaryDarkest,
                   child: const Center(
-                    child: Icon(Icons.image, color: AppColors.textGrey, size: 40),
+                    child: Icon(
+                      Icons.image,
+                      color: AppColors.textGrey,
+                      size: 40,
+                    ),
                   ),
                 ),
               ),
@@ -330,7 +355,11 @@ class _CharityListScreenState extends State<CharityListScreen>
                         ),
                       ),
                       if (cause.verified)
-                        const Icon(Icons.verified, color: AppColors.gold, size: 18),
+                        const Icon(
+                          Icons.verified,
+                          color: AppColors.gold,
+                          size: 18,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -443,8 +472,7 @@ class _CharityListScreenState extends State<CharityListScreen>
   }
 
   Widget _buildRequestCard(CharityRequest req) {
-    final imageUrl = _categoryImages[req.category] ??
-        _categoryImages['Other']!;
+    final imageUrl = _categoryImages[req.category] ?? _categoryImages['Other']!;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.primaryDark,
@@ -507,7 +535,9 @@ class _CharityListScreenState extends State<CharityListScreen>
                   child: LinearProgressIndicator(
                     value: req.progress,
                     backgroundColor: AppColors.primaryDarkest,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.gold),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.gold,
+                    ),
                     minHeight: 8,
                   ),
                 ),

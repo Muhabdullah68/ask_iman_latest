@@ -19,11 +19,13 @@ class FigmaTokens {
   static const Color surfaceBackgroundAlt = Color(0xFFEAF3EC);
   static const Color surfaceCard = Color(0xFFFFFFFF);
   static const Color surfacePanelMint = Color(0xFFE9F3EC);
+  static const Color surfaceCream = Color(0xFFFFF8E7);
 
   // Golds
   static const Color accentGoldAmber = Color(0xFFC9962C);
   static const Color accentGoldLight = Color(0xFFE8D28A);
   static const Color accentGoldSurface = Color(0xFFFAEEDA);
+  static const Color accentEmerald = Color(0xFF0F5132);
   // Ornament layer (web ornament kit) — warmer "illuminated manuscript" gold
   // and the deeper mosque green used for devotional ornament strokes/fills.
   static const Color ornamentGold = Color(0xFFD4A24C);
@@ -167,9 +169,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
   final Color surfaceBackground;
   final Color surfacePanelMint;
   final Color surfaceCard;
+  final Color surfaceCream;
   final Color accentGoldAmber;
   final Color accentGoldLight;
   final Color accentGoldSurface;
+  final Color accentEmerald;
   final Color textHeading;
   final Color textBody;
   final Color textMuted;
@@ -201,9 +205,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
     required this.surfaceBackground,
     required this.surfacePanelMint,
     required this.surfaceCard,
+    required this.surfaceCream,
     required this.accentGoldAmber,
     required this.accentGoldLight,
     required this.accentGoldSurface,
+    required this.accentEmerald,
     required this.textHeading,
     required this.textBody,
     required this.textMuted,
@@ -230,9 +236,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
     surfaceBackground: FigmaTokens.surfaceBackground,
     surfacePanelMint: FigmaTokens.surfacePanelMint,
     surfaceCard: FigmaTokens.surfaceCard,
+    surfaceCream: FigmaTokens.surfaceCream,
     accentGoldAmber: FigmaTokens.accentGoldAmber,
     accentGoldLight: FigmaTokens.accentGoldLight,
     accentGoldSurface: FigmaTokens.accentGoldSurface,
+    accentEmerald: FigmaTokens.accentEmerald,
     textHeading: FigmaTokens.textHeading,
     textBody: FigmaTokens.textBody,
     textMuted: FigmaTokens.textMuted,
@@ -259,9 +267,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
     surfaceBackground: FigmaTokens.darkBg,
     surfacePanelMint: FigmaTokens.brandDeepGreen,
     surfaceCard: FigmaTokens.darkCard,
+    surfaceCream: FigmaTokens.surfaceCream,
     accentGoldAmber: FigmaTokens.accentGoldAmber,
     accentGoldLight: FigmaTokens.accentGoldLight,
     accentGoldSurface: FigmaTokens.accentGoldSurface,
+    accentEmerald: FigmaTokens.accentEmerald,
     textHeading: FigmaTokens.darkTextPrimary,
     textBody: FigmaTokens.darkTextSecondary,
     textMuted: FigmaTokens.darkTextMuted,
@@ -289,9 +299,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
     Color? surfaceBackground,
     Color? surfacePanelMint,
     Color? surfaceCard,
+    Color? surfaceCream,
     Color? accentGoldAmber,
     Color? accentGoldLight,
     Color? accentGoldSurface,
+    Color? accentEmerald,
     Color? textHeading,
     Color? textBody,
     Color? textMuted,
@@ -316,9 +328,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
     surfaceBackground: surfaceBackground ?? this.surfaceBackground,
     surfacePanelMint: surfacePanelMint ?? this.surfacePanelMint,
     surfaceCard: surfaceCard ?? this.surfaceCard,
+    surfaceCream: surfaceCream ?? this.surfaceCream,
     accentGoldAmber: accentGoldAmber ?? this.accentGoldAmber,
     accentGoldLight: accentGoldLight ?? this.accentGoldLight,
     accentGoldSurface: accentGoldSurface ?? this.accentGoldSurface,
+    accentEmerald: accentEmerald ?? this.accentEmerald,
     textHeading: textHeading ?? this.textHeading,
     textBody: textBody ?? this.textBody,
     textMuted: textMuted ?? this.textMuted,
@@ -351,9 +365,11 @@ class FigmaDesignTokens extends ThemeExtension<FigmaDesignTokens> {
       surfaceBackground: Color.lerp(surfaceBackground, other.surfaceBackground, t)!,
       surfacePanelMint: Color.lerp(surfacePanelMint, other.surfacePanelMint, t)!,
       surfaceCard: Color.lerp(surfaceCard, other.surfaceCard, t)!,
+      surfaceCream: Color.lerp(surfaceCream, other.surfaceCream, t)!,
       accentGoldAmber: Color.lerp(accentGoldAmber, other.accentGoldAmber, t)!,
       accentGoldLight: Color.lerp(accentGoldLight, other.accentGoldLight, t)!,
       accentGoldSurface: Color.lerp(accentGoldSurface, other.accentGoldSurface, t)!,
+      accentEmerald: Color.lerp(accentEmerald, other.accentEmerald, t)!,
       textHeading: Color.lerp(textHeading, other.textHeading, t)!,
       textBody: Color.lerp(textBody, other.textBody, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,

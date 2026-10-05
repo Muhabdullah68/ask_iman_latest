@@ -7,6 +7,7 @@
 // and micro-interactions.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -17,12 +18,49 @@ import '../../core/theme/figma_tokens.dart';
 // SCROLL REVEAL — fades + slides up when scrolled into viewport
 // ══════════════════════════════════════════════════════════════════════════════
 
+/// Finds the scrollable that actually drives page scrolling.
+///
+/// [Scrollable.maybeOf] returns the *nearest* enclosing scrollable, which is
+/// wrong whenever a reveal sits inside a nested viewport (a `GridView`, a
+/// `ListView`, a `SingleChildScrollView`) — that inner position never emits
+/// scroll activity, so reveal gates attached to it would never fire and the
+/// content would stay stuck at zero opacity. Walking the ancestor chain and
+/// preferring the first position with real scrollable extent keeps reveals
+/// working even if a nested scrollable is reintroduced later.
+ScrollPosition? revealScrollPosition(BuildContext context) {
+  final nearest = Scrollable.maybeOf(context)?.position;
+  if (nearest == null) return null;
+  if (nearest.hasContentDimensions && nearest.maxScrollExtent > 0) {
+    return nearest;
+  }
+  ScrollPosition? pagePosition;
+  context.visitAncestorElements((element) {
+    final state = element is StatefulElement ? element.state : null;
+    if (state is ScrollableState) {
+      final position = state.position;
+      if (position.hasContentDimensions && position.maxScrollExtent > 0) {
+        pagePosition = position;
+        return false;
+      }
+      pagePosition ??= position;
+    }
+    return true;
+  });
+  return pagePosition;
+}
+
 class ScrollReveal extends StatefulWidget {
   final Widget child;
   final Duration delay;
   final Duration duration;
   final Offset slideOffset;
   final bool autoStart;
+
+  /// When true, listens to the enclosing [Scrollable]'s
+  /// [ScrollPosition.isScrollingNotifier] so the reveal still fires for
+  /// sections that start below the fold. Off by default so pages that rely on
+  /// load-time-only reveals keep their exact behaviour.
+  final bool scrollTriggered;
 
   const ScrollReveal({
     super.key,
@@ -31,6 +69,7 @@ class ScrollReveal extends StatefulWidget {
     this.duration = const Duration(milliseconds: 500),
     this.slideOffset = const Offset(0, 30),
     this.autoStart = false,
+    this.scrollTriggered = false,
   });
 
   @override
@@ -41,6 +80,8 @@ class _ScrollRevealState extends State<ScrollReveal>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _hasAnimated = false;
+  ScrollPosition? _position;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -49,19 +90,63 @@ class _ScrollRevealState extends State<ScrollReveal>
     if (widget.autoStart) {
       _controller.forward();
       _hasAnimated = true;
+      return;
     }
+    if (widget.scrollTriggered) {
+      // ScrollNotifications are dispatched upward from the scrollable, so a
+      // NotificationListener nested inside the scroll view never receives
+      // them. Listening to the position's isScrollingNotifier does work.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _position = revealScrollPosition(context);
+        _position?.isScrollingNotifier.addListener(_onScrollActivity);
+        _checkVisibility();
+        if (!_hasAnimated) {
+          // Safety net: never leave content stuck at zero opacity, even if no
+          // scroll activity is ever observed.
+          _delayTimer = Timer(const Duration(milliseconds: 1200), () {
+            if (mounted) _startReveal();
+          });
+        }
+      });
+    }
+  }
+
+  void _onScrollActivity() {
+    _checkVisibility();
   }
 
   @override
   void dispose() {
+    _position?.isScrollingNotifier.removeListener(_onScrollActivity);
+    _position = null;
+    _delayTimer?.cancel();
+    _delayTimer = null;
     _controller.dispose();
     super.dispose();
+  }
+
+  void _startReveal({Duration? delay}) {
+    if (_hasAnimated || !mounted) return;
+    _hasAnimated = true;
+    _position?.isScrollingNotifier.removeListener(_onScrollActivity);
+    _position = null;
+    _delayTimer?.cancel();
+    _delayTimer = null;
+    if (delay == null || delay <= Duration.zero) {
+      _controller.forward();
+      return;
+    }
+    _delayTimer = Timer(delay, () {
+      if (mounted) _controller.forward();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (reduceMotion || _hasAnimated) {
+    if (reduceMotion) return widget.child;
+    if (_hasAnimated) {
       return FadeTransition(
         opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
         child: SlideTransition(
@@ -105,11 +190,122 @@ class _ScrollRevealState extends State<ScrollReveal>
     final position = box.localToGlobal(Offset.zero);
     final screenHeight = MediaQuery.of(context).size.height;
     if (position.dy < screenHeight * 0.85 && position.dy + size.height > 0) {
-      _hasAnimated = true;
-      Future.delayed(widget.delay, () {
-        if (mounted) _controller.forward();
-      });
+      _startReveal(delay: widget.delay);
     }
+  }
+}
+
+/// Scroll-triggered fade + slide reveal for a single grid tile, offset by its
+/// [index] so a row of cards cascades in. Unlike [ScrollReveal] this is meant
+/// to wrap items produced by a builder (grids), where each tile needs its
+/// own reveal gate rather than one gate around the whole section.
+class StaggeredReveal extends StatefulWidget {
+  final Widget child;
+  final int index;
+  final Duration stagger;
+  final Duration duration;
+  final Offset slideOffset;
+
+  const StaggeredReveal({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.stagger = const Duration(milliseconds: 55),
+    this.duration = const Duration(milliseconds: 420),
+    this.slideOffset = const Offset(0, 18),
+  });
+
+  @override
+  State<StaggeredReveal> createState() => _StaggeredRevealState();
+}
+
+class _StaggeredRevealState extends State<StaggeredReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  ScrollPosition? _position;
+  Timer? _delayTimer;
+  Timer? _fallbackTimer;
+  bool _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _position = revealScrollPosition(context);
+      _position?.isScrollingNotifier.addListener(_checkVisibility);
+      _checkVisibility();
+      if (!_revealed) {
+        // Safety net: never leave a tile stuck at zero opacity, even if no
+        // scroll activity is ever observed.
+        _fallbackTimer = Timer(const Duration(milliseconds: 1200), () {
+          if (mounted) _reveal();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _position?.isScrollingNotifier.removeListener(_checkVisibility);
+    _position = null;
+    _delayTimer?.cancel();
+    _delayTimer = null;
+    _fallbackTimer?.cancel();
+    _fallbackTimer = null;
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _checkVisibility() {
+    if (_revealed || !mounted) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      _reveal();
+      return;
+    }
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final screenHeight = MediaQuery.maybeOf(context)?.size.height ?? 0.0;
+    if (screenHeight <= 0) return;
+    final y = box.localToGlobal(Offset.zero).dy;
+    if (y < screenHeight * 0.9 && y + box.size.height > 0) {
+      _reveal();
+    }
+  }
+
+  void _reveal() {
+    if (_revealed) return;
+    _revealed = true;
+    _position?.isScrollingNotifier.removeListener(_checkVisibility);
+    _position = null;
+    _fallbackTimer?.cancel();
+    _fallbackTimer = null;
+    _delayTimer?.cancel();
+    _delayTimer = Timer(widget.stagger * widget.index, () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Opacity(
+          opacity: _controller.value.clamp(0.0, 1.0),
+          child: FractionalTranslation(
+            translation: Offset(0, widget.slideOffset.dy * (1.0 - curve.value)),
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
   }
 }
 
@@ -528,6 +724,8 @@ class _AnimatedCounterState extends State<AnimatedCounter>
   late final AnimationController _controller;
   late final Animation<double> _animation;
   bool _hasAnimated = false;
+  ScrollPosition? _position;
+  Timer? _fallbackTimer;
 
   @override
   void initState() {
@@ -537,12 +735,39 @@ class _AnimatedCounterState extends State<AnimatedCounter>
       begin: 0,
       end: widget.target.toDouble(),
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _position = revealScrollPosition(context);
+      _position?.isScrollingNotifier.addListener(_checkVisibility);
+      if (!_hasAnimated) {
+        // Safety net: never leave the counter showing 0 if no scroll activity
+        // is ever observed.
+        _fallbackTimer = Timer(const Duration(milliseconds: 1200), () {
+          if (mounted) _startCounting();
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _position?.isScrollingNotifier.removeListener(_checkVisibility);
+    _position = null;
+    _fallbackTimer?.cancel();
+    _fallbackTimer = null;
     _controller.dispose();
     super.dispose();
+  }
+
+  void _startCounting() {
+    if (_hasAnimated || !mounted) return;
+    _hasAnimated = true;
+    _position?.isScrollingNotifier.removeListener(_checkVisibility);
+    _position = null;
+    _fallbackTimer?.cancel();
+    _fallbackTimer = null;
+    _controller.forward(from: 0);
   }
 
   @override
@@ -568,8 +793,7 @@ class _AnimatedCounterState extends State<AnimatedCounter>
     final position = box.localToGlobal(Offset.zero);
     final screenHeight = MediaQuery.of(context).size.height;
     if (position.dy < screenHeight * 0.9) {
-      _hasAnimated = true;
-      _controller.forward();
+      _startCounting();
     }
   }
 }

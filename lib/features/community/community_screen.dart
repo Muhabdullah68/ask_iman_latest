@@ -3,13 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/services/community_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
-import '../auth/sign_in_screen.dart';
+import '../auth/auth_navigation.dart';
 import 'streaks/streaks_tab.dart';
 import 'classes/classes_tab.dart';
 import 'friends/family_and_friends_tab.dart';
 import 'groups/groups_tab.dart';
 import '../charity/charity_list_screen.dart';
-import 'admin/admin_dashboard.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key, this.embedded = false});
@@ -82,7 +81,11 @@ class _CommunityScreenState extends State<CommunityScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.people_outline, size: 80, color: AppColors.gold),
+                  const Icon(
+                    Icons.people_outline,
+                    size: 80,
+                    color: AppColors.gold,
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'Community Hub',
@@ -113,10 +116,7 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   Widget _buildGuestBanner() {
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const SignInScreen()),
-      ),
+      onTap: () => openSignIn(context),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -200,10 +200,10 @@ class _CommunityScreenState extends State<CommunityScreen>
           ),
           if (user.role == UserRole.admin)
             GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AdminDashboard()),
-              ),
+              // Went through the navigation seam so web gets a real URL and
+              // the shared admin gate, instead of pushing the dashboard
+              // imperatively onto the GoRouter navigator.
+              onTap: () => openAdminDashboard(context),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,

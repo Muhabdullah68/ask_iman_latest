@@ -2,17 +2,26 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ASK IMAN WEBSITE — Site-wide footer
 //
-// Deep-green 4-column footer: brand + socials, Explore links, Community links,
-// Support/Contact block + newsletter capture. All links navigate via the router
-// (replaces the dead text-links in the app footer).
+// Deep-emerald 4-column footer matching the redesign reference:
+//   1. Brand + tagline + 5 social icons (YT / IG / FB / X / WhatsApp)
+//   2. Quick Links (Home, Quran, Hadith, Islamic Studies, Charity, Tools)
+//   3. Support       (About Us, Contact Us, Privacy, Terms, Help & FAQ)
+//   4. Our Mission   (mission paragraph + social)
+//
+// Bottom row: copyright + "A step towards a brighter Ummah \u2661" tagline.
+// All internal links navigate via the router.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../core/theme/figma_tokens.dart';
+
+import '../../core/theme/web_editorial_tokens.dart';
 import 'web_animations.dart';
+import 'web_widgets.dart' show kWebContentMaxWidth;
 import '../web_router.dart' show WebRoutes;
+
+typedef _E = WebEditorialTokens;
 
 class WebFooter extends StatelessWidget {
   const WebFooter({super.key});
@@ -20,119 +29,93 @@ class WebFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: FigmaTokens.brandDeepGreen,
+      width: double.infinity,
+      color: _E.footerBackground,
       child: SafeArea(
         top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+        left: false,
+        right: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kWebContentMaxWidth),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 860;
-                      if (!wide) return _buildStacked(context);
-                      return _buildColumns(context);
-                    },
-                  ),
-                  const SizedBox(height: 32),
-                  Divider(color: Colors.white.withValues(alpha: 0.12)),
-                  const SizedBox(height: 20),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final bismillah = Text(
-                        'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                        textAlign: TextAlign.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 960;
+                    if (!wide) return _buildStacked(context);
+                    return _buildColumns(context);
+                  },
+                ),
+                const SizedBox(height: 32),
+                Divider(color: _E.footerLine),
+                const SizedBox(height: 20),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final copyright = InkWell(
+                      onTap: () async {
+                        final uri = Uri.https('www.askwebsolutions.com', '/');
+                        try {
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.platformDefault,
+                            webOnlyWindowName: '_blank',
+                          );
+                        } catch (_) {
+                          await launchUrl(
+                            Uri.parse('https://www.askwebsolutions.com/'),
+                            webOnlyWindowName: '_blank',
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(4),
+                      child: Text(
+                        '© ${DateTime.now().year} Ask Iman. All rights reserved.',
                         style: TextStyle(
-                          fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                          fontSize: 13,
-                          color: FigmaTokens.accentGoldLight.withValues(
-                            alpha: 0.85,
-                          ),
-                          shadows: const [
-                            Shadow(color: Color(0x22D4A24C), blurRadius: 10),
-                          ],
+                          fontFamily: _E.fontUiSans,
+                          fontSize: 12,
+                          color: Colors.white.withValues(alpha: 0.55),
                         ),
-                      );
-                      final askWebLink = InkWell(
-                        onTap: () async {
-                          final uri = Uri.https('www.askwebsolutions.com', '/');
-                          try {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.platformDefault,
-                              webOnlyWindowName: '_blank',
-                            );
-                          } catch (_) {
-                            await launchUrl(
-                              Uri.parse('https://www.askwebsolutions.com/'),
-                              webOnlyWindowName: '_blank',
-                            );
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text:
-                                    '© ${DateTime.now().year} Ask Iman — BarakAllahu feekum. ',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                ),
-                              ),
-                              TextSpan(
-                                text: 'Powered by ',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                ),
-                              ),
-                              TextSpan(
-                                text: 'ASK Websolutions',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: FigmaTokens.accentGoldLight,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                      if (constraints.maxWidth < 560) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            askWebLink,
-                            const SizedBox(height: 10),
-                            bismillah,
-                          ],
-                        );
-                      }
-                      return Row(
+                      ),
+                    );
+                    final brighter = Text(
+                      'A step towards a brighter Ummah \u2661',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontFamily: _E.fontUiSans,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _E.softGold.withValues(alpha: 0.9),
+                      ),
+                    );
+                    if (constraints.maxWidth < 560) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: askWebLink),
-                          const SizedBox(width: 16),
-                          bismillah,
+                          copyright,
+                          const SizedBox(height: 10),
+                          brighter,
                         ],
                       );
-                    },
-                  ),
-                ],
-              ),
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: copyright),
+                        brighter,
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -147,28 +130,28 @@ class WebFooter extends StatelessWidget {
             child: _brandBlock(context),
           ),
         ),
-        const SizedBox(width: 32),
+        const SizedBox(width: 28),
         Expanded(
-          flex: 4,
+          flex: 3,
           child: ScrollReveal(
             delay: const Duration(milliseconds: 80),
-            child: _linkColumn('Explore', _exploreLinks, context),
+            child: _linkColumn('Quick Links', _quickLinks, context),
           ),
         ),
-        const SizedBox(width: 32),
+        const SizedBox(width: 28),
         Expanded(
-          flex: 4,
+          flex: 3,
           child: ScrollReveal(
             delay: const Duration(milliseconds: 160),
-            child: _linkColumn('Community', _communityLinks, context),
+            child: _linkColumn('Support', _supportLinks, context),
           ),
         ),
-        const SizedBox(width: 32),
+        const SizedBox(width: 28),
         Expanded(
           flex: 5,
           child: ScrollReveal(
             delay: const Duration(milliseconds: 240),
-            child: _contactBlock(context),
+            child: _missionBlock(context),
           ),
         ),
       ],
@@ -181,63 +164,89 @@ class WebFooter extends StatelessWidget {
       children: [
         _brandBlock(context),
         const SizedBox(height: 28),
-        _linkColumn('Explore', _exploreLinks, context),
+        _linkColumn('Quick Links', _quickLinks, context),
         const SizedBox(height: 24),
-        _linkColumn('Community', _communityLinks, context),
+        _linkColumn('Support', _supportLinks, context),
         const SizedBox(height: 28),
-        _contactBlock(context),
+        _missionBlock(context),
       ],
     );
   }
 
+  // ── Column 1: Brand + tagline + socials ─────────────────────────────────
   Widget _brandBlock(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text.rich(
-          TextSpan(
-            children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/applogo.png',
+              height: 32,
+              width: 32,
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.mosque_rounded, color: _E.gold, size: 28),
+            ),
+            const SizedBox(width: 10),
+            const Text.rich(
               TextSpan(
-                text: 'ASK ',
-                style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: FigmaTokens.accentGoldAmber,
-                ),
+                children: [
+                  TextSpan(
+                    text: 'Ask ',
+                    style: TextStyle(
+                      fontFamily: _E.fontDisplaySerif,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: _E.gold,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Iman',
+                    style: TextStyle(
+                      fontFamily: _E.fontDisplaySerif,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
-              TextSpan(
-                text: 'ایمان',
-                style: TextStyle(
-                  fontFamily: 'NotoNastaliq',
-                  fontSize: 19,
-                  color: FigmaTokens.textOnDark,
-                ),
-              ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Quran \u00b7 Knowledge \u00b7 Practice \u00b7 A Better You',
+          style: TextStyle(
+            fontFamily: _E.fontUiSans,
+            fontSize: 11.5,
+            color: _E.softGold.withValues(alpha: 0.7),
+            letterSpacing: 0.4,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         Text(
-          'Your companion for Quran, prayer, knowledge and community — '
-          'carrying light into every corner of your day.',
+          'A platform to help you read, learn, practice and live Islam — with ease, beauty and authenticity.',
           style: TextStyle(
-            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontFamily: _E.fontUiSans,
             fontSize: 13,
             height: 1.6,
             color: Colors.white.withValues(alpha: 0.65),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Row(
           children: [
-            _socialIcon(Icons.facebook_rounded),
-            const SizedBox(width: 10),
-            _socialIcon(Icons.camera_alt_outlined),
-            const SizedBox(width: 10),
             _socialIcon(Icons.smart_display_rounded),
-            const SizedBox(width: 10),
-            _socialIcon(Icons.mail_outline_rounded),
+            const SizedBox(width: 8),
+            _socialIcon(Icons.camera_alt_outlined),
+            const SizedBox(width: 8),
+            _socialIcon(Icons.facebook_rounded),
+            const SizedBox(width: 8),
+            _socialIcon(Icons.close_rounded),
+            const SizedBox(width: 8),
+            _socialIcon(Icons.chat_rounded),
           ],
         ),
       ],
@@ -246,31 +255,33 @@ class WebFooter extends StatelessWidget {
 
   Widget _socialIcon(IconData icon) {
     return Container(
-      width: 38,
-      height: 38,
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
-      child: Icon(icon, color: FigmaTokens.accentGoldLight, size: 18),
+      child: Icon(icon, color: _E.softGold, size: 16),
     );
   }
 
-  static const _exploreLinks = [
-    (label: 'Quran Explorer', route: WebRoutes.quran),
-    (label: 'Translation & Tafseer', route: '${WebRoutes.quran}/tafseer'),
-    (label: 'Hadith Library', route: '${WebRoutes.quran}/hadith'),
-    (label: 'Calendar & Tools', route: WebRoutes.calendarTools),
-    (label: '99 Names', route: '${WebRoutes.calendarTools}/99-names'),
+  // ── Reference link sets ─────────────────────────────────────────────────
+  static const List<({String label, String route})> _quickLinks = [
+    (label: 'Home', route: '/'),
+    (label: 'Quran', route: WebRoutes.quran),
+    (label: 'Hadith', route: '${WebRoutes.quran}/hadith'),
+    (label: 'Islamic Studies', route: '/coming-soon'),
+    (label: 'Charity', route: WebRoutes.charity),
+    (label: 'Islamic Tools', route: WebRoutes.calendarTools),
   ];
 
-  static const _communityLinks = [
-    (label: 'Community', route: WebRoutes.community),
-    (label: 'Charity & Causes', route: WebRoutes.charity),
-    (label: 'Family Hub', route: '${WebRoutes.community}/family'),
+  static const List<({String label, String route})> _supportLinks = [
     (label: 'About Us', route: WebRoutes.about),
-    (label: 'Contact', route: '${WebRoutes.about}#contact'),
+    (label: 'Contact Us', route: '${WebRoutes.about}#contact'),
+    (label: 'Privacy Policy', route: '/coming-soon'),
+    (label: 'Terms of Service', route: '/coming-soon'),
+    (label: 'Help & FAQ', route: '/coming-soon'),
   ];
 
   Widget _linkColumn(
@@ -284,10 +295,11 @@ class WebFooter extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontFamily: _E.fontUiSans,
             fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: FigmaTokens.textOnDark,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.3,
+            color: Colors.white,
           ),
         ),
         const SizedBox(height: 14),
@@ -303,9 +315,9 @@ class WebFooter extends StatelessWidget {
               child: Text(
                 l.label,
                 style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
+                  fontFamily: _E.fontUiSans,
                   fontSize: 13,
-                  color: Colors.white.withValues(alpha: 0.62),
+                  color: Colors.white.withValues(alpha: 0.65),
                 ),
               ),
             ),
@@ -314,109 +326,69 @@ class WebFooter extends StatelessWidget {
     );
   }
 
-  Widget _contactBlock(BuildContext context) {
+  // ── Column 4: Our Mission ───────────────────────────────────────────────
+  Widget _missionBlock(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Stay Connected',
+          'Our Mission',
           style: TextStyle(
-            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontFamily: _E.fontUiSans,
             fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: FigmaTokens.textOnDark,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Join the newsletter for daily ayah, hadith and dua.',
-          style: TextStyle(
-            fontFamily: FigmaTokens.fontFamilyUiSans,
-            fontSize: 12.5,
-            color: Colors.white.withValues(alpha: 0.62),
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.3,
+            color: Colors.white,
           ),
         ),
         const SizedBox(height: 14),
+        Text(
+          'To make authentic Islamic knowledge accessible to everyone and help build a better, more conscious Muslim Ummah.',
+          style: TextStyle(
+            fontFamily: _E.fontUiSans,
+            fontSize: 13,
+            height: 1.7,
+            color: Colors.white.withValues(alpha: 0.68),
+          ),
+        ),
+        const SizedBox(height: 20),
         Row(
           children: [
             Expanded(
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: 'Your email',
-                  hintStyle: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 13,
-                    color: Colors.white.withValues(alpha: 0.45),
-                  ),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.08),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.1),
                   ),
                 ),
-                style: const TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                  fontSize: 13,
-                  color: FigmaTokens.textOnDark,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Material(
-              color: FigmaTokens.accentGoldAmber,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Thanks for subscribing — BarakAllahu feekum!',
-                      ),
-                      behavior: SnackBarBehavior.floating,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.location_city_outlined,
+                      color: _E.gold.withValues(alpha: 0.9),
+                      size: 22,
                     ),
-                  );
-                },
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    color: FigmaTokens.brandDeepGreen,
-                    size: 18,
-                  ),
+                    const Spacer(),
+                    Icon(
+                      Icons.mosque_rounded,
+                      color: Colors.white.withValues(alpha: 0.4),
+                      size: 24,
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.mosque_outlined,
+                      color: Colors.white.withValues(alpha: 0.25),
+                      size: 22,
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 20),
-        InkWell(
-          onTap: () => context.go('${WebRoutes.about}#contact'),
-          borderRadius: BorderRadius.circular(8),
-          child: const Row(
-            children: [
-              Icon(
-                Icons.contact_mail_outlined,
-                color: FigmaTokens.accentGoldLight,
-                size: 16,
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Contact support',
-                style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: FigmaTokens.accentGoldLight,
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );

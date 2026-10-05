@@ -5,10 +5,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../auth/auth_navigation.dart';
 import '../../core/services/community_service.dart';
 import '../../core/services/prayer_service.dart';
 import '../../core/services/tutorial_service.dart';
-import '../auth/sign_up_screen.dart';
 import '../../core/providers/locale_provider.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
@@ -16,11 +16,10 @@ import '../../shared/widgets/tooltip_overlay.dart';
 import '../ibadah/ibadah_screen.dart';
 import '../charity/charity_list_screen.dart';
 import '../charity/my_charity_screen.dart';
-import '../auth/sign_in_screen.dart';
 import '../ask_iman_ai/ai_chat_screen.dart';
 import '../ask_iman_ai/my_questions_screen.dart';
 
-// ─── PROFILE SCREEN ──────────────────────────────────────────────────────────
+// â”€â”€â”€ PROFILE SCREEN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -72,11 +71,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 20),
                         ElevatedButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const SignInScreen(),
-                            ),
-                          ),
+                          onPressed: () => openSignIn(context),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primaryDark,
                             foregroundColor: AppColors.gold,
@@ -96,8 +91,8 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                );
-          }
+          );
+        }
 
         return Scaffold(
           backgroundColor: AppColors.bgCream,
@@ -238,7 +233,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            user.bio.isEmpty ? 'Stay consistent in your Deen 🌙' : user.bio,
+            user.bio.isEmpty ? 'Stay consistent in your Deen ðŸŒ™' : user.bio,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: 'Cairo',
@@ -250,11 +245,11 @@ class ProfileScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _headerStat('🔥', '${user.streakCount}', 'STREAK'),
+              _headerStat('ðŸ”¥', '${user.streakCount}', 'STREAK'),
               _verticalDivider(),
-              _headerStat('📖', '75%', 'QURAN'),
+              _headerStat('ðŸ“–', '75%', 'QURAN'),
               _verticalDivider(),
-              _headerStat('🕌', '92%', 'NAMAZ'),
+              _headerStat('ðŸ•Œ', '92%', 'NAMAZ'),
             ],
           ),
           const SizedBox(height: 24),
@@ -354,11 +349,9 @@ class ProfileScreen extends StatelessWidget {
           onTap: hideCommunity
               ? null
               : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const CharityListScreen(),
-                    ),
-                  ),
+                  context,
+                  MaterialPageRoute(builder: (_) => const CharityListScreen()),
+                ),
         ),
         _actionRow(
           Icons.receipt_long_outlined,
@@ -368,9 +361,9 @@ class ProfileScreen extends StatelessWidget {
           onTap: hideCommunity
               ? null
               : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MyCharityScreen()),
-                  ),
+                  context,
+                  MaterialPageRoute(builder: (_) => const MyCharityScreen()),
+                ),
         ),
       ]);
 
@@ -417,7 +410,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'No sign-in needed — progress is saved on this device. '
+                  'No sign-in needed â€” progress is saved on this device. '
                   'Sign in anytime to keep it in the cloud.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -429,9 +422,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 TextButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SignInScreen()),
-                  ),
+                  onPressed: () => openSignIn(context),
                   icon: const Icon(Icons.login, size: 18),
                   label: const Text('Sign in (optional)'),
                   style: TextButton.styleFrom(
@@ -522,12 +513,7 @@ class ProfileScreen extends StatelessWidget {
           Icons.auto_stories,
           'Apply as Teacher',
           'Share your knowledge with the community',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const SignUpScreen(initialRole: UserRole.teacher),
-            ),
-          ),
+          onTap: () => openSignUp(context, role: UserRole.teacher),
         ),
       );
     }
@@ -564,7 +550,7 @@ class ProfileScreen extends StatelessWidget {
       _actionRow(
         Icons.language_rounded,
         loc.translate('appLanguage'),
-        'English / اردو / پښتو',
+        'English / Ø§Ø±Ø¯Ùˆ / Ù¾ÚšØªÙˆ',
         onTap: () => _showLanguageDialog(context),
       ),
       _actionRow(
@@ -1110,7 +1096,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Made with ❤️ for the Ummah',
+              'Made with â¤ï¸ for the Ummah',
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 11,
@@ -1167,19 +1153,19 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 _languageTile(
                   loc.translate('english'),
-                  '🇬🇧',
+                  'ðŸ‡¬ðŸ‡§',
                   const Locale('en'),
                   ctx,
                 ),
                 _languageTile(
                   loc.translate('urdu'),
-                  '🇵🇰',
+                  'ðŸ‡µðŸ‡°',
                   const Locale('ur'),
                   ctx,
                 ),
                 _languageTile(
                   loc.translate('pashto'),
-                  '🇦🇫',
+                  'ðŸ‡¦ðŸ‡«',
                   const Locale('ps'),
                   ctx,
                 ),
@@ -1304,7 +1290,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-// ─── EDIT PROFILE SCREEN ─────────────────────────────────────────────────────
+// â”€â”€â”€ EDIT PROFILE SCREEN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class EditProfileScreen extends StatefulWidget {
   final AppUser user;
   const EditProfileScreen({super.key, required this.user});

@@ -29,6 +29,8 @@
 //   5. Translation mode: individual ayah cards retained (unchanged UX).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -119,12 +121,15 @@ class TalawatTab extends StatefulWidget {
   final String searchQuery;
   final bool useUrduFont;
   final String? arabicFont;
+  final ValueNotifier<int>? subTabSync;
   const TalawatTab({
     super.key,
     this.searchQuery = '',
     this.useUrduFont = false,
     this.arabicFont,
+    this.subTabSync,
   });
+
   @override
   State<TalawatTab> createState() => _TalawatTabState();
 }
@@ -132,15 +137,45 @@ class TalawatTab extends StatefulWidget {
 class _TalawatTabState extends State<TalawatTab>
     with SingleTickerProviderStateMixin {
   late TabController _sub;
+  bool _isUpdating = false;
 
   @override
   void initState() {
     super.initState();
     _sub = TabController(length: 2, vsync: this);
+    _sub.addListener(() {
+      if (_isUpdating) return;
+      _isUpdating = true;
+      widget.subTabSync?.value = _sub.index;
+      _isUpdating = false;
+    });
+    widget.subTabSync?.addListener(_onSync);
+  }
+
+  @override
+  void didUpdateWidget(covariant TalawatTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    oldWidget.subTabSync?.removeListener(_onSync);
+    widget.subTabSync?.addListener(_onSync);
+  }
+
+  void _onSync() {
+    if (_isUpdating || !mounted) return;
+    final target = widget.subTabSync?.value ?? 0;
+    if (_sub.index != target) {
+      _isUpdating = true;
+      _sub.animateTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _isUpdating = false;
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    widget.subTabSync?.removeListener(_onSync);
     _sub.dispose();
     super.dispose();
   }
@@ -1099,6 +1134,15 @@ class SharedJuzCard extends StatelessWidget {
                             DownloadType.pdf,
                           );
 
+                          final startSurahStr = meta.start.split(':').first;
+                          final startSurahNum = int.tryParse(startSurahStr) ?? 1;
+                          final startSurah = SurahsData.surahs.firstWhere(
+                            (s) => s['num'] == startSurahNum,
+                            orElse: () => SurahsData.surahs.first,
+                          );
+                          final pdfAssetPath = getSurahPdfAssetPath(startSurah);
+                          final hasPdfAsset = SurahsData.isPdfAvailable(startSurah);
+
                           if (progress?.isDownloading == true) {
                             return SizedBox(
                               width: 16,
@@ -1140,8 +1184,31 @@ class SharedJuzCard extends StatelessWidget {
                                 size: 18,
                               ),
                             );
+                          } else if (hasPdfAsset) {
+                            return InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => PdfViewerScreen(
+                                      title: 'Juz ${meta.num}',
+                                      assetPath: pdfAssetPath,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Icon(
+                                Icons.picture_as_pdf_rounded,
+                                color: AppColors.goldDark,
+                                size: 18,
+                              ),
+                            );
                           } else {
-                            return const SizedBox.shrink();
+                            return const Icon(
+                              Icons.picture_as_pdf_rounded,
+                              color: AppColors.textGrey,
+                              size: 18,
+                            );
                           }
                         }
 
@@ -1271,9 +1338,19 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   List<Map<String, String>>? _surahAyahs;
   bool _loading = true;
   String? _error;
-  double _fontSize = 28; // Larger default size
-  bool _showUrdu = false; // EN/UR toggle for translation mode
+  double _fontSize = 28;
+  bool _showUrdu = false;
   late String _currentArabicFont;
+
+  static const int _pageWindowSize = 5;
+  int _currentPage = 0;
+  int _cachedDisplayCount = 0;
+
+  int get _totalPages {
+    final n = _cachedDisplayCount;
+    if (n <= 0) return 1;
+    return (n + _pageWindowSize - 1) ~/ _pageWindowSize;
+  }
 
   @override
   void initState() {
@@ -1297,6 +1374,13 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   @override
   void didUpdateWidget(ArabicReadScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final surahChanged = widget.surah != oldWidget.surah ||
+        (widget.surah != null &&
+            oldWidget.surah != null &&
+            widget.surah!['num'] != oldWidget.surah!['num']);
+    if (surahChanged) {
+      setState(() => _currentPage = 0);
+    }
     if (widget.useUrduFont != oldWidget.useUrduFont ||
         widget.arabicFont != oldWidget.arabicFont) {
       setState(() {
@@ -1321,6 +1405,84 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   @override
   void dispose() {
     super.dispose();
+  }
+
+  void _nextPage() {
+    if (_currentPage < _totalPages - 1) {
+      setState(() => _currentPage++);
+    }
+  }
+
+  void _prevPage() {
+    if (_currentPage > 0) {
+      setState(() => _currentPage--);
+    }
+  }
+
+  Widget _buildPaginationBar(int totalAyahs) {
+    final pages = _totalPages;
+    final page = _currentPage + 1;
+    final start = _currentPage * _pageWindowSize + 1;
+    final end = math.min(start + _pageWindowSize - 1, totalAyahs);
+    final atStart = _currentPage <= 0;
+    final atEnd = _currentPage >= pages - 1;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primaryDark,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          _pageNavBtn(Icons.chevron_left_rounded, atStart ? null : _prevPage),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                'Ayahs $start–$end of $totalAyahs · Page $page/$pages',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textWhite,
+                ),
+              ),
+            ),
+          ),
+          _pageNavBtn(Icons.chevron_right_rounded, atEnd ? null : _nextPage),
+        ],
+      ),
+    );
+  }
+
+  Widget _pageNavBtn(IconData icon, VoidCallback? onTap) {
+    final disabled = onTap == null;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: disabled
+              ? AppColors.primaryMid.withValues(alpha: 0.4)
+              : AppColors.gold,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          color: disabled
+              ? AppColors.textGreenMuted
+              : AppColors.primaryDarkest,
+          size: 18,
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -1350,6 +1512,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
         if (data == null) throw Exception();
         setState(() {
           _surahAyahs = data;
+          _currentPage = 0;
           _loading = false;
         });
       }
@@ -1765,31 +1928,56 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
       }
     }
 
+    _cachedDisplayCount = displayAyahs.length;
+
+    // Clamp _currentPage so it can never point past the last available page
+    final maxValidPage = _totalPages - 1;
+    if (_currentPage > maxValidPage) _currentPage = maxValidPage;
+
+    // 5-ayah windowing — render only one page of verses at a time
+    final winStart = _currentPage * _pageWindowSize;
+    final winEnd = math.min(winStart + _pageWindowSize, displayAyahs.length);
+    final windowedAyahs = displayAyahs.sublist(winStart, winEnd);
+    final totalAyahs = displayAyahs.length;
+    final onFirstPage = winStart <= 0;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Bismillah banner (centred, bordered) ──────────────────────────
-          if (hasBismillahBanner) _buildBismillahBanner(),
-
-          const SizedBox(height: 12),
-
-          // ── Ayah content ──────────────────────────────────────────────────
-          if (widget.showTranslation)
-            ...displayAyahs.map(
-              (a) => _buildAyahCard(
-                a['a']!,
-                a['t']!,
-                a['num']!,
-                surahNum,
-                urduTrans: a['tu'] ?? '',
-                audioUrl: a['audio'] ?? '',
-                showUrdu: _showUrdu, // Fixed: use _showUrdu state
-              ),
-            )
-          else
-            _buildMushaafBlock(displayAyahs, surahNum),
+          _buildPaginationBar(totalAyahs),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Bismillah banner (only on page 1) ─────────────────────
+                if (hasBismillahBanner && onFirstPage) ...[
+                  _buildBismillahBanner(),
+                  const SizedBox(height: 12),
+                ],
+                // ── Ayah content (5-ayah window) ─────────────────────────
+                if (widget.showTranslation)
+                  ...windowedAyahs.map(
+                    (a) => _buildAyahCard(
+                      a['a']!,
+                      a['t']!,
+                      a['num']!,
+                      surahNum,
+                      urduTrans: a['tu'] ?? '',
+                      audioUrl: a['audio'] ?? '',
+                      showUrdu: _showUrdu,
+                    ),
+                  )
+                else
+                  _buildMushaafBlock(windowedAyahs, surahNum),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          _buildPaginationBar(totalAyahs),
         ],
       ),
     );

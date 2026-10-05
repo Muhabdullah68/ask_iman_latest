@@ -8,6 +8,8 @@
 // boundaries.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'package:ask_iman/features/quran/data/surahs_data.dart';
+
 /// Start (surah, ayah) of each of the 30 juz (1-indexed).
 const List<(int, int)> juzStartAyat = [
   (1, 1),
@@ -55,6 +57,47 @@ List<int> surahsInJuz(int n) {
   final end = n < juzStartAyat.length ? juzStartSurah(n + 1) - 1 : 114;
   return List.generate(end - start + 1, (i) => start + i);
 }
+
+/// A contiguous (surah, ayah) span used to clamp the reader to one juz.
+///
+/// [startSurah]/[startAyah] is inclusive; [endSurah]/[endAyah] is inclusive
+/// too, so a juz that ends mid-surah does not leak into the next juz.
+typedef JuzRange = ({int startSurah, int startAyah, int endSurah, int endAyah});
+
+/// The inclusive ayah span of juz [n], derived from the next juz's start
+/// (the last juz runs to the end of An-Naba, 114:6).
+JuzRange juzRange(int n) {
+  final start = juzStartAyat[n - 1];
+  final isLast = n >= juzStartAyat.length;
+  final end = isLast ? (114, 6) : juzStartAyat[n];
+  return (
+    startSurah: start.$1,
+    startAyah: start.$2,
+    endSurah: end.$1,
+    endAyah: end.$2,
+  );
+}
+
+/// The last surah recited in juz [n].
+int juzEndSurah(int n) => juzRange(n).endSurah;
+
+/// The final ayah of surah [surah] within juz [n].
+int juzEndAyahIn(int n, int surah) {
+  final r = juzRange(n);
+  if (surah < r.endSurah) return _ayahCountOf(surah);
+  return r.endAyah;
+}
+
+/// Whether (surah, ayah) falls inside juz [n].
+bool juzContains(int n, int surah, int ayah) {
+  final r = juzRange(n);
+  if (surah < r.startSurah || surah > r.endSurah) return false;
+  if (surah == r.startSurah && ayah < r.startAyah) return false;
+  if (surah == r.endSurah && ayah > r.endAyah) return false;
+  return true;
+}
+
+int _ayahCountOf(int surah) => SurahsData.surahs[surah - 1]['ayahs'] as int;
 
 const List<String> _arabicDigits = [
   '٠',

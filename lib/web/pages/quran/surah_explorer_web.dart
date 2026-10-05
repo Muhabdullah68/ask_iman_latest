@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/quran_audio_service.dart';
 import '../../../core/theme/figma_tokens.dart';
+import '../../../core/theme/web_editorial_tokens.dart';
 import '../../../features/quran/data/quran_api_service.dart';
 import '../../../features/quran/data/surahs_data.dart';
 import '../../widgets/web_footer.dart';
@@ -131,7 +132,7 @@ class _SurahReadingPaneState extends State<SurahReadingPane> {
     final nextSurah = widget.surahNum < 114 ? widget.surahNum + 1 : -1;
 
     return Container(
-      color: figma.surfaceBackground,
+      color: WebEditorialTokens.quranBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

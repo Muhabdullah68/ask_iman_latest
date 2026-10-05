@@ -13,6 +13,7 @@ import '../../widgets/web_animations.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/figma_tokens.dart';
+import '../../../core/theme/web_editorial_tokens.dart';
 import '../../../core/services/quran_audio_service.dart';
 import '../../web_origin.dart';
 import '../../widgets/web_footer.dart';
@@ -139,7 +140,7 @@ class AyahCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
         decoration: BoxDecoration(
-          color: figma.surfaceBackground,
+          color: WebEditorialTokens.quranBackground,
           borderRadius: BorderRadius.circular(FigmaTokens.radiusCardSm),
           border: Border.all(color: figma.borderHairline),
         ),

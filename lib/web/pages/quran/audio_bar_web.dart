@@ -10,9 +10,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import '../../../core/services/quran_audio_service.dart';
 import '../../../core/theme/figma_tokens.dart';
 import '../../../features/quran/data/surahs_data.dart';
+import '../../widgets/web_animations.dart' show revealScrollPosition;
+import '../../widgets/web_widgets.dart' show WebContentRail;
 
 class QuranAudioBar extends StatelessWidget {
   const QuranAudioBar({super.key});
@@ -92,194 +95,229 @@ class _BarState extends State<_Bar> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: SafeArea(
         top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
-            child: Row(
-              children: [
-                // Back skip
-                IconButton(
-                  onPressed: () => audio.previous(),
-                  icon: Icon(
-                    Icons.skip_previous_rounded,
-                    color: figma.accentGoldLight,
-                    size: 28,
-                  ),
-                  tooltip: 'Previous',
-                ),
-                const SizedBox(width: 4),
-                // Play / Pause
-                ListenableBuilder(
-                  listenable: audio,
-                  builder: (context, _) => IconButton(
-                    onPressed: () => audio.togglePause(),
-                    icon: Icon(
-                      audio.isPlaying
-                          ? Icons.pause_circle_filled_rounded
-                          : Icons.play_circle_filled_rounded,
-                      color: figma.accentGoldLight,
-                      size: 38,
+        child: WebContentRail(
+          gutter: 0,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // One row needs roughly 440px of intrinsic width (three
+              // transport buttons, slider, speed chip and two actions), which
+              // overflowed a 360px phone. Below 640px the transport sits on one
+              // row and the slider gets its own.
+              final compact = constraints.maxWidth < 640;
+              if (compact) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        _transport(audio, figma),
+                        const SizedBox(width: 8),
+                        Expanded(child: _meta(figma)),
+                        _speedChip(figma),
+                        _closeButton(audio),
+                      ],
                     ),
-                    tooltip: audio.isPlaying ? 'Pause' : 'Play',
-                  ),
-                ),
-                const SizedBox(width: 4),
-                // Forward skip
-                IconButton(
-                  onPressed: () => audio.next(),
-                  icon: Icon(
-                    Icons.skip_next_rounded,
-                    color: figma.accentGoldLight,
-                    size: 28,
-                  ),
-                  tooltip: 'Next',
-                ),
-                const SizedBox(width: 12),
-                // Title + reciter
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: FigmaTokens.textOnDark,
-                        ),
-                      ),
-                      Text(
-                        'Recitation \u2014 Abdul Basit',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: FigmaTokens.fontFamilyUiSans,
-                          fontSize: 12,
-                          color: figma.accentGoldLight.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Progress bar
-                Expanded(
-                  flex: 3,
-                  child: StreamBuilder<Duration?>(
-                    stream: player.durationStream,
-                    builder: (context, dur) {
-                      final total = dur.data ?? Duration.zero;
-                      return StreamBuilder<Duration>(
-                        stream: player.positionStream,
-                        builder: (context, pos) {
-                          final position = pos.data ?? Duration.zero;
-                          final max = total.inMilliseconds.toDouble();
-                          return SliderTheme(
-                            data: SliderThemeData(
-                              trackHeight: 4,
-                              activeTrackColor: figma.accentGoldAmber,
-                              inactiveTrackColor:
-                                  Colors.white.withValues(alpha: 0.16),
-                              thumbColor: figma.accentGoldLight,
-                              overlayColor:
-                                  figma.accentGoldAmber.withValues(alpha: 0.16),
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 7,
-                              ),
-                            ),
-                            child: Slider(
-                              value: max > 0
-                                  ? position.inMilliseconds
-                                          .toDouble()
-                                          .clamp(0, max)
-                                  : 0,
-                              max: max > 0 ? max : 1,
-                              onChanged: (v) {
-                                if (total != Duration.zero) {
-                                  player.seek(Duration(
-                                    milliseconds: v.round(),
-                                  ));
-                                }
-                              },
-                              onChangeEnd: (v) {
-                                if (total != Duration.zero) {
-                                  player.seek(Duration(
-                                    milliseconds: v.round(),
-                                  ));
-                                }
-                              },
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Speed chip
-                InkWell(
-                  onTap: _cycleSpeed,
-                  borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                    Row(
+                      children: [
+                        Expanded(child: _progress(player, figma)),
+                        _scrollToBottom(context),
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: FigmaTokens.brandMidGreen,
-                      borderRadius:
-                          BorderRadius.circular(FigmaTokens.radiusPill),
-                    ),
-                    child: Text(
-                      '${_speed}x',
-                      style: const TextStyle(
-                        fontFamily: FigmaTokens.fontFamilyUiSans,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: FigmaTokens.textOnDark,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Scroll to bottom
-                IconButton(
-                  onPressed: () {
-                    final scrollCtrl = PrimaryScrollController.of(context);
-                    scrollCtrl.animateTo(
-                      scrollCtrl.position.maxScrollExtent,
-                      duration: const Duration(milliseconds: 400),
-                      curve: Curves.easeOut,
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.vertical_align_bottom_rounded,
-                    color: FigmaTokens.textOnDark,
-                    size: 20,
-                  ),
-                  tooltip: 'Scroll to bottom',
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: () => audio.stop(),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: FigmaTokens.textOnDark,
-                    size: 20,
-                  ),
-                  tooltip: 'Close player',
-                ),
-              ],
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  _transport(audio, figma),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 2, child: _meta(figma)),
+                  Expanded(flex: 3, child: _progress(player, figma)),
+                  const SizedBox(width: 12),
+                  _speedChip(figma),
+                  _scrollToBottom(context),
+                  _closeButton(audio),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Skip-back / play / skip-forward cluster.
+  Widget _transport(QuranAudioService audio, FigmaDesignTokens figma) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          onPressed: () => audio.previous(),
+          icon: Icon(
+            Icons.skip_previous_rounded,
+            color: figma.accentGoldLight,
+            size: 28,
+          ),
+          tooltip: 'Previous',
+        ),
+        const SizedBox(width: 4),
+        ListenableBuilder(
+          listenable: audio,
+          builder: (context, _) => IconButton(
+            onPressed: () => audio.togglePause(),
+            icon: Icon(
+              audio.isPlaying
+                  ? Icons.pause_circle_filled_rounded
+                  : Icons.play_circle_filled_rounded,
+              color: figma.accentGoldLight,
+              size: 38,
+            ),
+            tooltip: audio.isPlaying ? 'Pause' : 'Play',
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          onPressed: () => audio.next(),
+          icon: Icon(
+            Icons.skip_next_rounded,
+            color: figma.accentGoldLight,
+            size: 28,
+          ),
+          tooltip: 'Next',
+        ),
+      ],
+    );
+  }
+
+  Widget _meta(FigmaDesignTokens figma) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: FigmaTokens.textOnDark,
+          ),
+        ),
+        Text(
+          'Recitation — Abdul Basit',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontSize: 12,
+            color: figma.accentGoldLight.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _progress(AudioPlayer player, FigmaDesignTokens figma) {
+    return StreamBuilder<Duration?>(
+      stream: player.durationStream,
+      builder: (context, dur) {
+        final total = dur.data ?? Duration.zero;
+        return StreamBuilder<Duration>(
+          stream: player.positionStream,
+          builder: (context, pos) {
+            final position = pos.data ?? Duration.zero;
+            final max = total.inMilliseconds.toDouble();
+            return SliderTheme(
+              data: SliderThemeData(
+                trackHeight: 4,
+                activeTrackColor: figma.accentGoldAmber,
+                inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
+                thumbColor: figma.accentGoldLight,
+                overlayColor: figma.accentGoldAmber.withValues(alpha: 0.16),
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              ),
+              child: Slider(
+                value: max > 0
+                    ? position.inMilliseconds.toDouble().clamp(0, max)
+                    : 0,
+                max: max > 0 ? max : 1,
+                onChanged: (v) {
+                  if (total != Duration.zero) {
+                    player.seek(Duration(milliseconds: v.round()));
+                  }
+                },
+                onChangeEnd: (v) {
+                  if (total != Duration.zero) {
+                    player.seek(Duration(milliseconds: v.round()));
+                  }
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _speedChip(FigmaDesignTokens figma) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: InkWell(
+        onTap: _cycleSpeed,
+        borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: FigmaTokens.brandMidGreen,
+            borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
+          ),
+          child: Text(
+            '${_speed}x',
+            style: const TextStyle(
+              fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: FigmaTokens.textOnDark,
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _scrollToBottom(BuildContext context) {
+    return IconButton(
+      onPressed: () {
+        // `PrimaryScrollController.of` throws when no ancestor installed one,
+        // and no scroll view in the Quran pages does. `revealScrollPosition`
+        // walks the ancestor chain for a position with real scrollable extent.
+        final position = revealScrollPosition(context);
+        if (position == null || !position.hasContentDimensions) return;
+        position.animateTo(
+          position.maxScrollExtent,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOut,
+        );
+      },
+      icon: const Icon(
+        Icons.vertical_align_bottom_rounded,
+        color: FigmaTokens.textOnDark,
+        size: 20,
+      ),
+      tooltip: 'Scroll to bottom',
+    );
+  }
+
+  Widget _closeButton(QuranAudioService audio) {
+    return IconButton(
+      onPressed: () => audio.stop(),
+      icon: const Icon(
+        Icons.close_rounded,
+        color: FigmaTokens.textOnDark,
+        size: 20,
+      ),
+      tooltip: 'Close player',
     );
   }
 }

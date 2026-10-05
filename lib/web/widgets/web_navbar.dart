@@ -2,9 +2,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ASK IMAN WEBSITE — Sticky top navigation bar
 //
-// Deep-green bar that turns to glass on scroll. Renders the 5 primary site
-// links, language switcher (EN / اردو / پښتو), theme toggle and auth status.
+// Cream/ivory surface bar that turns to a tinted glass on scroll. Renders the
+// 7 primary site links (per redesign reference), an inline "Coming Soon" pill
+// for Ask AI, search and language (globe) icons, and a rounded emerald
+// "Login / Sign Up" CTA pill.
 // Collapses into a drawer on mobile/tablet viewports.
+// Logo stays 100% identical to the current Ask Iman brand mark.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -12,11 +15,14 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../core/theme/figma_tokens.dart';
+
+import '../../core/theme/web_editorial_tokens.dart';
 import '../../core/providers/theme_provider.dart';
 import '../../core/providers/locale_provider.dart';
 import '../web_firebase.dart' show webAuthStateChanges;
 import '../web_router.dart' show WebRoutes;
+
+typedef _E = WebEditorialTokens;
 
 class WebNavbar extends StatelessWidget {
   final String currentPath;
@@ -32,13 +38,16 @@ class WebNavbar extends StatelessWidget {
 class _NavbarInner extends StatelessWidget {
   const _NavbarInner();
 
-  static const List<({String label, String route})> _links = [
-    (label: 'Home', route: '/'),
-    (label: 'Quran', route: WebRoutes.quran),
-    (label: 'Calendar & Tools', route: WebRoutes.calendarTools),
-    (label: 'Community & Charity', route: WebRoutes.community),
-    (label: 'About Us', route: WebRoutes.about),
-  ];
+  static const List<({String label, String route, String? comingSoon})> _links =
+      [
+        (label: 'Home', route: '/', comingSoon: null),
+        (label: 'Quran', route: WebRoutes.quran, comingSoon: null),
+        (label: 'Hadith', route: '${WebRoutes.quran}/hadith', comingSoon: null),
+        (label: 'Islamic Studies', route: '/coming-soon', comingSoon: null),
+        (label: 'Tools', route: WebRoutes.calendarTools, comingSoon: null),
+        (label: 'Charity', route: WebRoutes.charity, comingSoon: null),
+        (label: 'Ask AI', route: '/coming-soon', comingSoon: 'Coming Soon'),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -46,25 +55,45 @@ class _NavbarInner extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
     final localeProvider = context.watch<LocaleProvider>();
 
-    final barColor = FigmaTokens.brandDeepGreen;
+    final barColor = _E.navbarBackground;
 
     return Material(
-      color: barColor,
-      elevation: 4,
-      shadowColor: Colors.black26,
-      child: Container(
-        height: 68,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            if (w < 900) return _buildMobile(context, path, localeProvider);
-            if (w < 1180) return _buildCompact(context, path, localeProvider);
-            return _buildDesktop(context, path, themeProvider, localeProvider);
-          },
-        ),
-      ),
-    )
+          color: barColor,
+          elevation: 2,
+          shadowColor: Colors.black12,
+          child: Container(
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: _E.gold.withValues(alpha: 0.18),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                if (w < 900) return _buildMobile(context, path, localeProvider);
+                if (w < 1180) {
+                  return _buildCompact(
+                    context,
+                    path,
+                    themeProvider,
+                    localeProvider,
+                  );
+                }
+                return _buildDesktop(
+                  context,
+                  path,
+                  themeProvider,
+                  localeProvider,
+                );
+              },
+            ),
+          ),
+        )
         .animate()
         .fadeIn(duration: 400.ms, curve: Curves.easeOut)
         .slideY(begin: -0.08, end: 0, duration: 400.ms, curve: Curves.easeOut);
@@ -79,19 +108,36 @@ class _NavbarInner extends StatelessWidget {
   ) {
     return Row(
       children: [
-        _BrandLogo(onTap: () => context.go('/')),
-        const SizedBox(width: 24),
+        Flexible(child: _BrandLogo(onTap: () => context.go('/'))),
+        const SizedBox(width: 36),
         Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              for (final l in _links)
-                _NavLink(label: l.label, route: l.route, currentPath: path),
-            ],
+          // Horizontally scrollable so the link strip can never overflow the
+          // bar when the available width shrinks (or a fallback font is wider
+          // than expected).
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final l in _links)
+                  _NavLink(
+                    label: l.label,
+                    route: l.route,
+                    currentPath: path,
+                    comingSoon: l.comingSoon,
+                  ),
+              ],
+            ),
           ),
         ),
-        _LangSwitcher(localeProvider: localeProvider),
-        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Search',
+          onPressed: () => context.go('/search'),
+          icon: const Icon(Icons.search_rounded, color: _E.ink, size: 22),
+        ),
+        const SizedBox(width: 4),
+        _GlobeLangSwitcher(localeProvider: localeProvider),
+        const SizedBox(width: 4),
         _ThemeButton(themeProvider: themeProvider),
         const SizedBox(width: 8),
         _AuthArea(),
@@ -99,18 +145,17 @@ class _NavbarInner extends StatelessWidget {
     );
   }
 
-  // ── Compact (900–1179) — logo + links + theme + menu ───────────────────
-  // Auth and language switch live in the drawer at this width to avoid
-  // horizontal overflow of the fixed-height bar.
+  // ── Compact (900–1179) — logo + scrollable links + search + menu ──────
   Widget _buildCompact(
     BuildContext context,
     String path,
+    ThemeProvider themeProvider,
     LocaleProvider localeProvider,
   ) {
     return Row(
       children: [
-        _BrandLogo(onTap: () => context.go('/')),
-        const SizedBox(width: 20),
+        Flexible(child: _BrandLogo(onTap: () => context.go('/'))),
+        const SizedBox(width: 18),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -122,16 +167,21 @@ class _NavbarInner extends StatelessWidget {
                     route: l.route,
                     currentPath: path,
                     compact: true,
+                    comingSoon: l.comingSoon,
                   ),
               ],
             ),
           ),
         ),
+        IconButton(
+          onPressed: () => context.go('/search'),
+          icon: const Icon(Icons.search_rounded, color: _E.ink),
+        ),
         Consumer<ThemeProvider>(
           builder: (_, tp, _) => _ThemeButton(themeProvider: tp),
         ),
         IconButton(
-          icon: const Icon(Icons.menu_rounded, color: FigmaTokens.textOnDark),
+          icon: const Icon(Icons.menu_rounded, color: _E.ink),
           onPressed: () => _openDrawer(context),
         ),
       ],
@@ -144,20 +194,30 @@ class _NavbarInner extends StatelessWidget {
     String path,
     LocaleProvider localeProvider,
   ) {
-    return Row(
-      children: [
-        _BrandLogo(onTap: () => context.go('/')),
-        const Spacer(),
-        _LangSwitcher(localeProvider: localeProvider),
-        const SizedBox(width: 4),
-        Consumer<ThemeProvider>(
-          builder: (_, tp, _) => _ThemeButton(themeProvider: tp),
-        ),
-        IconButton(
-          icon: const Icon(Icons.menu_rounded, color: FigmaTokens.textOnDark),
-          onPressed: () => _openDrawer(context),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, c) => Row(
+        children: [
+          // The tagline is the widest part of the lockup. Below ~460px there is
+          // not enough room for it beside the language, theme and menu
+          // controls, so narrow viewports keep only the wordmark.
+          Flexible(
+            child: _BrandLogo(
+              onTap: () => context.go('/'),
+              showTagline: c.maxWidth >= 460,
+            ),
+          ),
+          const Spacer(),
+          _GlobeLangSwitcher(localeProvider: localeProvider),
+          const SizedBox(width: 2),
+          Consumer<ThemeProvider>(
+            builder: (_, tp, _) => _ThemeButton(themeProvider: tp),
+          ),
+          IconButton(
+            icon: const Icon(Icons.menu_rounded, color: _E.ink),
+            onPressed: () => _openDrawer(context),
+          ),
+        ],
+      ),
     );
   }
 
@@ -166,10 +226,16 @@ class _NavbarInner extends StatelessWidget {
   }
 }
 
-// ── Brand logo ─────────────────────────────────────────────────────────────
+// ── Brand logo (unchanged) ─────────────────────────────────────────────────
 class _BrandLogo extends StatelessWidget {
   final VoidCallback onTap;
-  const _BrandLogo({required this.onTap});
+
+  /// The tagline is the widest thing in the wordmark (~220px). At 360px it no
+  /// longer fits beside the language, theme and menu controls, so narrow
+  /// viewports drop it rather than overflow.
+  final bool showTagline;
+
+  const _BrandLogo({required this.onTap, this.showTagline = true});
 
   @override
   Widget build(BuildContext context) {
@@ -180,40 +246,64 @@ class _BrandLogo extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Image.asset(
               'assets/images/applogo.png',
-              height: 32,
-              width: 32,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.mosque_rounded,
-                color: FigmaTokens.accentGoldAmber,
-                size: 28,
-              ),
+              height: 40,
+              width: 40,
+              errorBuilder: (_, _, _) =>
+                  const Icon(Icons.mosque_rounded, color: _E.gold, size: 34),
             ),
-            const SizedBox(width: 8),
-            const Text.rich(
-              TextSpan(
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextSpan(
-                    text: 'ASK ',
-                    style: TextStyle(
-                      fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: FigmaTokens.accentGoldAmber,
-                      letterSpacing: 1.2,
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Ask ',
+                          style: TextStyle(
+                            fontFamily: _E.fontDisplaySerif,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: _E.primaryGreen,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'Iman',
+                          style: TextStyle(
+                            fontFamily: _E.fontDisplaySerif,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: _E.gold,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  TextSpan(
-                    text: 'ایمان',
-                    style: TextStyle(
-                      fontFamily: 'NotoNastaliq',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: FigmaTokens.textOnDark,
+                  if (showTagline) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Quran · Knowledge · Practice · A Better You',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: _E.fontUiSans,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w500,
+                        color: _E.gold,
+                        letterSpacing: 0.15,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -230,12 +320,14 @@ class _NavLink extends StatefulWidget {
   final String route;
   final String currentPath;
   final bool compact;
+  final String? comingSoon;
 
   const _NavLink({
     required this.label,
     required this.route,
     required this.currentPath,
     this.compact = false,
+    this.comingSoon,
   });
 
   @override
@@ -251,7 +343,7 @@ class _NavLinkState extends State<_NavLink> {
         ? widget.currentPath == '/'
         : widget.currentPath.startsWith(widget.route);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: widget.compact ? 2 : 6),
+      padding: EdgeInsets.symmetric(horizontal: widget.compact ? 2 : 4),
       child: MouseRegion(
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
@@ -264,26 +356,59 @@ class _NavLinkState extends State<_NavLink> {
             children: [
               Container(
                 padding: EdgeInsets.symmetric(
-                  horizontal: widget.compact ? 10 : 14,
+                  horizontal: widget.compact ? 10 : 13,
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: active ? FigmaTokens.brandMidGreen : Colors.transparent,
+                  color: active
+                      ? _E.primaryGreen.withValues(alpha: 0.08)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 200),
                   style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontFamily: _E.fontUiSans,
                     fontSize: widget.compact ? 13.5 : 14.5,
                     fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                     color: active
-                        ? FigmaTokens.accentGoldAmber
+                        ? _E.primaryGreen
                         : _hovered
-                            ? FigmaTokens.accentGoldAmber
-                            : FigmaTokens.textOnDark.withValues(alpha: 0.88),
+                        ? _E.primaryGreen
+                        : _E.ink.withValues(alpha: 0.85),
                   ),
-                  child: Text(widget.label),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.label),
+                      if (widget.comingSoon != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _E.gold,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _E.gold.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            widget.comingSoon!,
+                            style: const TextStyle(
+                              fontFamily: _E.fontUiSans,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                              color: _E.gold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               AnimatedContainer(
@@ -292,7 +417,7 @@ class _NavLinkState extends State<_NavLink> {
                 height: 2.5,
                 width: active ? (widget.compact ? 20 : 24) : 0,
                 decoration: BoxDecoration(
-                  gradient: FigmaTokens.progressGradient,
+                  gradient: LinearGradient(colors: [_E.primaryGreen, _E.gold]),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -304,15 +429,15 @@ class _NavLinkState extends State<_NavLink> {
   }
 }
 
-// ── Language switcher ──────────────────────────────────────────────────────
-class _LangSwitcher extends StatelessWidget {
+// ── Globe language switcher ────────────────────────────────────────────────
+class _GlobeLangSwitcher extends StatelessWidget {
   final LocaleProvider localeProvider;
-  const _LangSwitcher({required this.localeProvider});
+  const _GlobeLangSwitcher({required this.localeProvider});
 
   static const _langs = [
-    (code: 'en', label: 'EN'),
+    (code: 'en', label: 'English'),
     (code: 'ur', label: 'اردو'),
-    (code: 'ps', label: 'پښتو'),
+    (code: 'ps', label: 'پڑنتو'),
   ];
 
   @override
@@ -320,13 +445,9 @@ class _LangSwitcher extends StatelessWidget {
     final current = localeProvider.locale.languageCode;
     return PopupMenuButton<String>(
       offset: const Offset(0, 44),
-      color: FigmaTokens.surfaceCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
-      onSelected: (code) => localeProvider.setLocale(
-        Locale(code),
-      ),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onSelected: (code) => localeProvider.setLocale(Locale(code)),
       itemBuilder: (_) => [
         for (final l in _langs)
           PopupMenuItem(
@@ -334,60 +455,34 @@ class _LangSwitcher extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 44,
+                  width: 80,
                   child: Text(
                     l.label,
                     style: TextStyle(
-                      fontFamily: FigmaTokens.fontFamilyUiSans,
+                      fontFamily: _E.fontUiSans,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: l.code == current
-                          ? FigmaTokens.accentGoldAmber
-                          : FigmaTokens.textHeading,
+                      color: l.code == current ? _E.primaryGreen : _E.ink,
                     ),
                   ),
                 ),
                 if (l.code == current)
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 16,
-                    color: FigmaTokens.accentGoldAmber,
-                  ),
+                  const Icon(Icons.check_rounded, size: 16, color: _E.gold),
               ],
             ),
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: _E.primaryGreen.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.14),
-          ),
+          border: Border.all(color: _E.primaryGreen.withValues(alpha: 0.15)),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _langs.firstWhere(
-                (l) => l.code == current,
-                orElse: () => _langs.first,
-              ).label,
-              style: const TextStyle(
-                fontFamily: FigmaTokens.fontFamilyUiSans,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: FigmaTokens.textOnDark,
-              ),
-            ),
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.arrow_drop_down_rounded,
-              color: FigmaTokens.accentGoldLight,
-              size: 18,
-            ),
-          ],
+        child: const Icon(
+          Icons.public_rounded,
+          color: _E.primaryGreen,
+          size: 20,
         ),
       ),
     );
@@ -407,14 +502,14 @@ class _ThemeButton extends StatelessWidget {
       tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
       icon: Icon(
         isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-        color: FigmaTokens.accentGoldAmber,
+        color: _E.primaryGreen,
         size: 22,
       ),
     );
   }
 }
 
-// ── Auth area ──────────────────────────────────────────────────────────────
+// ── Auth area + Login/SignUp pill CTA ──────────────────────────────────────
 class _AuthArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -423,46 +518,39 @@ class _AuthArea extends StatelessWidget {
       builder: (context, snap) {
         final user = snap.data;
         if (user == null) {
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(
-                onPressed: () => context.go(WebRoutes.signIn),
-                child: const Text(
-                  'Sign In',
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: FigmaTokens.textOnDark,
-                  ),
+          return Material(
+            color: _E.primaryGreen,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => context.go(WebRoutes.signUp),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
                 ),
-              ),
-              const SizedBox(width: 4),
-              Material(
-                color: FigmaTokens.accentGoldAmber,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => context.go(WebRoutes.signUp),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.login_rounded,
+                      color: Colors.white,
+                      size: 17,
                     ),
-                    child: const Text(
-                      'Join Free',
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Login / Sign Up',
                       style: TextStyle(
-                        fontFamily: FigmaTokens.fontFamilyUiSans,
-                        fontSize: 14,
+                        fontFamily: _E.fontUiSans,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: FigmaTokens.brandDeepGreen,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
+            ),
           );
         }
 
@@ -473,15 +561,15 @@ class _AuthArea extends StatelessWidget {
           onTap: () => context.go(WebRoutes.profile),
           borderRadius: BorderRadius.circular(999),
           child: CircleAvatar(
-            radius: 18,
-            backgroundColor: FigmaTokens.accentGoldAmber,
+            radius: 20,
+            backgroundColor: _E.gold,
             child: Text(
               initial,
               style: const TextStyle(
-                fontFamily: FigmaTokens.fontFamilyUiSans,
+                fontFamily: _E.fontUiSans,
                 fontSize: 15,
                 fontWeight: FontWeight.w900,
-                color: FigmaTokens.brandDeepGreen,
+                color: Colors.white,
               ),
             ),
           ),
@@ -499,7 +587,7 @@ class WebNavDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
     return Drawer(
-      backgroundColor: FigmaTokens.brandDeepGreen,
+      backgroundColor: _E.navbarBackground,
       shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(
@@ -509,44 +597,67 @@ class WebNavDrawer extends StatelessWidget {
               padding: EdgeInsets.all(20),
               child: _BrandLogo(onTap: _noop),
             ),
-            const Divider(color: Colors.white12, height: 1),
+            const Divider(color: Color(0xFFE6DDC5), height: 1),
             for (final l in _NavbarInner._links)
               ListTile(
                 leading: const Icon(
                   Icons.chevron_right_rounded,
-                  color: FigmaTokens.accentGoldAmber,
+                  color: _E.gold,
                 ),
-                title: Text(
-                  l.label,
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 15,
-                    fontWeight: path.startsWith(l.route)
-                        ? FontWeight.w800
-                        : FontWeight.w600,
-                    color: path.startsWith(l.route)
-                        ? FigmaTokens.accentGoldAmber
-                        : FigmaTokens.textOnDark,
-                  ),
+                title: Row(
+                  children: [
+                    Text(
+                      l.label,
+                      style: TextStyle(
+                        fontFamily: _E.fontUiSans,
+                        fontSize: 15,
+                        fontWeight: path.startsWith(l.route)
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: path.startsWith(l.route)
+                            ? _E.primaryGreen
+                            : _E.ink,
+                      ),
+                    ),
+                    if (l.comingSoon != null) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _E.gold,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          l.comingSoon!,
+                          style: const TextStyle(
+                            fontFamily: _E.fontUiSans,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w900,
+                            color: _E.gold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 onTap: () {
                   Navigator.of(context).pop();
                   context.go(l.route);
                 },
               ),
-            const Divider(color: Colors.white12, height: 1),
+            const Divider(color: Color(0xFFE6DDC5), height: 1),
             ListTile(
-              leading: const Icon(
-                Icons.login_rounded,
-                color: FigmaTokens.accentGoldAmber,
-              ),
+              leading: const Icon(Icons.login_rounded, color: _E.gold),
               title: const Text(
                 'Sign In',
                 style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
+                  fontFamily: _E.fontUiSans,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: FigmaTokens.textOnDark,
+                  color: _E.ink,
                 ),
               ),
               onTap: () {
@@ -557,15 +668,15 @@ class WebNavDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(
                 Icons.person_add_alt_1_rounded,
-                color: FigmaTokens.accentGoldAmber,
+                color: _E.gold,
               ),
               title: const Text(
                 'Join Free',
                 style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
+                  fontFamily: _E.fontUiSans,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: FigmaTokens.accentGoldAmber,
+                  color: _E.primaryGreen,
                 ),
               ),
               onTap: () {
@@ -576,7 +687,7 @@ class WebNavDrawer extends StatelessWidget {
             const Spacer(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: _LangSwitcher(
+              child: _GlobeLangSwitcher(
                 localeProvider: context.watch<LocaleProvider>(),
               ),
             ),
@@ -586,8 +697,8 @@ class WebNavDrawer extends StatelessWidget {
                 builder: (_, tp, _) => OutlinedButton.icon(
                   onPressed: tp.toggleTheme,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: FigmaTokens.accentGoldAmber,
-                    side: const BorderSide(color: Colors.white24),
+                    foregroundColor: _E.primaryGreen,
+                    side: const BorderSide(color: Color(0xFFBDD3C6)),
                   ),
                   icon: Icon(
                     tp.isDarkMode

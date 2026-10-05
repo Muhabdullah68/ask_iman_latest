@@ -28,6 +28,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/services/alarm_service.dart';
+import '../core/services/community_service.dart' show UserRole;
+import '../core/theme/app_colors.dart' show AppColors;
+import '../shared/widgets/admin_gate.dart';
 import 'pages/about_page.dart';
 import 'pages/auth_page.dart';
 import 'pages/calendar_tools_page.dart';
@@ -36,7 +39,11 @@ import 'pages/community_page.dart';
 import 'pages/home_page.dart';
 import 'pages/names_of_allah_page.dart';
 import 'pages/profile_page.dart';
+import 'package:ask_iman/features/quran/data/surahs_data.dart';
+
+import 'data/surah_pdf_slugs.dart';
 import 'pages/quran/hadith_web.dart';
+import 'pages/quran/quran_pdf_web.dart';
 import 'pages/quran/surah_reading_page.dart';
 import 'pages/quran_page.dart';
 import 'pages/search_page.dart';
@@ -45,6 +52,10 @@ import 'widgets/web_shell.dart';
 class WebRoutes {
   static const home = '/';
   static const quran = '/quran';
+  static const quranTalawat = '/quran/talawat';
+  static const quranTarjuma = '/quran/tarjuma';
+  static const quranTafseer = '/quran/tafseer';
+  static const quranPdf = '/quran/pdf';
   static const calendarTools = '/calendar-tools';
   static const community = '/community';
   static const charity = '/charity';
@@ -52,9 +63,43 @@ class WebRoutes {
   static const profile = '/profile';
   static const signIn = '/sign-in';
   static const signUp = '/sign-up';
+  static const pendingApproval = '/pending-approval';
   static const search = '/search';
   static const comingSoon = '/coming-soon';
   static const adminDashboard = '/secret-admin-dashboard';
+
+  /// Reader URL for [surah].
+  ///
+  /// [ayah] is only included when in range, so switching to a shorter surah
+  /// never leaves a stale `?ayah=` behind. [tarjuma] keeps the reading mode
+  /// across a surah change instead of dropping back to Tilawat.
+  static String surah(int surah, {int? ayah, bool tarjuma = false}) {
+    final clampedAyah = ayah;
+    final query = <String, String>{
+      if (tarjuma) 'mode': 'tarjuma',
+      if (clampedAyah != null && clampedAyah >= 1) 'ayah': '$clampedAyah',
+    };
+    return Uri(
+      path: '$quran/surah/$surah',
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
+  /// Reader URL for the surah containing [ayah], defaulting to 1.
+  static String pdf(int surah) => '$quranPdf?surah=$surah';
+
+  /// Sign-up URL preselecting [role] for the web wizard.
+  static String signUpRole(String role) => '$signUp/$role';
+
+  /// Approval waiting room URL for [role].
+  static String pendingApprovalFor(String role) => '$pendingApproval/$role';
+}
+
+/// Maps a `:role` path segment onto a [UserRole]. Anything unrecognised falls
+/// back to [UserRole.student] rather than erroring, matching how the rest of
+/// the app parses the role field.
+UserRole _roleFromParam(String? raw) {
+  return raw == UserRole.teacher.name ? UserRole.teacher : UserRole.student;
 }
 
 String? _ayahFromFragment(String fragment) {
@@ -135,21 +180,40 @@ final router = GoRouter(
         GoRoute(
           path: 'settings',
           name: 'quranSettingsLegacy',
-          redirect: (_, _) => '/quran/talawat',
+          redirect: (_, _) => WebRoutes.quranTalawat,
+        ),
+        GoRoute(
+          path: 'pdf',
+          name: 'quranPdf',
+          pageBuilder: (context, state) => _buildPage(
+            WebShell(
+              child: QuranPdfWeb(
+                surah: clampSurahParam(state.uri.queryParameters['surah']),
+              ),
+            ),
+            state,
+          ),
         ),
         GoRoute(
           path: 'share',
           name: 'quranShareLegacy',
           redirect: (context, state) {
             final params = state.uri.queryParameters;
-            final surah = params['surah'];
-            final surahNum = int.tryParse(surah ?? '');
-            if (surahNum != null && surahNum >= 1 && surahNum <= 114) {
-              final ayah = params['ayah'];
-              return '/quran/surah/$surahNum'
-                  '${ayah != null ? '?ayah=$ayah' : ''}';
+            // Validated, not forwarded raw: an out-of-range ayah used to be
+            // passed straight into the reader URL.
+            final surah = int.tryParse(params['surah'] ?? '');
+            if (surah == null || surah < 1 || surah > 114) {
+              return WebRoutes.quranTalawat;
             }
-            return '/quran/talawat';
+            final meta = SurahsData.surahs[surah - 1];
+            final ayah = int.tryParse(params['ayah'] ?? '');
+            return WebRoutes.surah(
+              surah,
+              ayah:
+                  (ayah != null && ayah >= 1 && ayah <= (meta['ayahs'] as int))
+                  ? ayah
+                  : null,
+            );
           },
         ),
         GoRoute(
@@ -159,10 +223,11 @@ final router = GoRouter(
             final params = state.uri.queryParameters;
             final ayahStr =
                 params['ayah'] ?? _ayahFromFragment(state.uri.fragment);
+            final surah = int.tryParse(state.pathParameters['id'] ?? '') ?? 1;
             return _buildPage(
               WebShell(
                 child: SurahReadingPage(
-                  surahNum: int.tryParse(state.pathParameters['id'] ?? '') ?? 1,
+                  surahNum: clampSurahParam('$surah'),
                   initialAyah: int.tryParse(ayahStr ?? ''),
                   tarjuma: params['mode'] == 'tarjuma',
                 ),
@@ -194,17 +259,17 @@ final router = GoRouter(
         GoRoute(
           path: 'translation',
           name: 'quranTranslationLegacy',
-          redirect: (_, _) => '/quran/tarjuma',
+          redirect: (_, _) => WebRoutes.quranTarjuma,
         ),
         GoRoute(
           path: 'juzz',
           name: 'quranJuzzLegacy',
-          redirect: (_, _) => '/quran/talawat',
+          redirect: (_, _) => WebRoutes.quranTalawat,
         ),
         GoRoute(
           path: 'ayah',
           name: 'quranAyahLegacy',
-          redirect: (_, _) => '/quran/talawat',
+          redirect: (_, _) => WebRoutes.quranTalawat,
         ),
       ],
     ),
@@ -275,7 +340,7 @@ final router = GoRouter(
           _buildPage(const WebShell(child: SignInPage()), state),
     ),
     GoRoute(
-      path: '/sign-up',
+      path: WebRoutes.signUp,
       name: 'signUp',
       pageBuilder: (context, state) =>
           _buildPage(const WebShell(child: SignUpPage()), state),
@@ -283,10 +348,25 @@ final router = GoRouter(
         GoRoute(
           path: ':role',
           name: 'signUpRole',
-          pageBuilder: (context, state) =>
-              _buildPage(const WebShell(child: SignUpPage()), state),
+          pageBuilder: (context, state) {
+            // This used to ignore the path parameter, so `/sign-up/teacher`
+            // silently opened the student wizard.
+            final role = _roleFromParam(state.pathParameters['role']);
+            return _buildPage(WebShell(child: SignUpPage(role: role)), state);
+          },
         ),
       ],
+    ),
+    GoRoute(
+      path: WebRoutes.pendingApproval,
+      name: 'pendingApproval',
+      pageBuilder: (context, state) {
+        final role = state.pathParameters['role'] ?? 'student';
+        return _buildPage(
+          WebShell(child: PendingApprovalPage(role: role)),
+          state,
+        );
+      },
     ),
 
     // ── Search ────────────────────────────────────────────────────────────
@@ -308,11 +388,31 @@ final router = GoRouter(
     ),
 
     // ── Hidden admin dashboard (guard) ────────────────────────────────────
+    // Previously this rendered `ProfilePage()` with no auth check at all, so
+    // anyone who typed the URL got through. It now runs the same two-layer
+    // auth + Firestore role check the mobile guard uses, and bounces
+    // unauthorized visitors back to the home page.
     GoRoute(
       path: WebRoutes.adminDashboard,
       name: 'adminDashboard',
-      pageBuilder: (context, state) =>
-          _buildPage(const WebShell(child: ProfilePage()), state),
+      pageBuilder: (context, state) => _buildPage(
+        WebShell(
+          child: AdminGate(
+            onUnauthorized: (ctx, reason) {
+              ScaffoldMessenger.of(ctx).showSnackBar(
+                SnackBar(
+                  content: Text(reason),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+              ctx.go(WebRoutes.home);
+            },
+          ),
+        ),
+        state,
+      ),
     ),
   ],
   errorBuilder: (context, state) =>

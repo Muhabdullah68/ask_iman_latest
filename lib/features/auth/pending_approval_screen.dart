@@ -19,7 +19,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _checkApproval());
+    _timer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _checkApproval(),
+    );
   }
 
   @override
@@ -31,7 +34,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
   Future<void> _checkApproval() async {
     final uid = AuthService.instance.currentUser?.uid;
     if (uid == null) return;
-    final snap = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+    final snap = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .get();
     final data = snap.data();
     if (data != null && data['isApproved'] == true) {
       _timer?.cancel();
@@ -54,7 +60,11 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.hourglass_empty, size: 80, color: AppColors.gold),
+              const Icon(
+                Icons.hourglass_empty,
+                size: 80,
+                color: AppColors.gold,
+              ),
               const SizedBox(height: 24),
               const Text(
                 'Account Under Review',

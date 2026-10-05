@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/services/community_service.dart' show UserRole;
 import 'auth_service.dart';
-import 'pending_approval_screen.dart';
+import 'auth_navigation.dart';
 
 class SignUpScreen extends StatefulWidget {
   final UserRole initialRole;
@@ -50,15 +50,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
     'Islamic History',
     'Aqeedah',
   ];
-  final _allInterests = [
-    'Quran',
-    'Fiqh',
-    'Hadith',
-    'Arabic',
-    'History',
-    'Dua',
+  final _allInterests = ['Quran', 'Fiqh', 'Hadith', 'Arabic', 'History', 'Dua'];
+  final _experienceYears = [
+    'Less than 1',
+    '1-2 years',
+    '3-5 years',
+    '6-10 years',
+    '10+ years',
   ];
-  final _experienceYears = ['Less than 1', '1-2 years', '3-5 years', '6-10 years', '10+ years'];
 
   @override
   void initState() {
@@ -105,12 +104,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         profileData: profileData,
       );
       if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => PendingApprovalScreen(role: _role.name),
-          ),
-          (route) => false,
-        );
+        showPendingApproval(context, _role.name);
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) {
@@ -169,7 +163,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
         elevation: 0,
         leading: _page > 0
             ? IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.primaryDarkest),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: AppColors.primaryDarkest,
+                ),
                 onPressed: () => _pageCtrl.previousPage(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOut,
@@ -210,7 +207,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           width: active ? 24 : 8,
           height: 6,
           decoration: BoxDecoration(
-            color: active ? AppColors.gold : AppColors.textGrey.withValues(alpha: 0.3),
+            color: active
+                ? AppColors.gold
+                : AppColors.textGrey.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(3),
           ),
         );
@@ -243,8 +242,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryDark,
               foregroundColor: AppColors.gold,
-              disabledBackgroundColor: AppColors.primaryDark.withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+              disabledBackgroundColor: AppColors.primaryDark.withValues(
+                alpha: 0.5,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
             ),
             child: _loading
                 ? const SizedBox(
@@ -303,7 +306,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
           const SizedBox(height: 14),
           _field('Password', _passCtrl, true, TextInputType.visiblePassword),
           const SizedBox(height: 14),
-          _field('Confirm Password', _confirmCtrl, true, TextInputType.visiblePassword),
+          _field(
+            'Confirm Password',
+            _confirmCtrl,
+            true,
+            TextInputType.visiblePassword,
+          ),
           const SizedBox(height: 40),
         ],
       ),
@@ -341,7 +349,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
           _roleCard(
             icon: Icons.menu_book,
             title: 'Student',
-            subtitle: 'Access classes, track streaks, connect with friends and family',
+            subtitle:
+                'Access classes, track streaks, connect with friends and family',
             selected: _role == UserRole.student,
             onTap: () => setState(() => _role = UserRole.student),
           ),
@@ -349,7 +358,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
           _roleCard(
             icon: Icons.auto_stories,
             title: 'Teacher',
-            subtitle: 'Create classes, manage students, schedule meetings, share knowledge',
+            subtitle:
+                'Create classes, manage students, schedule meetings, share knowledge',
             selected: _role == UserRole.teacher,
             onTap: () => setState(() => _role = UserRole.teacher),
           ),
@@ -389,7 +399,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     : AppColors.bgCream,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon,
+              child: Icon(
+                icon,
                 color: selected ? AppColors.gold : AppColors.textGrey,
                 size: 28,
               ),
@@ -405,7 +416,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       fontFamily: 'Cairo',
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: selected ? AppColors.textWhite : AppColors.primaryDarkest,
+                      color: selected
+                          ? AppColors.textWhite
+                          : AppColors.primaryDarkest,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -414,7 +427,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 12,
-                      color: selected ? AppColors.textGreenMuted : AppColors.textGrey,
+                      color: selected
+                          ? AppColors.textGreenMuted
+                          : AppColors.textGrey,
                     ),
                   ),
                 ],
@@ -436,7 +451,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget _buildStep3() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: _role == UserRole.student ? _buildStudentForm() : _buildTeacherForm(),
+      child: _role == UserRole.student
+          ? _buildStudentForm()
+          : _buildTeacherForm(),
     );
   }
 
@@ -478,9 +495,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
         DropdownButtonFormField<String>(
           initialValue: _studentAgeGroup,
           decoration: _dropdownDecoration(),
-          items: _ageGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-          onChanged: (v) => setState(() => _studentAgeGroup = v ?? _studentAgeGroup),
-          style: const TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.primaryDarkest),
+          items: _ageGroups
+              .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+              .toList(),
+          onChanged: (v) =>
+              setState(() => _studentAgeGroup = v ?? _studentAgeGroup),
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 14,
+            color: AppColors.primaryDarkest,
+          ),
         ),
         const SizedBox(height: 20),
         const Text(
@@ -499,17 +523,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
           children: _allInterests.map((s) {
             final sel = _studentInterests.contains(s);
             return ChoiceChip(
-              label: Text(s, style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12,
-                color: sel ? AppColors.primaryDarkest : AppColors.textGrey,
-              )),
+              label: Text(
+                s,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  color: sel ? AppColors.primaryDarkest : AppColors.textGrey,
+                ),
+              ),
               selected: sel,
               selectedColor: AppColors.gold,
               backgroundColor: AppColors.primaryDarkest,
               onSelected: (v) {
                 setState(() {
-                  if (v) { _studentInterests.add(s); } else { _studentInterests.remove(s); }
+                  if (v) {
+                    _studentInterests.add(s);
+                  } else {
+                    _studentInterests.remove(s);
+                  }
                 });
               },
             );
@@ -561,17 +592,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
           children: _allSubjects.map((s) {
             final sel = _teacherSubjects.contains(s);
             return ChoiceChip(
-              label: Text(s, style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12,
-                color: sel ? AppColors.primaryDarkest : AppColors.textGrey,
-              )),
+              label: Text(
+                s,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  color: sel ? AppColors.primaryDarkest : AppColors.textGrey,
+                ),
+              ),
               selected: sel,
               selectedColor: AppColors.gold,
               backgroundColor: AppColors.primaryDarkest,
               onSelected: (v) {
                 setState(() {
-                  if (v) { _teacherSubjects.add(s); } else { _teacherSubjects.remove(s); }
+                  if (v) {
+                    _teacherSubjects.add(s);
+                  } else {
+                    _teacherSubjects.remove(s);
+                  }
                 });
               },
             );
@@ -591,8 +629,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
         TextField(
           controller: _qualCtrl,
           maxLines: 2,
-          style: const TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.primaryDarkest),
-          decoration: _textFieldDecoration('e.g. Ijazah, University Degree, etc.'),
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 14,
+            color: AppColors.primaryDarkest,
+          ),
+          decoration: _textFieldDecoration(
+            'e.g. Ijazah, University Degree, etc.',
+          ),
         ),
         const SizedBox(height: 20),
         const Text(
@@ -608,9 +652,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
         DropdownButtonFormField<String>(
           initialValue: _teacherExperience,
           decoration: _dropdownDecoration(),
-          items: _experienceYears.map((y) => DropdownMenuItem(value: y, child: Text(y))).toList(),
-          onChanged: (v) => setState(() => _teacherExperience = v ?? _teacherExperience),
-          style: const TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.primaryDarkest),
+          items: _experienceYears
+              .map((y) => DropdownMenuItem(value: y, child: Text(y)))
+              .toList(),
+          onChanged: (v) =>
+              setState(() => _teacherExperience = v ?? _teacherExperience),
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 14,
+            color: AppColors.primaryDarkest,
+          ),
         ),
         const SizedBox(height: 20),
         const Text(
@@ -626,7 +677,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
         TextField(
           controller: _bioCtrl,
           maxLines: 3,
-          style: const TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.primaryDarkest),
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 14,
+            color: AppColors.primaryDarkest,
+          ),
           decoration: _textFieldDecoration('Tell us about yourself...'),
         ),
         const SizedBox(height: 20),
@@ -643,7 +698,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
         TextField(
           controller: _philosophyCtrl,
           maxLines: 3,
-          style: const TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.primaryDarkest),
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 14,
+            color: AppColors.primaryDarkest,
+          ),
           decoration: _textFieldDecoration('Your approach to teaching...'),
         ),
         const SizedBox(height: 40),
@@ -666,7 +725,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   InputDecoration _textFieldDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: AppColors.textGrey),
+      hintStyle: const TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 13,
+        color: AppColors.textGrey,
+      ),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
@@ -687,7 +750,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          const Icon(Icons.check_circle_outline, size: 56, color: AppColors.gold),
+          const Icon(
+            Icons.check_circle_outline,
+            size: 56,
+            color: AppColors.gold,
+          ),
           const SizedBox(height: 12),
           const Text(
             'Review Your Application',
@@ -710,10 +777,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
           const SizedBox(height: 24),
           _reviewTile('Name', _nameCtrl.text.trim()),
           _reviewTile('Email', _emailCtrl.text.trim()),
-          _reviewTile('Role', _role == UserRole.student ? 'Student' : 'Teacher'),
+          _reviewTile(
+            'Role',
+            _role == UserRole.student ? 'Student' : 'Teacher',
+          ),
           if (_role == UserRole.student) ...[
             _reviewTile('Age Group', _studentAgeGroup),
-            _reviewTile('Interests', _studentInterests.isEmpty ? 'None selected' : _studentInterests.join(', ')),
+            _reviewTile(
+              'Interests',
+              _studentInterests.isEmpty
+                  ? 'None selected'
+                  : _studentInterests.join(', '),
+            ),
           ] else ...[
             _reviewTile('Subjects', _teacherSubjects.join(', ')),
             _reviewTile('Qualifications', _qualCtrl.text.trim()),
@@ -800,10 +875,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
       controller: ctrl,
       obscureText: obscure ? _obscure : false,
       keyboardType: type,
-      style: const TextStyle(fontFamily: 'Cairo', fontSize: 15, color: AppColors.primaryDarkest),
+      style: const TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 15,
+        color: AppColors.primaryDarkest,
+      ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.textGrey),
+        labelStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          color: AppColors.textGrey,
+        ),
         suffixIcon: obscure
             ? IconButton(
                 icon: Icon(

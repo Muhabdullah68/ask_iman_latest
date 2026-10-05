@@ -273,7 +273,14 @@ class CharityPage extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const CharityListScreen(showScaffold: false),
+                          // `embedded: true` bounds the tab viewport: this
+                          // widget sits inside a SingleChildScrollView, where
+                          // the list's own Expanded would otherwise have no
+                          // bounded height and throw a RenderFlex error.
+                          const CharityListScreen(
+                            showScaffold: false,
+                            embedded: true,
+                          ),
                           const SizedBox(height: 24),
                         ],
                       ),

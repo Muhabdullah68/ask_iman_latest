@@ -8,12 +8,17 @@
 // source selector (Ibn Kathir / Ma'ariful Quran / Al-Jalalayn).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/theme/figma_tokens.dart';
+import '../../../core/theme/web_editorial_tokens.dart';
 import '../../../features/quran/data/quran_api_service.dart';
 import '../../../features/quran/data/surahs_data.dart';
 import '../../widgets/web_widgets.dart';
 import 'juz_data.dart';
+import 'quran_chunked_list.dart';
+import 'quran_prefetcher.dart';
 import 'quran_reading_state.dart';
 
 const List<String> _sources = ['Ibn Kathir', "Ma'ariful Quran", 'Al-Jalalayn'];
@@ -41,6 +46,9 @@ class _TafseerWebState extends State<TafseerWeb> {
     super.initState();
     _surah = QuranReadingState.instance.surahNum.clamp(1, 114);
     _load();
+    // The tab may already be warm from the prefetcher; this collapses to a
+    // no-op when it is not, thanks to the service's in-flight map.
+    unawaited(QuranPrefetcher.warmTafseer(_surah));
   }
 
   Future<void> _load() async {
@@ -50,9 +58,11 @@ class _TafseerWebState extends State<TafseerWeb> {
       _ayahs = null;
       _fallback = null;
     });
-    // Load tafseer and ayahs in parallel
-    final chapterFuture = QuranApiService.fetchChapterTafseer(_surah, _source);
-    final ayahFuture = QuranApiService.fetchSurah(
+    // Cache-first, and both requests go out in parallel. loadChapterTafseer /
+    // loadSurah return from the cache without touching the network on a repeat
+    // visit, which is what makes switching tabs feel instant.
+    final chapterFuture = QuranApiService.loadChapterTafseer(_surah, _source);
+    final ayahFuture = QuranApiService.loadSurah(
       _surah,
     ).then((d) async => d ?? await QuranApiService.getLocalAyahs(_surah));
     final chapter = await chapterFuture;
@@ -271,7 +281,7 @@ class _ModeToggle extends StatelessWidget {
     final figma = context.figma;
     return Container(
       decoration: BoxDecoration(
-        color: figma.surfaceBackground,
+        color: WebEditorialTokens.quranBackground,
         borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
         border: Border.all(color: figma.borderHairline),
       ),
@@ -360,6 +370,7 @@ class _TafseerList extends StatelessWidget {
               leading: arabicNumeral(n),
               title: 'Juz ${arabicNumeral(n)}',
               subtitle: _juzLabel(n),
+              subtitleMaxLines: 2,
               selected: n == selectedJuz,
               onTap: () => onSelectJuzz(n),
             ),
@@ -376,7 +387,8 @@ class _TafseerList extends StatelessWidget {
             title: s['name'] as String,
             subtitle:
                 '${s['arabic']} · ${s['meaning']} — '
-                '${s['ayahs']} \u0101y\u0101t',
+                '${s['ayahs']} āyāt',
+            subtitleMaxLines: 2,
             selected: (s['num'] as int) == selectedSurah,
             onTap: () => onSelectSurah(s['num'] as int),
           ),
@@ -388,7 +400,7 @@ class _TafseerList extends StatelessWidget {
     final meta = SurahsData.surahs[juzStartSurah(n) - 1];
     final end = n < juzStartAyat.length ? juzStartSurah(n + 1) - 1 : 114;
     final endMeta = SurahsData.surahs[end - 1];
-    return '${meta['arabic']} — starts ${juzStartSurah(n)}:${juzStartAyah(n)}'
+    return '${meta['arabic']} · starts ${juzStartSurah(n)}:${juzStartAyah(n)}'
         ' · through ${endMeta['name']}';
   }
 }
@@ -398,6 +410,10 @@ class _RowListItem extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
+
+  /// The surah list packs Arabic name, meaning and ayah count into one line,
+  /// which ellipsised the meaning away entirely at narrow widths.
+  final int subtitleMaxLines;
   final VoidCallback onTap;
 
   const _RowListItem({
@@ -407,6 +423,7 @@ class _RowListItem extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
+    this.subtitleMaxLines = 1,
   });
 
   @override
@@ -468,7 +485,7 @@ class _RowListItem extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: subtitleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: FigmaTokens.fontFamilyUiSans,
@@ -506,7 +523,11 @@ class _TafseerContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1200;
+        // The old 1200px gate was unreachable: the Quran rail caps content at
+        // ~748px once the page gutter and side list are subtracted, so the
+        // three-column layout never actually rendered. 900px is the width a
+        // wide laptop viewport actually produces here.
+        final wide = constraints.maxWidth >= 900;
 
         if (entries == null || entries!.isEmpty) {
           if (fallback != null) {
@@ -556,7 +577,7 @@ class _ArabicTranslationColumn extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: figma.surfaceBackground,
+        color: WebEditorialTokens.quranBackground,
         borderRadius: BorderRadius.circular(FigmaTokens.radiusCard),
         border: Border.all(color: figma.borderHairline),
       ),
@@ -590,10 +611,8 @@ class _ArabicTranslationColumn extends StatelessWidget {
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: ayahs!.length,
+            QuranChunkedList<Map<String, String>>(
+              items: ayahs!,
               separatorBuilder: (context, index) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Divider(
@@ -670,10 +689,8 @@ class _CommentaryColumn extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: entries.length,
+          QuranChunkedList<Map<String, dynamic>>(
+            items: entries,
             separatorBuilder: (context, index) => const SizedBox(height: 14),
             itemBuilder: (context, i) {
               final e = entries[i];
@@ -805,7 +822,9 @@ class _SourcePill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? FigmaTokens.brandMidGreen : figma.surfaceBackground,
+          color: selected
+              ? FigmaTokens.brandMidGreen
+              : WebEditorialTokens.quranBackground,
           borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
           border: Border.all(
             color: selected ? FigmaTokens.brandMidGreen : figma.borderHairline,

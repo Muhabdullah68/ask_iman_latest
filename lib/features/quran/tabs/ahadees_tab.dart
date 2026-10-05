@@ -202,7 +202,7 @@ class _AhadeesTabState extends State<AhadeesTab>
               ),
               itemCount: _books.length,
               itemBuilder: (context, index) =>
-                  _buildGridBookCard(_books[index]),
+                  _buildGridBookCard(_books[index], index: index),
             ),
           ),
           const SizedBox(height: 32),
@@ -211,7 +211,7 @@ class _AhadeesTabState extends State<AhadeesTab>
     );
   }
 
-  Widget _buildGridBookCard(_BookInfo book) {
+  Widget _buildGridBookCard(_BookInfo book, {required int index}) {
     return GestureDetector(
       onTap: () => setState(() {
         _selectedBook = book;
@@ -223,42 +223,73 @@ class _AhadeesTabState extends State<AhadeesTab>
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.gold.withValues(alpha: 0.2)),
         ),
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              book.arabic,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: widget.arabicFont ?? 'Amiri',
-                fontSize: 16,
-                color: AppColors.gold,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                'assets/web_assets/home_page/ahadees_book${index + 1}.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(color: AppColors.primaryDark),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              book.name,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textWhite,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${book.total} Hadiths',
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 11,
-                color: AppColors.textGreenMuted,
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.primaryDark.withValues(alpha: 0.65),
+                        AppColors.primaryDark.withValues(alpha: 0.82),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      book.arabic,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: widget.arabicFont ?? 'Amiri',
+                        fontSize: 16,
+                        color: AppColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      book.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${book.total} Hadiths',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11,
+                        color: AppColors.textGreenMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

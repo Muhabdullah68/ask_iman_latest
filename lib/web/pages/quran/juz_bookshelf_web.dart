@@ -11,6 +11,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/figma_tokens.dart';
+import '../../../core/theme/web_editorial_tokens.dart';
 import '../../../features/quran/data/surahs_data.dart';
 import '../../widgets/web_ornaments.dart';
 import '../../widgets/web_tilt3d.dart';
@@ -18,11 +19,19 @@ import 'juz_data.dart';
 
 /// Responsive bookshelf of the 30 juz. [onSelectJuz] is required; [onPlayJuz]
 /// adds a per-book play button that starts the recitation of that juz.
+/// [onIntent] fires on hover / pointer-down with the juz's opening surah so
+/// the caller can warm its data before the tap navigates.
 class JuzBookshelf extends StatelessWidget {
   final void Function(int juzNum, int surah, int ayah) onSelectJuz;
   final void Function(int juzNum)? onPlayJuz;
+  final void Function(int surahNum)? onIntent;
 
-  const JuzBookshelf({super.key, required this.onSelectJuz, this.onPlayJuz});
+  const JuzBookshelf({
+    super.key,
+    required this.onSelectJuz,
+    this.onPlayJuz,
+    this.onIntent,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,23 +45,37 @@ class JuzBookshelf extends StatelessWidget {
             ? 3
             : 2;
         const spacing = 18.0;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: spacing,
-            mainAxisSpacing: spacing,
-            childAspectRatio: 0.58,
-          ),
-          itemCount: 30,
-          itemBuilder: (context, i) {
-            final n = i + 1;
-            return _JuzBook(
-              juzNum: n,
-              onTap: () => onSelectJuz(n, juzStartSurah(n), juzStartAyah(n)),
-              onPlay: onPlayJuz == null ? null : () => onPlayJuz!(n),
+
+        // Wrap instead of a nested GridView: a shrinkWrap GridView creates a
+        // second Scrollable whose position never scrolls, which also starves
+        // any scroll-triggered animation inside the tiles.
+        return LayoutBuilder(
+          builder: (context, c) {
+            final tileWidth = (c.maxWidth - spacing * (cols - 1)) / cols;
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (var i = 0; i < 30; i++)
+                  SizedBox(
+                    width: tileWidth,
+                    height: tileWidth / 0.58,
+                    child: _JuzBook(
+                      juzNum: i + 1,
+                      onTap: () => onSelectJuz(
+                        i + 1,
+                        juzStartSurah(i + 1),
+                        juzStartAyah(i + 1),
+                      ),
+                      onIntent: onIntent == null
+                          ? null
+                          : () => onIntent!(juzStartSurah(i + 1)),
+                      onPlay: onPlayJuz == null
+                          ? null
+                          : () => onPlayJuz!(i + 1),
+                    ),
+                  ),
+              ],
             );
           },
         );
@@ -66,10 +89,21 @@ class _JuzBook extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onPlay;
 
-  const _JuzBook({required this.juzNum, required this.onTap, this.onPlay});
+  /// Fires on hover and on pointer-down, ahead of [onTap].
+  final VoidCallback? onIntent;
 
-  static const _covers = [
-    [Color(0xFF14532D), Color(0xFF0F3D23)],
+  const _JuzBook({
+    required this.juzNum,
+    required this.onTap,
+    this.onPlay,
+    this.onIntent,
+  });
+
+  /// Cover gradients, rotated so consecutive juz never repeat. Kept in the
+  /// same emerald / teal / bronze / indigo / plum family as the rest of the
+  /// editorial palette.
+  static const _covers = <List<Color>>[
+    [WebEditorialTokens.emerald, WebEditorialTokens.emeraldDark],
     [Color(0xFF0F3D4C), Color(0xFF0B2B34)],
     [Color(0xFF3D2B0F), Color(0xFF2A1E0A)],
     [Color(0xFF1B2A4A), Color(0xFF121F38)],
@@ -90,168 +124,175 @@ class _JuzBook extends StatelessWidget {
       perspective: 0.0012,
       glow: 0.22,
       borderRadius: radius,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: cover,
-              ),
-              border: Border.all(
-                color: figma.accentGoldAmber.withValues(alpha: 0.55),
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(3, 4),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        // Prefetch on hover so the surah is already cached by the time the
+        // reader commits to the tap.
+        onEnter: (_) => onIntent?.call(),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            onTapDown: (_) => onIntent?.call(),
+            borderRadius: radius,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: cover,
                 ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.14,
-                    child: CustomPaint(painter: _KhatamWatermark()),
+                border: Border.all(
+                  color: figma.accentGoldAmber.withValues(alpha: 0.55),
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 10,
+                    offset: Offset(3, 4),
                   ),
-                ),
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.all(3),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: FigmaTokens.ornamentGold.withValues(
-                            alpha: 0.5,
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.14,
+                      child: CustomPaint(painter: _KhatamWatermark()),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                            color: FigmaTokens.ornamentGold.withValues(
+                              alpha: 0.5,
+                            ),
+                            width: 0.8,
                           ),
-                          width: 0.8,
                         ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const CrescentOrnament(size: 16, alpha: 0.95),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: FigmaTokens.ornamentGold.withValues(
-                                alpha: 0.16,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const CrescentOrnament(size: 16, alpha: 0.95),
+                            const Spacer(),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
                               ),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'الجزء ${arabicNumeral(juzNum)}',
-                              style: const TextStyle(
-                                fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                                fontSize: 11,
-                                height: 1.2,
-                                color: FigmaTokens.accentGoldLight,
+                              decoration: BoxDecoration(
+                                color: FigmaTokens.ornamentGold.withValues(
+                                  alpha: 0.16,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Center(
-                        child: Text(
-                          nameAr,
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
-                          softWrap: true,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                            fontSize: 23,
-                            height: 1.35,
-                            color: FigmaTokens.textOnDark,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Center(
-                        child: Text(
-                          nameEn,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: FigmaTokens.fontFamilyUiSans,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: figma.accentGoldLight,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Center(
-                        child: Text(
-                          'Juz ${arabicNumeral(juzNum)}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: FigmaTokens.fontFamilyUiSans,
-                            fontSize: 10.5,
-                            color: Colors.white.withValues(alpha: 0.62),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${juzStartSurah(juzNum)}:${juzStartAyah(juzNum)}',
-                              style: TextStyle(
-                                fontFamily: FigmaTokens.fontFamilyUiSans,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white.withValues(alpha: 0.75),
+                              child: Text(
+                                'الجزء ${arabicNumeral(juzNum)}',
+                                style: const TextStyle(
+                                  fontFamily: FigmaTokens.fontFamilyArabicSerif,
+                                  fontSize: 11,
+                                  height: 1.2,
+                                  color: FigmaTokens.accentGoldLight,
+                                ),
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          if (onPlay != null)
-                            _PlayBadge(juzNum: juzNum, onPlay: onPlay!)
-                          else
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                              color: figma.accentGoldAmber,
+                          ],
+                        ),
+                        const Spacer(),
+                        Center(
+                          child: Text(
+                            nameAr,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            softWrap: true,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: FigmaTokens.fontFamilyArabicSerif,
+                              fontSize: 23,
+                              height: 1.35,
+                              color: FigmaTokens.textOnDark,
                             ),
-                        ],
-                      ),
-                    ],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Center(
+                          child: Text(
+                            nameEn,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: FigmaTokens.fontFamilyUiSans,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: figma.accentGoldLight,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Center(
+                          child: Text(
+                            'Juz ${arabicNumeral(juzNum)}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: FigmaTokens.fontFamilyUiSans,
+                              fontSize: 10.5,
+                              color: Colors.white.withValues(alpha: 0.62),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${juzStartSurah(juzNum)}:${juzStartAyah(juzNum)}',
+                                style: TextStyle(
+                                  fontFamily: FigmaTokens.fontFamilyUiSans,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white.withValues(alpha: 0.75),
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            if (onPlay != null)
+                              _PlayBadge(juzNum: juzNum, onPlay: onPlay!)
+                            else
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: figma.accentGoldAmber,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

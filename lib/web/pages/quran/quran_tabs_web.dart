@@ -14,11 +14,16 @@ import '../../../core/services/quran_audio_service.dart';
 import '../../widgets/web_widgets.dart';
 import 'juz_bookshelf_web.dart';
 import 'juz_data.dart';
+import 'quran_prefetcher.dart';
 
 void _playJuzz(int juzNum) {
   final audio = QuranAudioService();
   audio.playJuzz(juzNum, 'Juz $juzNum', surahsInJuz(juzNum));
 }
+
+/// Warms a surah's data before the reader navigates, so the tap lands on a
+/// cached surah instead of a spinner.
+void _prefetchSurah(int surah) => QuranPrefetcher.onIntent(surah);
 
 /// Talawat sub-tab — pick a supara to recite.
 class TalawatTabWeb extends StatelessWidget {
@@ -38,6 +43,7 @@ class TalawatTabWeb extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         JuzBookshelf(
+          onIntent: _prefetchSurah,
           onSelectJuz: (juzNum, surah, ayah) =>
               context.go('/quran/surah/$surah?ayah=$ayah'),
           onPlayJuz: _playJuzz,
@@ -65,6 +71,7 @@ class TarjumaTabWeb extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         JuzBookshelf(
+          onIntent: _prefetchSurah,
           onSelectJuz: (juzNum, surah, ayah) =>
               context.go('/quran/surah/$surah?ayah=$ayah&mode=tarjuma'),
           onPlayJuz: _playJuzz,

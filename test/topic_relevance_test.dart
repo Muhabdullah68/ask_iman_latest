@@ -62,6 +62,36 @@ void main() {
     'سود',
   };
 
+  const prayerFamily = <String>{
+    'pray',
+    'prays',
+    'prayed',
+    'praying',
+    'prayer',
+    'prayers',
+    'salah',
+    'salaah',
+    'salat',
+    'namaz',
+    'نماز',
+    'صلاۃ',
+    'صلوۃ',
+  };
+
+  const fastingFamily = <String>{
+    'fast',
+    'fasts',
+    'fasted',
+    'fasting',
+    'roza',
+    'روزہ',
+    'روزه',
+    'صوم',
+    'صيام',
+  };
+
+  const ablutionFamily = <String>{'wudu', 'wudhu', 'ablution', 'وضو'};
+
   List<String> tokensOf(String s) =>
       s.toLowerCase().split(RegExp(r'[^a-z\u0600-\u06FF]+'));
 
@@ -141,6 +171,10 @@ void main() {
         'khamr',
         'خمر',
       });
+      // Urdu/Pashto loanwords bridge onto English corpus wording.
+      expect(querySubjectTerms(['namaz', 'salaah']), prayerFamily);
+      expect(querySubjectTerms(['روزہ']), fastingFamily);
+      expect(querySubjectTerms(['wudu']), ablutionFamily);
     });
   });
 
@@ -306,6 +340,80 @@ void main() {
           final toks = {...tokensOf(c.arabic), ...tokensOf(c.text)};
           expect(
             toks.where(ribaFamily.contains),
+            isNotEmpty,
+            reason: 'off-topic card should never attach: ${c.text}',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  });
+
+  group('issue reporter: namaz/roza bridging (Urdu -> corpus)', () {
+    test(
+      'namaz query returns on-topic ayahs AND hadiths',
+      () async {
+        final refs = await AskImanAiService.retrieveTopicSourcesForTest(
+          'what does the quran and hadith say about namaz',
+        );
+        if (refs == null) {
+          markTestSkipped('bundled corpus unavailable');
+          return;
+        }
+        expect(
+          refs,
+          isNotEmpty,
+          reason: 'a namaz-topic query must surface real corpus passages',
+        );
+        final ayahs = refs.where((r) => r.kind == 'ayah').toList();
+        final hadiths = refs.where((r) => r.kind == 'hadith').toList();
+        expect(
+          ayahs,
+          isNotEmpty,
+          reason: 'the Quran commands prayer (salah) directly',
+        );
+        expect(
+          hadiths,
+          isNotEmpty,
+          reason: 'hadith collections teach the timings/importance of prayer',
+        );
+        for (final c in refs) {
+          final toks = {...tokensOf(c.arabic), ...tokensOf(c.text)};
+          expect(
+            toks.where(prayerFamily.contains),
+            isNotEmpty,
+            reason: 'off-topic card should never attach: ${c.text}',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+
+    test(
+      'roza/fasting query returns on-topic ayahs',
+      () async {
+        final refs = await AskImanAiService.retrieveTopicSourcesForTest(
+          'what does islam say about roza and fasting',
+        );
+        if (refs == null) {
+          markTestSkipped('bundled corpus unavailable');
+          return;
+        }
+        expect(
+          refs,
+          isNotEmpty,
+          reason: 'a fasting-topic query must surface real corpus passages',
+        );
+        final ayahs = refs.where((r) => r.kind == 'ayah').toList();
+        expect(
+          ayahs,
+          isNotEmpty,
+          reason: 'the Quran prescribes fasting (Ramadan) directly',
+        );
+        for (final c in refs) {
+          final toks = {...tokensOf(c.arabic), ...tokensOf(c.text)};
+          expect(
+            toks.where(fastingFamily.contains),
             isNotEmpty,
             reason: 'off-topic card should never attach: ${c.text}',
           );

@@ -28,6 +28,7 @@ class QuranScreenState extends State<QuranScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tc;
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<int> _subTabSync = ValueNotifier<int>(0);
   String _searchQuery = '';
   bool _useUrduTranslation = false;
   String _selectedFont = 'Amiri';
@@ -301,6 +302,7 @@ class QuranScreenState extends State<QuranScreen>
   void dispose() {
     _tc.dispose();
     _searchController.dispose();
+    _subTabSync.dispose();
     super.dispose();
   }
 
@@ -348,11 +350,13 @@ class QuranScreenState extends State<QuranScreen>
                       searchQuery: _searchQuery,
                       useUrduFont: _useUrduTranslation,
                       arabicFont: _selectedFont,
+                      subTabSync: _subTabSync,
                     ),
                     TranslationTab(
                       searchQuery: _searchQuery,
                       useUrduFont: _useUrduTranslation,
                       arabicFont: _selectedFont,
+                      subTabSync: _subTabSync,
                     ),
                     TafseerTab(
                       searchQuery: _searchQuery,
