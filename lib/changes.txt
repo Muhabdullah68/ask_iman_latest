@@ -2139,3 +2139,57 @@ Implemented after the user reported that a "patience" question returned a generi
 3. **A saved photo answer can no longer be reused for a different typed question.** Empty-question photos keep the old cache key; any typed question is now part of the key.
 
 **Impact:** only affected follow-up questions with a photo. First-time photo verification already worked and is device-confirmed; #1 and #2 were real behavior gaps and #3 was a latent risk. All three are now fixed and verified.
+
+---
+
+# 36. FULL-APP FUNCTIONAL AUDIT (NO CODE CHANGES)
+
+**Status (2026-12-02): findings recorded only. Nothing fixed. Verified by static code inspection + the automated test suite; not a manual device UI walkthrough.**
+
+## Test suite
+
+- [x] `flutter test` → **218/218 passed**, exit code 0, no failures or exceptions.
+
+## Tafseer — the reported doubt is VALID
+
+The Tafsir feature is not broken, but it does not deliver what its labels promise.
+
+- [ ] **Source selector is cosmetic on the English path (mobile + web).** `fetchChapterTafseer` returns the `en-tafsir-muyassar` edition and ignores the `source` argument entirely (`lib/features/quran/data/quran_api_service.dart:726-739`, edition constant at `:718`, whole-surah fetch at `:741-764`). So Ibn Kathir / Ma'ariful Quran / Al-Jalalayn all render the SAME text. Only the Urdu path varies by book (quran.com IDs).
+- [ ] **Web proof:** `_load()` calls `loadChapterTafseer(_surah, _source)` with no `isUrdu` (`lib/web/pages/quran/tafseer_web.dart:64`), so the source pills (`:206-217`) cannot change the content.
+- [ ] **Mobile proof:** same class, English branch (`lib/features/quran/tabs/tafseer_tab.dart:27-35`).
+- [ ] **No bundled tafseer — offline you get 4 surahs only.** `_LocalData.tafseer` contains only Al-Fatihah, Ya-Sin, Al-Mulk, Al-Ikhlas (`lib/features/quran/data/quran_api_service.dart:456-489`). Everything else is fetched live from alquran.cloud / quran.com, unlike the bundled Quran text and 6 hadith books.
+- [ ] **"Topics" sub-tab is a hardcoded demo.** `_topic = const 'Character'` (`lib/features/quran/tabs/tafseer_tab.dart:36`); content comes from curated static lists, and empty topics print "Coming Soon…".
+
+**Tafsir rating:** ~5/10 as a commentary reader; ~2/10 as the labeled "three-book tafsir library" it presents itself as.
+
+## Other verified issues
+
+- [ ] **Web home shows "Ask AI — Coming Soon"** → `/coming-soon`, though Ask AI is implemented. `lib/web/pages/home_page.dart:973-981`. Severity: high (user-facing inconsistency).
+- [ ] **Hadith web book page loads the raw slug, not the normalized one**, so non-canonical URLs silently show stub data. `lib/web/pages/quran/hadith_web.dart:368-369` vs `:379`. (Normal in-app nav passes canonical `bukhari`, so the click-path works — latent bug.) Severity: medium.
+- [ ] **AlarmService fully stubbed** — every method is a no-op and `alarms` returns `[]`. `lib/core/services/alarm_service.dart:1, 38-56`. Severity: medium.
+- [ ] **"Ask a Scholar"** is a disabled "Coming Soon" row. `lib/features/profile/profile_screen.dart:448-452`.
+- [ ] **Hadith Urdu translation** not implemented ("coming soon"). `lib/features/quran/tabs/ahadees_tab.dart:673-676`.
+- [ ] **Appearance / theme settings row** disabled. `lib/features/profile/profile_screen.dart:572-574`.
+- [ ] **Web Islamic Studies page** uses hardcoded static articles/categories. `lib/web/pages/islamic_studies_page.dart`.
+- [ ] **"Events" tap** shows a "coming soon" snackbar. `lib/features/home/home_screen.dart`.
+
+## Cleared (not a real defect)
+
+- [x] `lib/features/quran/data/ayahs_data.dart` ("only Surah 1 has ayahs") is imported nowhere — dead code, not a live problem.
+- [x] Core features confirmed implemented: Auth, Charity, Ask AI, Hadith (English), Quran Talawat/Tarjuma/Juz, Qibla, prayer times.
+
+## Feature scorecard
+
+| Area | Status | Score |
+|---|---|---|
+| Auth | Working | 9/10 |
+| Ask AI | Working | 8.8/10 |
+| Charity | Working | 9/10 |
+| Hadith (English) | Working (Urdu missing) | 8/10 |
+| Quran reading | Working (network + bundled) | 8/10 |
+| Ibadah | Partial (alarm stubbed) | 7/10 |
+| Community | Partial (Ask a Scholar stub) | 7/10 |
+| Tafsir | Mislabeled / thin / network-only | 5/10 |
+| Web pages | Partial (Ask AI tile mislabeled, static Studies) | 7/10 |
+
+**Method caveat:** static code verification + automated suite only; not a manual device walkthrough. The tafseer conclusion is architectural (exact call path traced), so it is high-confidence.
