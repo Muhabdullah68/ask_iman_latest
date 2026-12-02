@@ -37,28 +37,24 @@ import 'package:flutter/foundation.dart'
 /// ```
 class DefaultFirebaseOptions {
   // ── Web (Flutter Web / WASM / JS) ───────────────────────────────────────
-  // §0.2 of changes.txt requires these fields be populated from Firebase
-  // Console > Add Web App: apiKey, appId, messagingSenderId, authDomain,
-  // databaseURL (if RTDB used), storageBucket, measurementId.
+  // Values from ask-iman-prod web app config (lib/changes.txt §Config).
   static FirebaseOptions get webPlatform => const FirebaseOptions(
-    apiKey: 'PASTE_FIREBASE_WEB_API_KEY_HERE',
-    appId: 'PASTE_FIREBASE_WEB_APP_ID_HERE',
-    messagingSenderId: 'PASTE_FIREBASE_SENDER_ID_HERE',
-    projectId: 'PASTE_FIREBASE_PROJECT_ID_HERE',
-    authDomain: 'PASTE_FIREBASE_AUTH_DOMAIN_HERE',
-    databaseURL: 'PASTE_FIREBASE_DATABASE_URL_HERE',
-    storageBucket: 'PASTE_FIREBASE_STORAGE_BUCKET_HERE',
-    measurementId: 'PASTE_FIREBASE_MEASUREMENT_ID_HERE',
+    apiKey: 'AIzaSyBJa65s7Yho_P8EfVwtI3IoJimwjMdHKz0',
+    appId: '1:509283424279:web:bdcab30bfdf126bc9fa452',
+    messagingSenderId: '509283424279',
+    projectId: 'ask-iman-prod',
+    authDomain: 'ask-iman-prod.firebaseapp.com',
+    storageBucket: 'ask-iman-prod.firebasestorage.app',
   );
 
   // ── Android (Google Play) ──────────────────────────────────────────────
-  // Values come from android/app/google-services.json
+  // Values from android/app/google-services.json.
   static FirebaseOptions get androidPlatform => const FirebaseOptions(
-    apiKey: 'PASTE_ANDROID_API_KEY_HERE',
-    appId: 'PASTE_ANDROID_APP_ID_HERE',
-    messagingSenderId: 'PASTE_SENDER_ID_HERE',
-    projectId: 'PASTE_PROJECT_ID_HERE',
-    storageBucket: 'PASTE_STORAGE_BUCKET_HERE',
+    apiKey: 'AIzaSyA-hW5HLvlMW7DwiciG92RX30YsIouIsds',
+    appId: '1:509283424279:android:7980c9b1e332814f9fa452',
+    messagingSenderId: '509283424279',
+    projectId: 'ask-iman-prod',
+    storageBucket: 'ask-iman-prod.firebasestorage.app',
   );
 
   // ── iOS / macOS (Apple platforms) ──────────────────────────────────────

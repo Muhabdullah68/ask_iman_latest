@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_compass/flutter_compass.dart';
@@ -9,6 +11,8 @@ import '../../core/services/prayer_service.dart';
 import '../../core/services/tutorial_service.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
 import '../../shared/widgets/tooltip_overlay.dart';
+import 'magnetic_declination.dart';
+import 'qibla_calculator.dart';
 
 class QiblahScreen extends StatefulWidget {
   const QiblahScreen({super.key});
@@ -39,15 +43,29 @@ class _QiblahScreenState extends State<QiblahScreen>
   // ─── Whether we have received at least one compass reading ───────────────────
   bool _compassInitialized = false;
 
+  // ─── Reliability tracking ───────────────────────────────────────────────────
+  static const Duration _compassStartupTimeout = Duration(seconds: 6);
+  static const Duration _staleHeadingAfter = Duration(seconds: 10);
+
+  final MagneticDeclinationProvider _declinationProvider =
+      MethodChannelMagneticDeclinationProvider();
+
+  double? _sensorAccuracyDegrees;
+  double? _locationAccuracyMeters;
+  double? _magneticDeclination;
+  double? _rawMagneticHeading;
+  DateTime? _lastHeadingAt;
+  Timer? _compassWatchdog;
+  int _compassEventSequence = 0;
+  bool _compassUnavailable = false;
+  bool _headingIsStale = false;
+  bool _headingReferenceKnown = true;
+
   /// Drives 60 fps smooth interpolation without an AnimationController.
   late Ticker _ticker;
 
   // ─── Prayer times ─────────────────────────────────────────────────────────────
   Map<String, dynamic>? _prayerTimes;
-
-  // ─── Kaaba coordinates ────────────────────────────────────────────────────────
-  static const double _kaabaLat = 21.4225;
-  static const double _kaabaLon = 39.8262;
 
   /// Cached bearing to Kaaba (degrees, [0, 360)).
   /// Updated whenever position changes so the Qiblah icon immediately
@@ -81,6 +99,7 @@ class _QiblahScreenState extends State<QiblahScreen>
   void dispose() {
     PrayerService().removeListener(_onPrayerServiceUpdate);
     _ticker.dispose();
+    _compassWatchdog?.cancel();
     _compassSubscription?.cancel();
     _locationSubscription?.cancel();
     super.dispose();
@@ -119,6 +138,14 @@ class _QiblahScreenState extends State<QiblahScreen>
   void _onTick(Duration _) {
     if (!mounted) return;
 
+    final stale =
+        _compassInitialized &&
+        (_lastHeadingAt == null ||
+            DateTime.now().difference(_lastHeadingAt!) > _staleHeadingAfter);
+    if (stale != _headingIsStale) {
+      setState(() => _headingIsStale = stale);
+    }
+
     final newNeedle = _lerpAngle(_displayNeedleAngle, _targetNeedleAngle, 0.15);
     final newQiblah = _lerpAngle(_displayQiblahAngle, _targetQiblahAngle, 0.15);
 
@@ -141,99 +168,179 @@ class _QiblahScreenState extends State<QiblahScreen>
   }
 
   /// Returns the signed shortest difference from [from] to [to] in (−180, 180].
-  double _shortestAngularDiff(double to, double from) {
-    double diff = ((to - from) % 360 + 360) % 360;
-    if (diff > 180) diff -= 360;
-    return diff;
-  }
+  double _shortestAngularDiff(double to, double from) =>
+      QiblaCalculator.shortestAngularDifference(to, from);
 
   // ═══════════════════════════════════════════════════════════════════════════
   //  INITIALIZATION
   // ═══════════════════════════════════════════════════════════════════════════
 
   Future<void> _initialize() async {
-    // 1. Try to get last known position first (instant)
-    final lastPos = await Geolocator.getLastKnownPosition();
+    await _compassSubscription?.cancel();
+    await _locationSubscription?.cancel();
+    _compassWatchdog?.cancel();
+    _compassWatchdog = Timer(_compassStartupTimeout, () {
+      if (mounted && !_compassInitialized && !_compassUnavailable) {
+        setState(() => _compassUnavailable = true);
+      }
+    });
+
+    if (!mounted) return;
+
+    // Permission/service checks must come before any position lookup. Some
+    // Android builds throw from getLastKnownPosition() when location is denied.
+    if (!await _hasUsableLocationAccess()) {
+      _startCompass();
+      return;
+    }
+    if (!mounted) return;
+
+    Position? lastPos;
+    try {
+      lastPos = await Geolocator.getLastKnownPosition();
+    } catch (_) {
+      // A missing cached position is not fatal; a fresh fix is requested below.
+      lastPos = null;
+    }
     if (lastPos != null && mounted) {
-      setState(() {
-        _currentPosition = lastPos;
-        _qiblahBearing = _calculateQiblahBearing();
-        _targetQiblahAngle = _qiblahBearing - _compassHeading;
-        _isLoading = false;
-      });
+      _applyPosition(lastPos);
     }
 
-    // 2. Start sensors immediately (they don't strictly require high-accuracy location to begin rendering the dial)
     _startCompass();
     _startLocationUpdates();
-
-    // 3. Handle permissions and fresh location in background
-    _checkLocationPermission();
+    _requestFreshLocation();
   }
 
-  Future<void> _checkLocationPermission() async {
-    try {
-      // Check service and permission
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (mounted && _currentPosition == null) {
-          setState(() => _errorMessage = 'Location services are disabled.');
-        }
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-
-      // PASSIVE CHECK: Only request if it's the FIRST time or we already have it.
-      if (permission == LocationPermission.denied) {
-        if (mounted && _currentPosition == null) {
-          setState(() {
-            _errorMessage = 'Location permission is required for Qiblah.';
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        if (mounted && _currentPosition == null) {
-          setState(
-            () =>
-                _errorMessage = 'Location permissions are permanently denied.',
-          );
-        }
-        return;
-      }
-
-      // If we have permission, get position
-      _requestFreshLocation();
-    } catch (e) {
-      if (mounted && _currentPosition == null) {
-        setState(() => _errorMessage = 'Error initializing location: $e');
-      }
+  void _applyPosition(Position position) {
+    if (!mounted) return;
+    setState(() {
+      _currentPosition = position;
+      _locationAccuracyMeters = position.accuracy;
+      _qiblahBearing = QiblaCalculator.initialBearing(
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+      _isLoading = false;
+    });
+    _updateTargetAngles();
+    if (_rawMagneticHeading != null) {
+      unawaited(_applyDeclinationToLatestHeading());
     }
+  }
+
+  void _updateTargetAngles() {
+    final heading = _compassHeading;
+    _targetNeedleAngle = -heading;
+    _targetQiblahAngle = _qiblahBearing - heading;
+  }
+
+  void _applyHeading(double heading) {
+    if (!mounted) return;
+    _compassHeading = QiblaCalculator.normalizeDegrees(heading);
+    _lastHeadingAt = DateTime.now();
+    _headingIsStale = false;
+    _compassUnavailable = false;
+    _compassWatchdog?.cancel();
+    _updateTargetAngles();
+
+    if (!_compassInitialized) {
+      // Snap to the first real reading so there is no "spin from 0" artifact.
+      _displayNeedleAngle = _targetNeedleAngle;
+      _displayQiblahAngle = _targetQiblahAngle;
+      _compassInitialized = true;
+      if (!_ticker.isActive) _ticker.start();
+    }
+    setState(() => _isLoading = false);
+  }
+
+  Future<void> _applyDeclinationToLatestHeading() async {
+    final raw = _rawMagneticHeading;
+    final position = _currentPosition;
+    if (raw == null || position == null) return;
+
+    final sequence = ++_compassEventSequence;
+    final declination = await _declinationProvider.getDeclination(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      altitude: position.altitude,
+    );
+    if (!mounted || sequence != _compassEventSequence) return;
+
+    _magneticDeclination = declination;
+    final trueHeading = QiblaCalculator.magneticToTrueHeading(
+      magneticHeading: raw,
+      declinationDegrees: declination,
+    );
+    if (trueHeading == null) return;
+
+    _headingReferenceKnown = true;
+    _rawMagneticHeading = null;
+    _applyHeading(trueHeading);
+  }
+
+  Future<bool> _hasUsableLocationAccess() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _setLocationError('Location services are disabled.');
+        return false;
+      }
+
+      final permission = await Geolocator.checkPermission();
+      switch (permission) {
+        case LocationPermission.always:
+        case LocationPermission.whileInUse:
+          return true;
+        case LocationPermission.deniedForever:
+          _setLocationError('Location permissions are permanently denied.');
+          return false;
+        case LocationPermission.denied:
+          _setLocationError('Location permission is required for Qiblah.');
+          return false;
+        default:
+          _setLocationError('Location permission is unavailable for Qiblah.');
+          return false;
+      }
+    } catch (e) {
+      _setLocationError('Error checking location access: $e');
+      return false;
+    }
+  }
+
+  void _setLocationError(String message) {
+    if (!mounted || _currentPosition != null) return;
+    setState(() {
+      _errorMessage = message;
+      _isLoading = false;
+    });
   }
 
   /// Explicitly request permission and re-initialize. Use for the 'RETRY' button.
   Future<void> _requestPermissionAndRetry() async {
+    if (!mounted) return;
     setState(() {
       _errorMessage = '';
       _isLoading = true;
+      _compassInitialized = false;
+      _compassUnavailable = false;
+      _headingReferenceKnown = true;
+      _lastHeadingAt = null;
     });
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
+    try {
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
 
-    if (permission == LocationPermission.always ||
-        permission == LocationPermission.whileInUse) {
-      _initialize();
-    } else {
-      setState(() {
-        _errorMessage = 'Location permission denied.';
-        _isLoading = false;
-      });
+      if (permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse) {
+        unawaited(_initialize());
+      } else {
+        _setLocationError('Location permission denied.');
+      }
+    } catch (e) {
+      _setLocationError('Error requesting location access: $e');
     }
   }
 
@@ -243,14 +350,7 @@ class _QiblahScreenState extends State<QiblahScreen>
           timeLimit: const Duration(seconds: 5),
         )
         .then((pos) {
-          if (mounted) {
-            setState(() {
-              _currentPosition = pos;
-              _qiblahBearing = _calculateQiblahBearing();
-              _targetQiblahAngle = _qiblahBearing - _compassHeading;
-              _isLoading = false;
-            });
-          }
+          if (mounted) _applyPosition(pos);
         })
         .catchError((e) {
           if (mounted && _currentPosition == null) {
@@ -266,17 +366,16 @@ class _QiblahScreenState extends State<QiblahScreen>
             accuracy: LocationAccuracy.high,
             distanceFilter: 10, // metres — only recalculate after moving 10 m
           ),
-        ).listen((Position position) {
-          if (!mounted) return;
-          setState(() {
-            _currentPosition = position;
-            _qiblahBearing = _calculateQiblahBearing();
-            // FIX: recompute with the CURRENT live compass heading every time
-            // the location updates, so the Qiblah icon stays accurate.
-            _targetQiblahAngle = _qiblahBearing - _compassHeading;
-            _isLoading = false;
-          });
-        });
+        ).listen(
+          (Position position) {
+            if (mounted) _applyPosition(position);
+          },
+          onError: (Object e) {
+            if (mounted && _currentPosition == null) {
+              setState(() => _isLoading = false);
+            }
+          },
+        );
   }
 
   void _startCompass() {
@@ -285,6 +384,7 @@ class _QiblahScreenState extends State<QiblahScreen>
       if (mounted) {
         setState(() {
           _errorMessage = 'Your device does not support compass sensors.';
+          _compassUnavailable = true;
           _isLoading = false;
         });
       }
@@ -294,45 +394,65 @@ class _QiblahScreenState extends State<QiblahScreen>
     _compassSubscription = compassStream.listen(
       (CompassEvent event) {
         if (!mounted) return;
-
-        final double? rawHeading = event.heading;
+        final rawHeading = event.heading;
         if (rawHeading == null) return;
 
-        // Normalize to [0, 360)
-        final double heading = (rawHeading % 360 + 360) % 360;
-
-        // ── Update target angles ────────────────────────────────────────────
-        // The compass DIAL rotates opposite to the phone heading so that N
-        // always points to screen-top.
-        final double needleTarget = -heading;
-
-        // The Qiblah ICON angle = absolute Qiblah bearing minus current heading.
-        // This keeps the icon fixed on the Kaaba regardless of phone orientation.
-        final double qiblahTarget = _qiblahBearing - heading;
-
-        if (!_compassInitialized) {
-          // Snap display angles to the first real reading so there is no
-          // "spin from 0" artifact on startup.
-          _displayNeedleAngle = needleTarget;
-          _displayQiblahAngle = qiblahTarget;
-          _compassInitialized = true;
-          if (!_ticker.isActive) _ticker.start();
-        }
-
-        _targetNeedleAngle = needleTarget;
-        _targetQiblahAngle = qiblahTarget;
-
-        setState(() {
-          _compassHeading = heading;
-          _isLoading = false;
-        });
+        _sensorAccuracyDegrees = event.accuracy;
+        final normalized = QiblaCalculator.normalizeDegrees(rawHeading);
+        final sequence = ++_compassEventSequence;
+        unawaited(_handleCompassHeading(normalized, sequence));
       },
       onError: (Object e) {
         if (mounted) {
-          setState(() => _errorMessage = 'Compass error: $e');
+          setState(() {
+            _errorMessage = 'Compass error: $e';
+            _compassUnavailable = true;
+          });
         }
       },
     );
+  }
+
+  Future<void> _handleCompassHeading(double heading, int sequence) async {
+    var effectiveHeading = heading;
+    var referenceKnown = true;
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      // flutter_compass reports magnetic heading on Android. Convert it to a
+      // true-north heading using the platform geomagnetic model.
+      final position = _currentPosition;
+      if (position == null) {
+        _rawMagneticHeading = heading;
+        referenceKnown = false;
+      } else {
+        final declination = await _declinationProvider.getDeclination(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          altitude: position.altitude,
+        );
+        if (!mounted || sequence != _compassEventSequence) return;
+
+        _magneticDeclination = declination;
+        final trueHeading = QiblaCalculator.magneticToTrueHeading(
+          magneticHeading: heading,
+          declinationDegrees: declination,
+        );
+        if (trueHeading == null) {
+          _rawMagneticHeading = heading;
+          referenceKnown = false;
+        } else {
+          effectiveHeading = trueHeading;
+          _rawMagneticHeading = null;
+        }
+      }
+    } else {
+      // On iOS the plugin reports trueHeading; web has no compass stream.
+      _magneticDeclination = null;
+    }
+
+    if (!mounted || sequence != _compassEventSequence) return;
+    _headingReferenceKnown = referenceKnown;
+    _applyHeading(effectiveHeading);
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -340,37 +460,32 @@ class _QiblahScreenState extends State<QiblahScreen>
   // ═══════════════════════════════════════════════════════════════════════════
 
   double _calculateDistance() {
-    if (_currentPosition == null) return 5432;
+    final position = _currentPosition;
+    if (position == null) return 5432;
     return Geolocator.distanceBetween(
-          _currentPosition!.latitude,
-          _currentPosition!.longitude,
-          _kaabaLat,
-          _kaabaLon,
+          position.latitude,
+          position.longitude,
+          kaabaLatitude,
+          kaabaLongitude,
         ) /
         1000;
   }
 
-  /// Great-circle initial bearing from the current position to the Kaaba.
-  double _calculateQiblahBearing() {
-    if (_currentPosition == null) return 0;
+  String _getDirectionLabel(double degrees) =>
+      QiblaCalculator.directionLabel(degrees);
 
-    final lat1 = _currentPosition!.latitude * math.pi / 180;
-    final lon1 = _currentPosition!.longitude * math.pi / 180;
-    final lat2 = _kaabaLat * math.pi / 180;
-    final lon2 = _kaabaLon * math.pi / 180;
-    final dLon = lon2 - lon1;
-
-    final y = math.sin(dLon) * math.cos(lat2);
-    final x =
-        math.cos(lat1) * math.sin(lat2) -
-        math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
-
-    return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
-  }
-
-  String _getDirectionLabel(double degrees) {
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    return dirs[((degrees + 22.5) / 45).floor() % 8];
+  QiblaConfidence _currentConfidence() {
+    return QiblaCalculator.confidence(
+      headingQuality: QiblaCalculator.classifyHeadingAccuracy(
+        _sensorAccuracyDegrees,
+      ),
+      locationQuality: QiblaCalculator.classifyLocationAccuracy(
+        _locationAccuracyMeters,
+      ),
+      headingIsStale: _headingIsStale,
+      compassAvailable: _compassInitialized && !_compassUnavailable,
+      headingReferenceKnown: _headingReferenceKnown,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -458,10 +573,16 @@ class _QiblahScreenState extends State<QiblahScreen>
     // ── Main screen ───────────────────────────────────────────────────────────
     final qiblahBearing = _qiblahBearing;
     final heading = _compassHeading;
-    final relativeAngle =
-        (_shortestAngularDiff(qiblahBearing, heading) + 360) % 360;
+    final relativeAngle = QiblaCalculator.normalizeDegrees(
+      QiblaCalculator.shortestAngularDifference(qiblahBearing, heading),
+    );
     final distance = _calculateDistance();
-    final isFacingQiblah = relativeAngle < 5 || relativeAngle > 355;
+    final confidence = _currentConfidence();
+    final guidanceAvailable =
+        confidence == QiblaConfidence.high ||
+        confidence == QiblaConfidence.medium;
+    final isFacingQiblah =
+        guidanceAvailable && (relativeAngle < 5 || relativeAngle > 355);
 
     return Scaffold(
       backgroundColor: _bg,
@@ -515,16 +636,22 @@ class _QiblahScreenState extends State<QiblahScreen>
                 ),
               ),
 
+              const SizedBox(height: 10),
+              _buildStatusBanner(confidence),
+
               const Spacer(flex: 2),
               _buildCompassView(),
               const Spacer(flex: 1),
 
               // ── Heading label ──────────────────────────────────────────────
               Text(
-                '${heading.toStringAsFixed(0)}° ${_getDirectionLabel(heading)}',
-                style: const TextStyle(
+                confidence == QiblaConfidence.unavailable
+                    ? 'Bearing only'
+                    : '${heading.toStringAsFixed(0)}° '
+                          '${_getDirectionLabel(heading)}',
+                style: TextStyle(
                   fontFamily: 'Cairo',
-                  fontSize: 42,
+                  fontSize: confidence == QiblaConfidence.unavailable ? 24 : 42,
                   fontWeight: FontWeight.w800,
                   color: _white,
                 ),
@@ -533,14 +660,16 @@ class _QiblahScreenState extends State<QiblahScreen>
 
               // ── Facing label ───────────────────────────────────────────────
               Opacity(
-                opacity: isFacingQiblah ? 1.0 : 0.7,
+                opacity: guidanceAvailable ? 1.0 : 0.7,
                 child: Text(
-                  isFacingQiblah
+                  !guidanceAvailable
+                      ? 'Calibrate compass for turn-by-turn guidance'
+                      : isFacingQiblah
                       ? 'Facing Kaaba'
                       : 'Turn ${relativeAngle < 180 ? 'Right' : 'Left'}',
                   style: TextStyle(
                     fontFamily: 'Cairo',
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: isFacingQiblah
                         ? FontWeight.w800
                         : FontWeight.w600,
@@ -548,6 +677,7 @@ class _QiblahScreenState extends State<QiblahScreen>
                         ? const Color(0xFF52B788)
                         : _white.withValues(alpha: 0.7),
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
 
@@ -579,38 +709,41 @@ class _QiblahScreenState extends State<QiblahScreen>
 
               const Spacer(flex: 3),
 
-              // ── Accuracy progress bar ──────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 40,
-                  vertical: 20,
-                ),
-                child: Container(
-                  height: 14,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0D281C),
-                    borderRadius: BorderRadius.circular(7),
+              // ── Accuracy progress bar (only when guidance is trustworthy) ──
+              if (guidanceAvailable)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 40,
+                    vertical: 20,
                   ),
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: isFacingQiblah
-                        ? 1.0
-                        : (1 -
-                                  (relativeAngle > 180
-                                          ? 360 - relativeAngle
-                                          : relativeAngle) /
-                                      180)
-                              .clamp(0.1, 1.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isFacingQiblah ? const Color(0xFF52B788) : _gold,
-                        borderRadius: BorderRadius.circular(7),
+                  child: Container(
+                    height: 14,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D281C),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: isFacingQiblah
+                          ? 1.0
+                          : (1 -
+                                    (relativeAngle > 180
+                                            ? 360 - relativeAngle
+                                            : relativeAngle) /
+                                        180)
+                                .clamp(0.1, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isFacingQiblah
+                              ? const Color(0xFF52B788)
+                              : _gold,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 10),
             ],
           ),
@@ -622,6 +755,84 @@ class _QiblahScreenState extends State<QiblahScreen>
   // ═══════════════════════════════════════════════════════════════════════════
   //  WIDGETS
   // ═══════════════════════════════════════════════════════════════════════════
+
+  Widget _buildStatusBanner(QiblaConfidence confidence) {
+    final headingQuality = QiblaCalculator.classifyHeadingAccuracy(
+      _sensorAccuracyDegrees,
+    );
+
+    String message;
+    Color color;
+    IconData icon;
+
+    switch (confidence) {
+      case QiblaConfidence.unavailable:
+        if (_compassUnavailable || !_compassInitialized || _headingIsStale) {
+          message = _compassUnavailable || !_compassInitialized
+              ? 'Compass unavailable — use the Qibla bearing above.'
+              : 'Compass reading is stale. Move your device and retry.';
+        } else if (headingQuality == HeadingQuality.unreliable) {
+          message = 'Compass accuracy is low. Move your phone in a figure-8.';
+        } else {
+          message = 'Compass accuracy is low. Calibrate before guidance.';
+        }
+        color = AppColors.gold;
+        icon = Icons.explore_off_outlined;
+        break;
+      case QiblaConfidence.low:
+        message = 'Low confidence. Check location and compass calibration.';
+        color = AppColors.gold;
+        icon = Icons.warning_amber_rounded;
+        break;
+      case QiblaConfidence.medium:
+        message = 'Moderate confidence. Keep your device steady.';
+        color = const Color(0xFFC9A84C);
+        icon = Icons.info_outline;
+        break;
+      case QiblaConfidence.high:
+        final sensor = _sensorAccuracyDegrees;
+        final location = _locationAccuracyMeters;
+        final reference = _magneticDeclination == null
+            ? 'True north'
+            : 'Declination corrected';
+        message =
+            '$reference'
+            '${sensor == null ? '' : ' · ±${sensor.toStringAsFixed(0)}°'}'
+            '${location == null ? '' : ' · ±${location.toStringAsFixed(0)} m'}';
+        color = const Color(0xFF52B788);
+        icon = Icons.verified_outlined;
+        break;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildInfoItem(String label, String value, IconData icon) {
     return Column(

@@ -7,9 +7,14 @@
 // reports a RenderFlex overflow or other layout exception.
 //
 // Excluded surfaces (need Firebase / network / audio that tests can't provide):
-//   * CommunityPage / CharityPage / ProfilePage / SignIn / SignUp (Firebase)
+//   * CharityPage / ProfilePage (their embedded screens build Firestore/Auth
+//     service streams synchronously during layout -> [core/no-app])
 //   * QuranPage (IndexedStack builds 5 async data-fetching panes at once; its
 //     pinned chrome + per-pane layout is verified in the local build step)
+//
+// Included despite touching Firebase: CommunityPage + auth pages, because the
+// web helpers (webAuthStateChanges) degrade to a signed-out guest frame while
+// Firebase is unavailable, so their layout is still exercised.
 //
 // IMPORTANT: fonts fall back to the test "Ahem" font, so this guards against
 // layout/overflow regressions structurally, not as a pixel-perfect screenshot.
@@ -23,11 +28,16 @@ import 'package:provider/provider.dart';
 import 'package:ask_iman/core/providers/locale_provider.dart';
 import 'package:ask_iman/core/providers/theme_provider.dart';
 import 'package:ask_iman/core/theme/app_theme.dart';
+import 'package:ask_iman/core/services/community_service.dart' show UserRole;
 import 'package:ask_iman/web/pages/about_page.dart';
+import 'package:ask_iman/web/pages/auth_page.dart';
 import 'package:ask_iman/web/pages/calendar_tools_page.dart';
 import 'package:ask_iman/web/pages/coming_soon_page.dart';
+import 'package:ask_iman/web/pages/community_page.dart';
 import 'package:ask_iman/web/pages/home_page.dart';
+import 'package:ask_iman/web/pages/islamic_studies_page.dart';
 import 'package:ask_iman/web/pages/names_of_allah_page.dart';
+import 'package:ask_iman/web/pages/quran/hadith_web.dart';
 import 'package:ask_iman/web/pages/quran/surah_reading_page.dart';
 import 'package:ask_iman/web/pages/quran/tafseer_web.dart';
 import 'package:ask_iman/web/pages/quran_page.dart';
@@ -123,21 +133,28 @@ Future<void> _settleAndUnmount(WidgetTester tester) async {
 }
 
 void main() {
+  // Full device sweep. Every page is pumped at each width, so an overflow at
+  // 320px (smallest supported) or at any laptop/desktop step fails the suite.
   const sizes = <Size>[
+    Size(320, 900),
     Size(360, 900),
-    Size(560, 900),
-    Size(820, 900),
+    Size(390, 900),
+    Size(414, 900),
+    Size(480, 900),
+    Size(600, 900),
+    Size(768, 900),
+    Size(834, 900),
+    Size(1024, 900),
+    Size(1180, 900),
     Size(1280, 900),
+    Size(1440, 900),
+    Size(1600, 900),
+    Size(1920, 1080),
+    Size(2560, 1440),
   ];
 
   String sizeLabel(Size s) {
-    return switch (s.width) {
-      360 => '360 phone',
-      560 => '560 phablet',
-      820 => '820 tablet',
-      1280 => '1280 desktop',
-      _ => '${s.width.toInt()}px',
-    };
+    return '${s.width.toInt()}px';
   }
 
   testWidgets('HomePage renders without overflow at all widths', (t) async {
@@ -189,6 +206,20 @@ void main() {
   ) async {
     for (final s in sizes) {
       await _pumpAt(t, const ComingSoonPage(), s, 'ComingSoon ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('IslamicStudiesPage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final s in sizes) {
+      await _pumpAt(
+        t,
+        const IslamicStudiesPage(),
+        s,
+        'Islamic Studies ${sizeLabel(s)}',
+      );
     }
     await _settleAndUnmount(t);
   });
@@ -253,6 +284,80 @@ void main() {
         s,
         'Navbar ${sizeLabel(s)}',
       );
+    }
+    await _settleAndUnmount(t);
+  });
+
+  // ── Secondary surfaces ────────────────────────────────────────────────────
+  // Hadith library + a book reader, the two remaining public content pages.
+
+  testWidgets('HadithLibraryPage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final s in sizes) {
+      await _pumpAt(
+        t,
+        const HadithLibraryPage(),
+        s,
+        'Hadith library ${sizeLabel(s)}',
+      );
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('HadithBookPage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final slug in const ['sahih-bukhari', 'sahih-muslim']) {
+      for (final s in sizes) {
+        await _pumpAt(
+          t,
+          HadithBookPage(slug: slug),
+          s,
+          'Hadith book $slug ${sizeLabel(s)}',
+        );
+      }
+    }
+    await _settleAndUnmount(t);
+  });
+
+  // ── Firebase-adjacent pages ───────────────────────────────────────────────
+  // CommunityPage and the auth pages degrade gracefully via webAuthStateChanges
+  // (they render guest/signed-out chrome while Firebase is unavailable), so their
+  // responsive layout is still testable here.
+  //
+  // CharityPage and ProfilePage are excluded: their embedded list/profile
+  // screens build `CharityService.instance` / `CommunityService.instance`
+  // streams during layout, and those singletons touch `FirebaseFirestore.instance`
+  // and `FirebaseAuth.instance` directly, which throws [core/no-app] when no
+  // Firebase app exists in the test host.
+
+  testWidgets('CommunityPage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final s in sizes) {
+      await _pumpAt(
+        t,
+        const CommunityPage(),
+        s,
+        'Community ${sizeLabel(s)}',
+      );
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('Auth pages render without overflow at all widths', (t) async {
+    final pages = <Widget>[
+      const SignInPage(),
+      const SignUpPage(),
+      SignUpPage(role: UserRole.teacher),
+      const PendingApprovalPage(role: 'teacher'),
+    ];
+    final labels = ['Sign in', 'Sign up', 'Sign up teacher', 'Pending'];
+    for (var i = 0; i < pages.length; i++) {
+      for (final s in sizes) {
+        await _pumpAt(t, pages[i], s, '${labels[i]} ${sizeLabel(s)}');
+      }
     }
     await _settleAndUnmount(t);
   });

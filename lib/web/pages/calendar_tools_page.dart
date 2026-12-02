@@ -1051,13 +1051,20 @@ class _DhikrPill extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? FigmaTokens.textOnDark : figma.textBody,
+              // Pills sit in a Wrap; a long dhikr label plus a leading icon
+              // could exceed a 320px viewport's share of the row, so the label
+              // is allowed to shrink instead of overflowing.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? FigmaTokens.textOnDark : figma.textBody,
+                  ),
                 ),
               ),
             ],
@@ -1308,6 +1315,7 @@ class _EventCard extends StatelessWidget {
     final hDate = HijriDate(day: day, month: month, year: hijriYear);
     final gregFormatted = DateFormat('d MMM y').format(gregDate);
     final icon = _occasionIcon(name);
+    final detail = '${hDate.formatted} · $gregFormatted';
 
     return Container(
       decoration: BoxDecoration(
@@ -1316,9 +1324,13 @@ class _EventCard extends StatelessWidget {
         border: Border.all(color: figma.borderHairline),
       ),
       padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // At 320px the row had ~192px to work with: a fixed 48px badge, a
+          // 14px gap and an unconstrained "in N days" chip left too little for
+          // the event title, so the chip moves under the text when cramped.
+          final stacked = c.maxWidth < 240;
+          final badge = Container(
             width: 48,
             height: 48,
             decoration: BoxDecoration(
@@ -1331,34 +1343,8 @@ class _EventCard extends StatelessWidget {
             child: Center(
               child: Text(icon, style: const TextStyle(fontSize: 22)),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: figma.textHeading,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${hDate.formatted} · $gregFormatted',
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 11,
-                    color: figma.textMuted.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
+          );
+          final chip = Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: figma.accentGoldSurface,
@@ -1369,6 +1355,8 @@ class _EventCard extends StatelessWidget {
             ),
             child: Text(
               daysText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: FigmaTokens.fontFamilyUiSans,
                 fontSize: 10,
@@ -1376,13 +1364,86 @@ class _EventCard extends StatelessWidget {
                 color: figma.accentGoldAmber,
               ),
             ),
-          ),
-        ],
+          );
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    badge,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _EventCardText(name: name, detail: detail),
+                          const SizedBox(height: 6),
+                          Align(alignment: Alignment.centerLeft, child: chip),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              badge,
+              const SizedBox(width: 14),
+              Expanded(
+                child: _EventCardText(name: name, detail: detail),
+              ),
+              const SizedBox(width: 10),
+              chip,
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+/// Title + hijri/gregorian line, shared by the stacked and inline card layouts.
+class _EventCardText extends StatelessWidget {
+  final String name;
+  final String detail;
+
+  const _EventCardText({required this.name, required this.detail});
+
+  @override
+  Widget build(BuildContext context) {
+    final figma = context.figma;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: figma.textHeading,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          detail,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: FigmaTokens.fontFamilyUiSans,
+            fontSize: 11,
+            color: figma.textMuted.withValues(alpha: 0.85),
+          ),
+        ),
+      ],
+    );
+  }
+}
 String _occasionIcon(String name) {
   if (name.contains('New Year')) return '\u{1F319}';
   if (name.contains('Ashura')) return '\u{1F54C}';

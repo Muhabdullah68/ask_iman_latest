@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
+import '../auth/auth_service.dart';
+import '../auth/auth_navigation.dart';
 import 'charity_service.dart';
 import 'charity_detail_screen.dart';
 import 'donate_screen.dart';
@@ -12,21 +14,15 @@ class CharityListScreen extends StatefulWidget {
   final bool showScaffold;
 
   /// When true this widget is hosted inside an unbounded scroll view (the web
-  /// `/charity` page). The tab viewport is built from an `Expanded`, which is
-  /// illegal under an unbounded height constraint, so [embedded] bounds it
-  /// explicitly instead. Without this the web page threw a RenderFlex
-  /// "non-zero flex but incoming height constraints are unbounded" error and
-  /// rendered nothing.
+  /// `/charity` page). Sections render as inline, shrink-wrapped blocks with
+  /// no nested scrolling, so the surrounding single scroll view owns the whole
+  /// page and every campaign stays reachable (no trapped inner scrollbars).
   final bool embedded;
-
-  /// Viewport height used when [embedded] is true.
-  final double embeddedHeight;
 
   const CharityListScreen({
     super.key,
     this.showScaffold = true,
     this.embedded = false,
-    this.embeddedHeight = 620,
   });
 
   @override
@@ -80,19 +76,29 @@ class _CharityListScreenState extends State<CharityListScreen>
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    if (widget.embedded) {
+      // Inline sections under the surrounding page scroll view. Tab switching
+      // swaps the shrink-wrapped block; nothing here scrolls on its own.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildHeader(context),
+          _buildTabBar(),
+          AnimatedBuilder(
+            animation: _tabController,
+            builder: (context, _) {
+              return _tabController.index == 0
+                  ? _buildEmbeddedCauses()
+                  : _buildEmbeddedRequests();
+            },
+          ),
+        ],
+      );
+    }
     final body = Column(
       children: [
         _buildHeader(context),
-        TabBar(
-          controller: _tabController,
-          labelColor: AppColors.gold,
-          unselectedLabelColor: AppColors.textGrey,
-          indicatorColor: AppColors.gold,
-          tabs: [
-            Tab(text: loc.translate('causes')),
-            Tab(text: loc.translate('requests')),
-          ],
-        ),
+        _buildTabBar(),
         Expanded(
           child: TabBarView(
             controller: _tabController,
@@ -101,16 +107,35 @@ class _CharityListScreenState extends State<CharityListScreen>
         ),
       ],
     );
-    if (!widget.showScaffold && !widget.embedded) return body;
-    if (widget.embedded) {
-      // Bound the viewport so the inner Expanded has something to expand into.
-      return SizedBox(height: widget.embeddedHeight, child: body);
-    }
+    if (!widget.showScaffold) return body;
     return Scaffold(
       backgroundColor: AppColors.bgCream,
       appBar: AskImanAppBar(title: loc.translate('charity')),
       body: body,
     );
+  }
+
+  Widget _buildTabBar() {
+    final loc = AppLocalizations.of(context);
+    return TabBar(
+      controller: _tabController,
+      labelColor: AppColors.gold,
+      unselectedLabelColor: AppColors.textGrey,
+      indicatorColor: AppColors.gold,
+      tabs: [
+        Tab(text: loc.translate('causes')),
+        Tab(text: loc.translate('requests')),
+      ],
+    );
+  }
+
+  void _requireSignIn(BuildContext context, VoidCallback onAuthed) {
+    final signedIn = AuthService.instance.currentUser != null;
+    if (!signedIn) {
+      openSignIn(context);
+      return;
+    }
+    onAuthed();
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -134,27 +159,36 @@ class _CharityListScreenState extends State<CharityListScreen>
               _quickAction(
                 icon: Icons.favorite,
                 label: loc.translate('donate'),
-                onTap: () => Navigator.push(
+                onTap: () => _requireSignIn(
                   context,
-                  MaterialPageRoute(builder: (_) => const DonateScreen()),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DonateScreen()),
+                  ),
                 ),
               ),
               _quickAction(
                 icon: Icons.handshake,
                 label: loc.translate('askHelp'),
-                onTap: () => Navigator.push(
+                onTap: () => _requireSignIn(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => const RequestCharityScreen(),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RequestCharityScreen(),
+                    ),
                   ),
                 ),
               ),
               _quickAction(
                 icon: Icons.receipt_long,
                 label: loc.translate('myCharity'),
-                onTap: () => Navigator.push(
+                onTap: () => _requireSignIn(
                   context,
-                  MaterialPageRoute(builder: (_) => const MyCharityScreen()),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MyCharityScreen()),
+                  ),
                 ),
               ),
             ],
@@ -197,73 +231,80 @@ class _CharityListScreenState extends State<CharityListScreen>
   }
 
   Widget _buildCausesTab() {
-    return _buildCausesBody();
-  }
-
-  Widget _buildCausesBody() {
     return Column(
       children: [
         _buildCategoryFilter(),
-        Expanded(
-          child: StreamBuilder<List<CharityCause>>(
-            stream: _svc.watchActiveCauses(
-              category: _category == 'All' ? null : _category,
-            ),
-            builder: (ctx, snap) {
-              if (snap.hasError) {
-                debugPrint('Charity causes stream error: ${snap.error}');
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: AppColors.textGrey,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Error loading causes: ${snap.error}',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 14,
-                          color: AppColors.textGrey,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.gold),
-                );
-              }
-              final list = snap.data ?? [];
-              if (list.isEmpty) {
-                return Center(
-                  child: Text(
-                    'No active causes yet',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: AppColors.textGrey,
-                      fontSize: 14,
-                    ),
-                  ),
-                );
-              }
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                itemCount: list.length,
-                itemBuilder: (_, i) => _buildCauseCard(context, list[i]),
-              );
-            },
-          ),
-        ),
+        Expanded(child: _buildCausesStream(shrinkWrap: false)),
       ],
+    );
+  }
+
+  Widget _buildEmbeddedCauses() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildCategoryFilter(),
+        _buildCausesStream(shrinkWrap: true),
+      ],
+    );
+  }
+
+  Widget _buildCausesStream({required bool shrinkWrap}) {
+    return StreamBuilder<List<CharityCause>>(
+      stream: _svc.watchActiveCauses(
+        category: _category == 'All' ? null : _category,
+      ),
+      builder: (ctx, snap) {
+        if (snap.hasError) {
+          debugPrint('Charity causes stream error: ${snap.error}');
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: AppColors.textGrey,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Error loading causes: ${snap.error}',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 14,
+                    color: AppColors.textGrey,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.gold),
+          );
+        }
+        final list = snap.data ?? [];
+        if (list.isEmpty) {
+          return Center(
+            child: Text(
+              'No active causes yet',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                color: AppColors.textGrey,
+                fontSize: 14,
+              ),
+            ),
+          );
+        }
+        return ListView.builder(
+          shrinkWrap: shrinkWrap,
+          physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          itemCount: list.length,
+          itemBuilder: (_, i) => _buildCauseCard(context, list[i]),
+        );
+      },
     );
   }
 
@@ -303,6 +344,20 @@ class _CharityListScreenState extends State<CharityListScreen>
   Widget _buildCauseCard(BuildContext context, CharityCause cause) {
     final imageUrl =
         _categoryImages[cause.category] ?? _categoryImages['Other']!;
+    final image = Image.asset(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        color: AppColors.primaryDarkest,
+        child: const Center(
+          child: Icon(
+            Icons.image,
+            color: AppColors.textGrey,
+            size: 40,
+          ),
+        ),
+      ),
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.primaryDark,
@@ -315,108 +370,118 @@ class _CharityListScreenState extends State<CharityListScreen>
             builder: (_) => CharityDetailScreen(causeId: cause.id),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 140,
-              width: double.infinity,
-              child: Image.asset(
-                imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  color: AppColors.primaryDarkest,
-                  child: const Center(
-                    child: Icon(
-                      Icons.image,
-                      color: AppColors.textGrey,
-                      size: 40,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 520;
+            if (wide) {
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          cause.title,
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textWhite,
-                          ),
-                        ),
-                      ),
-                      if (cause.verified)
-                        const Icon(
-                          Icons.verified,
-                          color: AppColors.gold,
-                          size: 18,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    cause.category,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11,
-                      color: AppColors.gold,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: cause.progress,
-                      backgroundColor: AppColors.primaryDarkest,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.gold,
-                      ),
-                      minHeight: 8,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '\$${cause.raised.toStringAsFixed(0)} raised',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textGreenMuted,
-                        ),
-                      ),
-                      Text(
-                        '${cause.progressPct}% of \$${cause.goal.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11,
-                          color: AppColors.textGrey,
-                        ),
-                      ),
-                    ],
-                  ),
+                  SizedBox(width: 280, height: 190, child: image),
+                  const SizedBox(width: 16),
+                  Expanded(child: _causeInfo(cause, padding: 16)),
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 140,
+                  width: double.infinity,
+                  child: image,
+                ),
+                _causeInfo(cause, padding: 14),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildRequestsTab() {
+  Widget _causeInfo(CharityCause cause, {required double padding}) {
+    return Padding(
+      padding: EdgeInsets.all(padding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  cause.title,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textWhite,
+                  ),
+                ),
+              ),
+              if (cause.verified)
+                const Icon(
+                  Icons.verified,
+                  color: AppColors.gold,
+                  size: 18,
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            cause.category,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11,
+              color: AppColors.gold,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: cause.progress,
+              backgroundColor: AppColors.primaryDarkest,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.gold,
+              ),
+              minHeight: 8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '\$${cause.raised.toStringAsFixed(0)} raised',
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textGreenMuted,
+                ),
+              ),
+              Text(
+                '${cause.progressPct}% of \$${cause.goal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11,
+                  color: AppColors.textGrey,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestsTab() => _buildRequestsStream(shrinkWrap: false);
+
+  Widget _buildEmbeddedRequests() => _buildRequestsStream(shrinkWrap: true);
+
+  Widget _buildRequestsStream({required bool shrinkWrap}) {
     return StreamBuilder<List<CharityRequest>>(
       stream: _svc.watchRequests(),
       builder: (ctx, snap) {
@@ -463,6 +528,8 @@ class _CharityListScreenState extends State<CharityListScreen>
           );
         }
         return ListView.builder(
+          shrinkWrap: shrinkWrap,
+          physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           itemCount: list.length,
           itemBuilder: (_, i) => _buildRequestCard(list[i]),
@@ -473,84 +540,104 @@ class _CharityListScreenState extends State<CharityListScreen>
 
   Widget _buildRequestCard(CharityRequest req) {
     final imageUrl = _categoryImages[req.category] ?? _categoryImages['Other']!;
+    final image = Image.asset(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        color: AppColors.primaryDarkest,
+        child: const Center(
+          child: Icon(Icons.image, color: AppColors.textGrey, size: 40),
+        ),
+      ),
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.primaryDark,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 520;
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 280, height: 190, child: image),
+                const SizedBox(width: 16),
+                Expanded(child: _requestInfo(req, padding: 16)),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 140,
+                width: double.infinity,
+                child: image,
+              ),
+              _requestInfo(req, padding: 14),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _requestInfo(CharityRequest req, {required double padding}) {
+    return Padding(
+      padding: EdgeInsets.all(padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 140,
-            width: double.infinity,
-            child: Image.asset(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: AppColors.primaryDarkest,
-                child: const Center(
-                  child: Icon(Icons.image, color: AppColors.textGrey, size: 40),
-                ),
-              ),
+          Text(
+            req.title,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textWhite,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  req.title,
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textWhite,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  req.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 12,
-                    color: AppColors.textGreenMuted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'From: ${req.userName}',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    color: AppColors.textGrey,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: req.progress,
-                    backgroundColor: AppColors.primaryDarkest,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.gold,
-                    ),
-                    minHeight: 8,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '\$${req.amountReceived.toStringAsFixed(0)} / \$${req.amountNeeded.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    color: AppColors.textGrey,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 4),
+          Text(
+            req.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 12,
+              color: AppColors.textGreenMuted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'From: ${req.userName}',
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11,
+              color: AppColors.textGrey,
+            ),
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: req.progress,
+              backgroundColor: AppColors.primaryDarkest,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.gold,
+              ),
+              minHeight: 8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '\$${req.amountReceived.toStringAsFixed(0)} / \$${req.amountNeeded.toStringAsFixed(0)}',
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11,
+              color: AppColors.textGrey,
             ),
           ),
         ],

@@ -35,7 +35,7 @@ typedef _E = WebEditorialTokens;
 
 // ── Asset path constants (one source of truth) ─────────────────────────────
 class _A {
-  static const String base = 'web_assets/home_page';
+  static const String base = 'assets/web_assets/home_page';
   static const String mosque = '$base/arabic_Entrance.png';
   static const String quran = '$base/quran.png';
   static const String mosqueBacking = '$base/mosque.png';
@@ -768,93 +768,119 @@ Widget _heroSolidCta({
   required VoidCallback onTap,
   required IconData icon,
 }) {
-  return Material(
-    color: _E.accentEmerald,
-    borderRadius: BorderRadius.circular(999),
-    elevation: 3,
-    shadowColor: _E.accentEmerald.withValues(alpha: 0.35),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: SizedBox(
-        height: 60,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontFamily: _E.fontUiSans,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: 0.2,
-                ),
+  return LayoutBuilder(
+    builder: (context, c) {
+      // The pill sits inside a hero column that is only ~208px wide on a
+      // 320px phone. Fixed 32px side padding plus a 17px label overflowed
+      // there, so padding and type step down on narrow viewports.
+      final tight = c.maxWidth < 340;
+      final pad = tight ? 18.0 : 32.0;
+      return Material(
+        color: _E.accentEmerald,
+        borderRadius: BorderRadius.circular(999),
+        elevation: 3,
+        shadowColor: _E.accentEmerald.withValues(alpha: 0.35),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 60,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: _E.fontUiSans,
+                        fontSize: tight ? 15 : 17,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(icon, color: Colors.white, size: tight ? 18 : 20),
+                ],
               ),
-              const SizedBox(width: 10),
-              Icon(icon, color: Colors.white, size: 20),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
 Widget _heroWatchCta({required String label, required VoidCallback onTap}) {
-  return Material(
-    color: Colors.transparent,
-    borderRadius: BorderRadius.circular(999),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        decoration: BoxDecoration(
+  return LayoutBuilder(
+    builder: (context, c) {
+      // Same narrow-viewport step-down as _heroSolidCta so both hero pills fit
+      // side by side inside a Wrap at 320px.
+      final tight = c.maxWidth < 340;
+      final pad = tight ? 16.0 : 28.0;
+      final dot = tight ? 30.0 : 36.0;
+      return Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFFC9C9C9), width: 1.2),
-          color: Colors.transparent,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _E.accentEmerald,
-                boxShadow: [
-                  BoxShadow(
-                    color: _E.accentEmerald.withValues(alpha: 0.25),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+          child: Container(
+            height: 60,
+            padding: EdgeInsets.symmetric(horizontal: pad),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFFC9C9C9), width: 1.2),
+              color: Colors.transparent,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: dot,
+                  height: dot,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _E.accentEmerald,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _E.accentEmerald.withValues(alpha: 0.25),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: const Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: tight ? 17 : 20,
+                  ),
+                ),
+                SizedBox(width: tight ? 8 : 12),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: _E.fontUiSans,
+                      fontSize: tight ? 15 : 17,
+                      fontWeight: FontWeight.w600,
+                      color: _E.ink,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: const TextStyle(
-                fontFamily: _E.fontUiSans,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: _E.ink,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -926,7 +952,7 @@ class _PlatformSection extends StatelessWidget {
       subtitle: 'Blogs, Books, PDFs\nSeerah, History & More',
       bg: Color(0xFFE3EFE7),
       color: _E.accentMintDeep,
-      route: '/coming-soon',
+      route: WebRoutes.islamicStudies,
     ),
     _TileSpec(
       icon: Icons.tips_and_updates_rounded,
@@ -959,7 +985,7 @@ class _PlatformSection extends StatelessWidget {
       subtitle: 'Common Ayat & Hadith\nwith beautiful references',
       bg: Color(0xFFE9F1EC),
       color: _E.accentEmerald,
-      route: '${WebRoutes.quran}/ayah',
+      route: WebRoutes.quranTalawat,
     ),
     _TileSpec(
       icon: Icons.smartphone_rounded,

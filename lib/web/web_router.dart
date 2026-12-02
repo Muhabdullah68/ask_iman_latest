@@ -37,6 +37,7 @@ import 'pages/calendar_tools_page.dart';
 import 'pages/coming_soon_page.dart';
 import 'pages/community_page.dart';
 import 'pages/home_page.dart';
+import 'pages/islamic_studies_page.dart';
 import 'pages/names_of_allah_page.dart';
 import 'pages/profile_page.dart';
 import 'package:ask_iman/features/quran/data/surahs_data.dart';
@@ -64,6 +65,7 @@ class WebRoutes {
   static const signIn = '/sign-in';
   static const signUp = '/sign-up';
   static const pendingApproval = '/pending-approval';
+  static const islamicStudies = '/islamic-studies';
   static const search = '/search';
   static const comingSoon = '/coming-soon';
   static const adminDashboard = '/secret-admin-dashboard';
@@ -274,6 +276,14 @@ final router = GoRouter(
       ],
     ),
 
+    // ── Islamic Studies ───────────────────────────────────────────────────
+    GoRoute(
+      path: WebRoutes.islamicStudies,
+      name: 'islamicStudies',
+      pageBuilder: (context, state) =>
+          _buildPage(const WebShell(child: IslamicStudiesPage()), state),
+    ),
+
     // ── Calendar & Tools ──────────────────────────────────────────────────
     GoRoute(
       path: WebRoutes.calendarTools,
@@ -360,13 +370,23 @@ final router = GoRouter(
     GoRoute(
       path: WebRoutes.pendingApproval,
       name: 'pendingApproval',
-      pageBuilder: (context, state) {
-        final role = state.pathParameters['role'] ?? 'student';
-        return _buildPage(
-          WebShell(child: PendingApprovalPage(role: role)),
-          state,
-        );
-      },
+      pageBuilder: (context, state) => _buildPage(
+        WebShell(child: PendingApprovalPage(role: UserRole.student.name)),
+        state,
+      ),
+      routes: [
+        GoRoute(
+          path: ':role',
+          name: 'pendingApprovalRole',
+          pageBuilder: (context, state) {
+            final role = _roleFromParam(state.pathParameters['role']);
+            return _buildPage(
+              WebShell(child: PendingApprovalPage(role: role.name)),
+              state,
+            );
+          },
+        ),
+      ],
     ),
 
     // ── Search ────────────────────────────────────────────────────────────

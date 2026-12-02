@@ -1,0 +1,11 @@
+name = "askiman-model"
+main = "askiman_model.js"
+compatibility_date = "2026-11-20"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "AI_QUOTA"
+id = "f6d023f6d4a84bda8b28184f32df4d44"

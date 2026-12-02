@@ -28,6 +28,24 @@ void main() {
     'amusement',
   };
 
+  const patienceFamily = <String>{
+    'patience',
+    'patient',
+    'patiently',
+    'sabr',
+    'sabir',
+    'sabirin',
+    'steadfast',
+    'steadfastness',
+    'endurance',
+    'endure',
+    'enduring',
+    'صبر',
+    'صابر',
+    'صابرين',
+    'الصابرين',
+  };
+
   const jihadFamily = <String>{
     'jihad',
     'jihaad',
@@ -418,6 +436,114 @@ void main() {
             reason: 'off-topic card should never attach: ${c.text}',
           );
         }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  });
+
+  group('issue reporter: patience question answers patience', () {
+    test('sabr/صبر fold onto the corpus-realized patience synset', () {
+      expect(
+        querySubjectTerms(['importance', 'patience', 'islam']),
+        patienceFamily,
+      );
+      expect(querySubjectTerms(['sabr']), patienceFamily);
+      expect(querySubjectTerms(['صبر']), patienceFamily);
+    });
+
+    test('generic framing words are dropped from retrieval terms', () {
+      final terms = topicQueryTerms(
+        'what is the importance and significance of patience in Islam?',
+      );
+      expect(terms, isNot(contains('importance')));
+      expect(terms, isNot(contains('significance')));
+      expect(terms, contains('patience'));
+    });
+
+    test('a hadith that only mentions patience in passing is gated out', () {
+      const question = 'what is the importance of patience in Islam?';
+      const incidental = AskAICitation(
+        kind: 'hadith',
+        book: 'Sahih al-Bukhari',
+        hadithNumber: 999,
+        text:
+            'The Prophet spoke about intercession on the Day of Resurrection '
+            'and described how the angels will stand in rows, how the people '
+            'will gather, how the scales will be set, how the records will be '
+            'opened, and how each nation will be called to account before its '
+            'Lord. In that long description, a believer who shows patience '
+            'will be honoured, but the subject of this narration is '
+            'intercession.',
+      );
+      const central = AskAICitation(
+        kind: 'ayah',
+        book: 'Quran',
+        surahNumber: 2,
+        surahName: 'Al-Baqarah',
+        ayahNumber: 153,
+        text: 'Seek help through patience and prayer.',
+      );
+      final gated = AskImanAiService.centralCitationsForTest(question, const [
+        incidental,
+        central,
+      ]);
+      expect(gated, [central]);
+    });
+
+    test(
+      'deterministic fallback names patience instead of a generic lead-in',
+      () {
+        const central = AskAICitation(
+          kind: 'ayah',
+          book: 'Quran',
+          surahNumber: 2,
+          surahName: 'Al-Baqarah',
+          ayahNumber: 153,
+          text: 'Seek help through patience and prayer.',
+        );
+        final answer = fallbackSourcedAnswerForTest(
+          const [central],
+          'en',
+          question: 'what is the importance of patience in Islam?',
+        );
+        expect(answer.toLowerCase(), contains('patience'));
+        expect(answer, contains('qualified scholar or imam'));
+        expect(
+          answer,
+          isNot(
+            contains(
+              'Here are the most relevant Quran ayahs for your question',
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'retrieved sources are all subject-centric for a patience question',
+      () async {
+        final refs = await AskImanAiService.retrieveTopicSourcesForTest(
+          'what is the importance of patience in Islam?',
+        );
+        if (refs == null) {
+          markTestSkipped('bundled corpus unavailable');
+          return;
+        }
+        expect(refs, isNotEmpty);
+        final central = AskImanAiService.centralCitationsForTest(
+          'what is the importance of patience in Islam?',
+          refs,
+        );
+        expect(
+          central.length,
+          refs.length,
+          reason: 'every retained card must be about patience',
+        );
+        expect(
+          refs.where((c) => tokensOf(c.text).contains('intercession')),
+          isEmpty,
+          reason: 'an incidental intercession narration must not be retained',
+        );
       },
       timeout: const Timeout(Duration(minutes: 3)),
     );

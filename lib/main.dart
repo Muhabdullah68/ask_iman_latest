@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -34,6 +34,13 @@ void main() async {
   FlutterError.onError = (details) {
     debugPrint('MAIN: FlutterError: ${details.exception}\n${details.stack}');
   };
+  // Keep uncaught async errors reported without moving `runApp` into a new
+  // zone — doing that after ensureInitialized() causes a FlutterError zone
+  // mismatch on every cold start.
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    debugPrint('MAIN: Uncaught error: $error\n$stack');
+    return true;
+  };
   debugPrint('MAIN: Widgets initialized');
 
   if (!kIsWeb) {
@@ -61,6 +68,13 @@ void main() async {
 
   tz_data.initializeTimeZones();
   debugPrint('MAIN: Timezones initialized');
+
+  try {
+    await NotificationService.initialize();
+    debugPrint('MAIN: NotificationService initialized');
+  } catch (e) {
+    debugPrint('MAIN: NotificationService error: $e');
+  }
 
   try {
     PrayerService().initialize(NotificationService.plugin).ignore();
@@ -104,22 +118,30 @@ void main() async {
     debugPrint('MAIN: AskImanAiService bootstrap error: $e');
   }
 
+  if (!kIsWeb) {
+    try {
+      final fcm = FcmService.instance;
+      fcm.setLocalNotificationPlugin(NotificationService.plugin);
+      fcm.setNavigatorKey(AlarmService.instance.navigatorKey);
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      await fcm.initialize(uid: uid);
+      debugPrint('MAIN: FcmService initialized');
+    } catch (e) {
+      debugPrint('MAIN: FcmService error: $e');
+    }
+  }
+
+  late final TextScaleController textScaleController;
   try {
-    final fcm = FcmService.instance;
-    fcm.setLocalNotificationPlugin(NotificationService.plugin);
-    fcm.setNavigatorKey(AlarmService.instance.navigatorKey);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    await fcm.initialize(uid: uid);
-    debugPrint('MAIN: FcmService initialized');
+    textScaleController = await TextScaleController.load();
+    debugPrint('MAIN: Text scale restored: ${textScaleController.label}');
   } catch (e) {
-    debugPrint('MAIN: FcmService error: $e');
+    debugPrint('MAIN: Text scale error: $e');
+    textScaleController = TextScaleController(TextScalePreset.standard);
   }
 
   debugPrint('MAIN: Running app...');
-  runZonedGuarded(
-    () => runApp(const AskImanApp()),
-    (e, st) => debugPrint('MAIN: Uncaught zone error: $e\n$st'),
-  );
+  runApp(AskImanApp(textScaleController: textScaleController));
   debugPrint('MAIN: App running');
 }
 
@@ -138,7 +160,11 @@ Widget _withTextScale(BuildContext context, Widget child) {
 }
 
 class AskImanApp extends StatelessWidget {
-  const AskImanApp({super.key});
+  const AskImanApp({super.key, this.textScaleController});
+
+  /// Restored reader text scale, resolved once at startup so the persisted
+  /// Small / Default / Large preference survives app and browser reloads.
+  final TextScaleController? textScaleController;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +176,9 @@ class AskImanApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PrayerService()),
         ChangeNotifierProvider(create: (_) => QuranDownloadService()),
         ChangeNotifierProvider(create: (_) => TutorialService.instance),
-        ChangeNotifierProvider(create: (_) => TextScaleController.fromPrefs()),
+        ChangeNotifierProvider(
+          create: (_) => textScaleController ?? TextScaleController.fromPrefs(),
+        ),
       ],
       child: Consumer2<LocaleProvider, ThemeProvider>(
         builder: (context, localeProvider, themeProvider, child) {

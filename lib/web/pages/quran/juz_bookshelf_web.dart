@@ -37,13 +37,17 @@ class JuzBookshelf extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Below 420px two columns left each tile around 127px, which is too
+        // narrow for the cover's two chip rows, so phones get a single column.
         final cols = constraints.maxWidth >= 1080
             ? 5
             : constraints.maxWidth >= 820
             ? 4
             : constraints.maxWidth >= 560
             ? 3
-            : 2;
+            : constraints.maxWidth >= 420
+            ? 2
+            : 1;
         const spacing = 18.0;
 
         // Wrap instead of a nested GridView: a shrinkWrap GridView creates a
@@ -187,25 +191,32 @@ class _JuzBook extends StatelessWidget {
                         Row(
                           children: [
                             const CrescentOrnament(size: 16, alpha: 0.95),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: FigmaTokens.ornamentGold.withValues(
-                                  alpha: 0.16,
-                                ),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                'الجزء ${arabicNumeral(juzNum)}',
-                                style: const TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyArabicSerif,
-                                  fontSize: 11,
-                                  height: 1.2,
-                                  color: FigmaTokens.accentGoldLight,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: FigmaTokens.ornamentGold.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'الجزء ${arabicNumeral(juzNum)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: FigmaTokens.fontFamilyArabicSerif,
+                                      fontSize: 11,
+                                      height: 1.2,
+                                      color: FigmaTokens.accentGoldLight,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -258,26 +269,33 @@ class _JuzBook extends StatelessWidget {
                         const Spacer(),
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '${juzStartSurah(juzNum)}:${juzStartAyah(juzNum)}',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white.withValues(alpha: 0.75),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${juzStartSurah(juzNum)}:${juzStartAyah(juzNum)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: FigmaTokens.fontFamilyUiSans,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white.withValues(alpha: 0.75),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 6),
                             if (onPlay != null)
                               _PlayBadge(juzNum: juzNum, onPlay: onPlay!)
                             else

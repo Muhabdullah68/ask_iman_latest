@@ -1,0 +1,31 @@
+# Local build artifacts / caches — the remote build regenerates these.
+build/
+.dart_tool/
+.flutter-plugins-dependencies
+functions/node_modules/
+node_modules/
+
+# Android / iOS / desktop build dirs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+ios/Pods/
+ios/.symlinks/
+linux/flutter/ephemeral/
+macos/flutter/ephemeral/
+windows/flutter/ephemeral/
+**/ephemeral/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Misc
+*.log
+.git/
+.idea/
+.never/
+.freebuff/
+.trae/

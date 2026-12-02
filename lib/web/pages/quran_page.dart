@@ -95,34 +95,37 @@ class _QuranPageState extends State<QuranPage> {
             color: WebEditorialTokens.quranBackground,
             child: LayoutBuilder(
               builder: (context, constraints) {
-              return SingleChildScrollView(
-                physics: webScrollPhysics,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 8),
-                      const _QuranHero(),
-                      const _SubNavBar(),
-                      _PillTabBar(current: _tabIndex, onSelect: _select),
-                      const SizedBox(height: 28),
-                      WebContentRail(
-                        child: _pane(_tabIndex)
-                            .animate(key: ValueKey<int>(_tabIndex))
-                            .fadeIn(duration: 300.ms, curve: Curves.easeOut),
-                      ),
-                      const SizedBox(height: 56),
-                      const WebFooter(),
-                      const SizedBox(height: 72),
-                    ],
+                return SingleChildScrollView(
+                  physics: webScrollPhysics,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
+                        const _QuranHero(),
+                        const _SubNavBar(),
+                        _PillTabBar(current: _tabIndex, onSelect: _select),
+                        const SizedBox(height: 28),
+                        WebContentRail(
+                          child: _pane(_tabIndex)
+                              .animate(key: ValueKey<int>(_tabIndex))
+                              .fadeIn(duration: 300.ms, curve: Curves.easeOut),
+                        ),
+                        const SizedBox(height: 56),
+                        const WebFooter(),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
-        ),
+        // Juz bookshelf play badges start audio from the Quran Explorer tabs,
+        // so the sticky player has to live here too or playback is invisible.
         const Positioned(left: 0, right: 0, bottom: 0, child: QuranAudioBar()),
       ],
     );
@@ -280,7 +283,7 @@ class _SubNavBar extends StatelessWidget {
                       if (MediaQuery.sizeOf(context).width >= 380)
                         Flexible(
                           child: Text(
-                            'Back to Library',
+                            'Back to Home',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

@@ -3,7 +3,7 @@ set -euo pipefail
 
 echo "=== Installing Flutter SDK ==="
 
-FLUTTER_VERSION="3.38.4"
+FLUTTER_VERSION="3.41.6"
 FLUTTER_CHANNEL="stable"
 INSTALL_DIR="$HOME/flutter-sdk"
 
@@ -28,6 +28,10 @@ fi
 echo "Extracting Flutter SDK..."
 mkdir -p "$INSTALL_DIR"
 tar xf /tmp/flutter.tar.xz -C "$INSTALL_DIR" --strip-components=1
+
+# Flutter's bundled git tooling (version checks, pub) fails on CI build
+# machines where the SDK owner differs from the current "root" user.
+git config --global --add safe.directory "$INSTALL_DIR" || true
 
 export PATH="$INSTALL_DIR/bin:$PATH"
 

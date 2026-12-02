@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ask_iman/core/l10n/app_localizations.dart';
+import 'package:ask_iman/core/services/ask_iman_ai_service.dart';
 import 'package:ask_iman/features/ask_iman_ai/ai_chat_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
@@ -54,6 +55,40 @@ class _PreloadedL10n extends LocalizationsDelegate<AppLocalizations> {
       SynchronousFuture<AppLocalizations>(instance);
   @override
   bool shouldReload(_PreloadedL10n old) => false;
+}
+
+Iterable<TextSpan> _flattenSpans(
+  InlineSpan? span, [
+  TextStyle? inherited,
+]) sync* {
+  if (span == null) return;
+  final style = inherited?.merge(span.style) ?? span.style;
+  if (span is TextSpan) {
+    if (span.text != null && span.text!.isNotEmpty) {
+      yield TextSpan(text: span.text, style: style);
+    }
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      yield* _flattenSpans(child, style);
+    }
+  }
+}
+
+/// Markdown answers render through SelectableText.rich; legacy prose uses Text.
+List<TextSpan> _answerSpans(WidgetTester tester, Finder bubble) {
+  final selectables = tester.widgetList<SelectableText>(
+    find.descendant(of: bubble, matching: find.byType(SelectableText)),
+  );
+  if (selectables.isNotEmpty) {
+    return selectables
+        .expand((w) => _flattenSpans(w.textSpan))
+        .toList(growable: false);
+  }
+  return tester
+      .widgetList<RichText>(
+        find.descendant(of: bubble, matching: find.byType(RichText)),
+      )
+      .expand((w) => _flattenSpans(w.text))
+      .toList(growable: false);
 }
 
 void main() {
@@ -266,6 +301,89 @@ void main() {
         findsNothing,
         reason: 'the conversation must not open at the oldest message',
       );
+    });
+  });
+
+  group('Phase 1 answer actions', () {
+    Finder iconIn(int index, IconData icon) =>
+        find.descendant(of: bubble(index), matching: find.byIcon(icon));
+
+    testWidgets('every AI bubble exposes save, share, speak and copy', (
+      tester,
+    ) async {
+      await pumpChat(tester);
+
+      for (final i in [1, 3]) {
+        expect(iconIn(i, Icons.bookmark_outline), findsOneWidget);
+        expect(iconIn(i, Icons.share_outlined), findsOneWidget);
+        expect(iconIn(i, Icons.volume_up_outlined), findsOneWidget);
+        expect(copyIconIn(i), findsOneWidget);
+      }
+    });
+
+    testWidgets('bookmarking saves the answer with its question', (
+      tester,
+    ) async {
+      await pumpChat(tester);
+
+      await tester.tap(iconIn(3, Icons.bookmark_outline));
+      await tester.pumpAndSettle();
+
+      final saved = await AskImanAiService.loadSavedAnswers();
+      expect(saved, hasLength(1));
+      expect(saved.single['question'], 'why?');
+      expect(
+        saved.single['answer'],
+        'The Quran does not name instruments outright.',
+      );
+      expect(iconIn(3, Icons.bookmark), findsOneWidget);
+    });
+  });
+
+  group('Phase 2 markdown rendering', () {
+    testWidgets('renders bold, links and bullet lists', (tester) async {
+      const answer =
+          '**Important**: read [the source](https://quran.com/2/152).\n\n'
+          '- First point\n- Second point';
+      seed([msg('user', 'Show me the source', 0), msg('ai', answer, 1)]);
+
+      await pumpChat(tester);
+
+      final spans = _answerSpans(tester, bubble(1));
+      bool has(String text) => spans.any((s) => (s.text ?? '').contains(text));
+      expect(has('Important'), isTrue);
+      expect(has('the source'), isTrue);
+      expect(has('First point'), isTrue);
+      expect(has('Second point'), isTrue);
+
+      final bold = spans.firstWhere(
+        (s) => (s.text ?? '').contains('Important'),
+      );
+      expect(bold.style?.fontWeight, FontWeight.bold);
+
+      // Regression: selectable markdown exercised RenderEditable and triggered
+      // repeated Flutter semantics assertions on a real device. The Copy action
+      // is the supported way to copy an answer.
+      expect(find.byType(SelectableText), findsNothing);
+    });
+
+    testWidgets('plain numbered steps keep the legacy gold badges', (
+      tester,
+    ) async {
+      seed([
+        msg('user', 'How do I perform wudu?', 0),
+        msg('ai', '1. Make intention\n2. Wash your face', 1),
+      ]);
+
+      await pumpChat(tester);
+
+      final spans = _answerSpans(tester, bubble(1));
+      bool has(String text) => spans.any((s) => (s.text ?? '').contains(text));
+      expect(has('1'), isTrue);
+      expect(has('2'), isTrue);
+      expect(has('Make intention'), isTrue);
+      expect(has('Wash your face'), isTrue);
+      expect(find.byType(SelectableText), findsNothing);
     });
   });
 }

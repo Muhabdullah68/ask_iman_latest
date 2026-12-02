@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/web_editorial_tokens.dart';
+import '../pages/about_page.dart' show AboutPage;
 import 'web_animations.dart';
 import 'web_widgets.dart' show kWebContentMaxWidth;
 import '../web_router.dart' show WebRoutes;
@@ -185,7 +186,7 @@ class WebFooter extends StatelessWidget {
               'assets/images/applogo.png',
               height: 32,
               width: 32,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (_, err, stack) =>
                   const Icon(Icons.mosque_rounded, color: _E.gold, size: 28),
             ),
             const SizedBox(width: 10),
@@ -271,7 +272,8 @@ class WebFooter extends StatelessWidget {
     (label: 'Home', route: '/'),
     (label: 'Quran', route: WebRoutes.quran),
     (label: 'Hadith', route: '${WebRoutes.quran}/hadith'),
-    (label: 'Islamic Studies', route: '/coming-soon'),
+    (label: 'Islamic Studies', route: WebRoutes.islamicStudies),
+    (label: 'Community', route: WebRoutes.community),
     (label: 'Charity', route: WebRoutes.charity),
     (label: 'Islamic Tools', route: WebRoutes.calendarTools),
   ];
@@ -283,6 +285,27 @@ class WebFooter extends StatelessWidget {
     (label: 'Terms of Service', route: '/coming-soon'),
     (label: 'Help & FAQ', route: '/coming-soon'),
   ];
+
+  /// Navigates to a footer link, scrolling to the anchor when the route
+  /// carries a `#fragment` (e.g. `/about#contact`).
+  void _navigate(BuildContext context, ({String label, String route}) link) {
+    final parts = link.route.split('#');
+    final base = parts.first;
+    final anchor = parts.length > 1 ? parts[1] : null;
+    context.go(base);
+    if (anchor != 'contact') return;
+    Future.delayed(const Duration(milliseconds: 400), () {
+      final ctx = AboutPage.contactKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOut,
+          alignment: 0.2,
+        );
+      }
+    });
+  }
 
   Widget _linkColumn(
     String title,
@@ -307,10 +330,7 @@ class WebFooter extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
-              onTap: () {
-                final base = l.route.split('#').first;
-                context.go(base);
-              },
+              onTap: () => _navigate(context, l),
               borderRadius: BorderRadius.circular(6),
               child: Text(
                 l.label,

@@ -32,6 +32,7 @@ class AuthService {
       password: password,
     );
     final uid = cred.user!.uid;
+    final isTeacher = role == UserRole.teacher;
     final baseDoc = <String, dynamic>{
       'name': name,
       'email': email,
@@ -39,7 +40,9 @@ class AuthService {
       'bio': '',
       'photoUrl': null,
       'isBlocked': false,
-      'isApproved': false,
+      // Students are approved immediately at sign-up; only teacher
+      // applications go through the pending-approval stage.
+      'isApproved': !isTeacher,
       'friends': [],
       'reportCount': 0,
       'streakCount': 0,
@@ -47,13 +50,15 @@ class AuthService {
     };
     if (profileData != null) baseDoc.addAll(profileData);
     await _firestore.collection('users').doc(uid).set(baseDoc);
-    await _firestore.collection('approvals').doc(uid).set({
-      'type': role.name,
-      'refId': uid,
-      'title': name,
-      'status': 'pending',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    if (isTeacher) {
+      await _firestore.collection('approvals').doc(uid).set({
+        'type': role.name,
+        'refId': uid,
+        'title': name,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('cached_guest_user_${_auth.currentUser?.uid}', '');
     return cred;

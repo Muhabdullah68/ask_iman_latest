@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
-import '../auth/sign_in_screen.dart';
+import '../auth/auth_navigation.dart' show openSignIn;
 import 'charity_service.dart';
 import 'charity_detail_screen.dart';
 
@@ -38,9 +38,7 @@ class MyCharityScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const SignInScreen())),
+                onPressed: () => openSignIn(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryDark,
                   foregroundColor: AppColors.gold,

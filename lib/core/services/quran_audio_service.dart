@@ -131,6 +131,11 @@ class QuranAudioService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> playAyah(int surahNum, int ayahNum) async {
+    // The player bar keys off [currentId]; without this the sticky bar stays
+    // hidden while a per-ayah clip is playing.
+    _currentId = 'surah_$surahNum';
+    notifyListeners();
+
     final surahStr = surahNum.toString().padLeft(3, '0');
     final ayahStr = ayahNum.toString().padLeft(3, '0');
     final url =

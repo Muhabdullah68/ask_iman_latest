@@ -19,12 +19,12 @@ class _BookInfo {
 }
 
 const _books = [
-  _BookInfo('bukhari', 'Sahih al-Bukhari', 'صحيح البخاري', 100, 'SAHIH'),
-  _BookInfo('muslim', 'Sahih Muslim', 'صحيح مسلم', 100, 'SAHIH'),
-  _BookInfo('tirmidhi', 'Jami at-Tirmidhi', 'جامع الترمذي', 100, 'SAHIH'),
-  _BookInfo('abu-dawud', 'Sunan Abu Dawud', 'سنن أبي داود', 100, 'SAHIH'),
-  _BookInfo('nasai', 'Sunan an-Nasai', 'سنن النسائي', 100, 'SAHIH'),
-  _BookInfo('ibn-majah', 'Sunan Ibn Majah', 'سنن ابن ماجه', 100, 'SAHIH'),
+  _BookInfo('bukhari', 'Sahih al-Bukhari', 'صحيح البخاري', 7589, 'SAHIH'),
+  _BookInfo('muslim', 'Sahih Muslim', 'صحيح مسلم', 7563, 'SAHIH'),
+  _BookInfo('tirmidhi', 'Jami at-Tirmidhi', 'جامع الترمذي', 3998, 'SAHIH'),
+  _BookInfo('abu-dawud', 'Sunan Abu Dawud', 'سنن أبي داود', 5274, 'SAHIH'),
+  _BookInfo('nasai', 'Sunan an-Nasai', 'سنن النسائي', 5765, 'SAHIH'),
+  _BookInfo('ibn-majah', 'Sunan Ibn Majah', 'سنن ابن ماجه', 4343, 'SAHIH'),
 ];
 
 const _topics = [
@@ -458,8 +458,8 @@ class _BookReadScreenState extends State<_BookReadScreen> {
   }
 
   Future<void> _fetch() async {
-    // Load from local data
-    final bookHadiths = AhadeesData.getBookHadiths(widget.book.slug);
+    // Load from the bundled full corpus (eng + ara merged).
+    final bookHadiths = await AhadeesData.loadBookHadiths(widget.book.slug);
     if (mounted) {
       setState(() {
         _hadiths = bookHadiths;

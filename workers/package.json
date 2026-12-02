@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test askiman_model.test.mjs",
+    "test:live": "node askiman_live_test.mjs",
+    "test:live:contract": "node askiman_live_test.mjs --suite=contract",
+    "test:live:golden": "node askiman_live_test.mjs --suite=golden",
+    "test:live:dry": "node askiman_live_test.mjs --dry-run"
+  }
+}

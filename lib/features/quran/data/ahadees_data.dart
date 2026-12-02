@@ -1,9 +1,91 @@
 // lib/features/quran/data/ahadees_data.dart
 
+import 'dart:convert';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show rootBundle;
 import 'quran_api_service.dart';
 
 class AhadeesData {
   AhadeesData._();
+
+  // Bundled corpus files use the hadith-api edition slugs, which differ from
+  // the reader's display slugs for two books (Abu Dawud / Ibn Majah).
+  static const Map<String, String> _corpusSlug = {
+    'bukhari': 'bukhari',
+    'muslim': 'muslim',
+    'tirmidhi': 'tirmidhi',
+    'abu-dawud': 'abudawud',
+    'nasai': 'nasai',
+    'ibn-majah': 'ibnmajah',
+  };
+
+  // Per-book async corpus futures so the merged eng+ara JSON is parsed
+  // exactly once per book regardless of how many readers open it.
+  static final Map<String, Future<List<Map<String, String>>>> _corpusCache =
+      {};
+
+  /// Full {number, arabic, id}: Arabic comes from the bundled arabic corpus
+  /// (cleaned), the English translation from the english corpus.
+  static Future<List<Map<String, String>>> loadBookHadiths(
+    String slug, {
+    String lang = 'eng',
+  }) {
+    final key = '$lang|${_corpusSlug[slug] ?? slug}';
+    final cached = _corpusCache[key];
+    if (cached != null) return cached;
+    final fut = _loadCorpus(key, slug);
+    _corpusCache[key] = fut;
+    return fut;
+  }
+
+  static Future<List<Map<String, String>>> _loadCorpus(
+    String key,
+    String slug,
+  ) async {
+    final asset = _corpusSlug[slug] ?? slug;
+    try {
+      final engText =
+          await rootBundle.loadString('assets/corpus/hadith_eng_$asset.json');
+      final araText =
+          await rootBundle.loadString('assets/corpus/hadith_ara_$asset.json');
+
+      final engItems = _parseCorpus(engText);
+      final araItems = _parseCorpus(araText);
+      if (engItems.isEmpty && araItems.isEmpty) {
+        return getBookHadiths(slug);
+      }
+
+      final araByNumber = {
+        for (final h in araItems) h['hadithnumber']!: h,
+      };
+      final result = <Map<String, String>>[];
+      for (final eng in engItems) {
+        final num = eng['hadithnumber']!;
+        final ara = araByNumber[num];
+        result.add({
+          'number': num,
+          'arabic': cleanArabicText(ara?['text'] ?? ''),
+          'id': eng['text'] ?? '',
+        });
+      }
+      return result;
+    } catch (e) {
+      debugPrint('AhadeesData: corpus load failed for $slug — using stub: $e');
+      return getBookHadiths(slug);
+    }
+  }
+
+  static List<Map<String, String>> _parseCorpus(String body) {
+    final raw = jsonDecode(body) as Map<String, dynamic>;
+    final hadiths = ((raw['hadiths'] as List?) ?? const []);
+    return hadiths.map((h) {
+      final hm = (h as Map).cast<String, dynamic>();
+      return {
+        'hadithnumber': hm['hadithnumber']?.toString() ?? '',
+        'text': hm['text']?.toString() ?? '',
+      };
+    }).toList();
+  }
 
   // Comprehensive hadith collection for all 6 major books
   static final Map<String, List<Map<String, String>>> bookHadiths = {

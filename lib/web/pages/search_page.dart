@@ -15,6 +15,7 @@ import '../../features/quran/data/ahadees_data.dart';
 import '../../features/quran/data/surahs_data.dart';
 import '../widgets/web_widgets.dart';
 import '../web_router.dart' show WebRoutes;
+import 'quran/hadith_web.dart' show kHadithBookSlugs;
 
 class SearchPage extends StatefulWidget {
   final String initialQuery;
@@ -116,7 +117,8 @@ class _SearchPageState extends State<SearchPage> {
                     title: s['name'] as String,
                     subtitle:
                         '${s['meaning']} · ${s['ayahs']} Ayahs · ${s['type']}',
-                    onTap: () => context.go(WebRoutes.quran),
+                    onTap: () =>
+                        context.go('${WebRoutes.quran}/surah/${s['num']}'),
                   ).animate(delay: Duration(milliseconds: surahMatches.indexOf(s) * 50)).fadeIn(duration: 300.ms).slideY(begin: 0.08),
                 const SizedBox(height: 16),
               ],
@@ -128,7 +130,10 @@ class _SearchPageState extends State<SearchPage> {
                     icon: Icons.collections_bookmark_rounded,
                     title: b,
                     subtitle: 'Browse hadith from this authentic collection',
-                    onTap: () => context.go('${WebRoutes.quran}/hadith'),
+                    onTap: () => context.go(
+                      '${WebRoutes.quran}/hadith/'
+                      '${kHadithBookSlugs[AhadeesData.books.indexOf(b)]}',
+                    ),
                   ).animate(delay: Duration(milliseconds: hadithBooks.indexOf(b) * 50 + surahMatches.length * 50)).fadeIn(duration: 300.ms).slideY(begin: 0.08),
                 const SizedBox(height: 16),
               ],

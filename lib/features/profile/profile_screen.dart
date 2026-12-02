@@ -13,7 +13,7 @@ import '../../core/providers/locale_provider.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
 import '../../shared/widgets/tooltip_overlay.dart';
-import '../ibadah/ibadah_screen.dart';
+import '../../shared/widgets/notif_settings_sheet.dart';
 import '../charity/charity_list_screen.dart';
 import '../charity/my_charity_screen.dart';
 import '../ask_iman_ai/ai_chat_screen.dart';

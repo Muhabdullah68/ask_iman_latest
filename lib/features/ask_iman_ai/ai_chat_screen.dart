@@ -3,15 +3,20 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:just_audio/just_audio.dart';
 import 'package:record/record.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/services/ask_iman_ai_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/markdown_plain_text.dart';
+import '../../core/utils/safe_markdown_link.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
 
 class AiChatScreen extends StatefulWidget {
@@ -154,6 +159,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Duration _recElapsed = Duration.zero;
   Timer? _recTimer;
 
+  /// IDs of answers bookmarked through `ai_saved_answers_v1`.
+  final Set<String> _savedAnswerIds = <String>{};
+
+  /// On-device TTS is created only on first use, so widget tests and guests who
+  /// never tap "read aloud" do not touch a speech channel at all.
+  FlutterTts? _tts;
+  String? _speakingId;
+
   @override
   void initState() {
     super.initState();
@@ -162,6 +175,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         : 'en';
     _loadHistory();
     _loadMadhhab();
+    _loadSavedAnswerIds();
   }
 
   @override
@@ -182,6 +196,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
           debugPrint('AI: mic dispose cleanup error: $e');
         }
       }());
+    }
+    final tts = _tts;
+    if (tts != null) {
+      // Detach callbacks before stopping: a late platform completion must not
+      // call setState() on a disposed screen.
+      tts.setCompletionHandler(() {});
+      tts.setErrorHandler((_) {});
+      unawaited(
+        tts.stop().catchError((e) {
+          debugPrint('AI: TTS dispose stop error: $e');
+        }),
+      );
     }
     _controller.dispose();
     _scrollController.dispose();
@@ -211,6 +237,162 @@ class _AiChatScreenState extends State<AiChatScreen> {
       );
     } catch (e) {
       debugPrint('AI: history encode failed: $e');
+    }
+  }
+
+  /// Bookmarks are keyed by role + timestamp; both survive a history reload.
+  String _messageId(_ChatMessage m) => '${m.role}_${m.ts}';
+
+  /// The question immediately above an AI reply is what gets saved/shared with
+  /// it. Photo messages keep the OCR text after the `_photoMarker`, so only
+  /// the user's own words are included.
+  String _questionFor(int aiIndex) {
+    for (var i = aiIndex - 1; i >= 0; i--) {
+      final candidate = _messages[i];
+      if (candidate.role != 'user') continue;
+      final text = candidate.text;
+      final marker = text.indexOf(_photoMarker);
+      return (marker >= 0 ? text.substring(0, marker) : text).trim();
+    }
+    return '';
+  }
+
+  Future<void> _loadSavedAnswerIds() async {
+    final saved = await AskImanAiService.loadSavedAnswers();
+    if (!mounted) return;
+    setState(() {
+      _savedAnswerIds
+        ..clear()
+        ..addAll(saved.map((e) => e['id'] as String).whereType<String>());
+    });
+  }
+
+  void _showToast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          backgroundColor: AppColors.primaryDarkest,
+          duration: const Duration(milliseconds: 900),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _toggleSavedAnswer(int index) async {
+    if (index < 0 || index >= _messages.length) return;
+    final message = _messages[index];
+    if (message.role != 'ai') return;
+    final loc = AppLocalizations.of(context);
+    final id = _messageId(message);
+    if (_savedAnswerIds.contains(id)) {
+      await AskImanAiService.removeSavedAnswer(id);
+      if (!mounted) return;
+      setState(() => _savedAnswerIds.remove(id));
+      _showToast(loc.translate('aiAnswerRemoved'));
+      return;
+    }
+    await AskImanAiService.saveAnswer({
+      'id': id,
+      'question': _questionFor(index),
+      'answer': message.text,
+      'verdict': message.verdict,
+      'type': message.type,
+      'citations': message.citations.map((c) => c.toJson()).toList(),
+      'ts': message.ts,
+    });
+    if (!mounted) return;
+    setState(() => _savedAnswerIds.add(id));
+    _showToast(loc.translate('aiAnswerSaved'));
+  }
+
+  Future<void> _shareAnswer(int index) async {
+    if (index < 0 || index >= _messages.length) return;
+    final message = _messages[index];
+    if (message.role != 'ai') return;
+    final loc = AppLocalizations.of(context);
+    final text = AskImanAiService.buildShareText(
+      question: _questionFor(index),
+      answer: message.text,
+      verdict: message.verdict,
+      citations: message.citations,
+      disclaimer: loc.translate('aiDisclaimer'),
+    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: loc.translate('aiTitle')),
+      );
+    } catch (e) {
+      debugPrint('AI: share failed: $e');
+      _showToast(loc.translate('aiShareFailed'));
+    }
+  }
+
+  FlutterTts _ensureTts() {
+    final existing = _tts;
+    if (existing != null) return existing;
+    final tts = FlutterTts();
+    tts.setCompletionHandler(() {
+      if (mounted) setState(() => _speakingId = null);
+    });
+    tts.setErrorHandler((message) {
+      debugPrint('AI: TTS error: $message');
+      if (mounted) setState(() => _speakingId = null);
+    });
+    _tts = tts;
+    return tts;
+  }
+
+  Future<void> _stopSpeaking() async {
+    final tts = _tts;
+    if (tts == null) return;
+    try {
+      await tts.stop();
+    } catch (e) {
+      debugPrint('AI: TTS stop error: $e');
+    }
+    if (mounted && _speakingId != null) {
+      setState(() => _speakingId = null);
+    }
+  }
+
+  /// Reads an answer aloud using the device's own TTS engine — no model call,
+  /// no quota, and no audio uploaded anywhere.
+  Future<void> _toggleSpeak(int index) async {
+    if (index < 0 || index >= _messages.length) return;
+    final message = _messages[index];
+    if (message.role != 'ai' || message.text.trim().isEmpty) return;
+    final id = _messageId(message);
+    if (_speakingId == id) {
+      await _stopSpeaking();
+      return;
+    }
+    final loc = AppLocalizations.of(context);
+    final tts = _ensureTts();
+    try {
+      await _stopSpeaking();
+      // Android returns immediately unless completion is awaited; iOS honours
+      // it too. A platform that rejects the flag still gets the handler above.
+      try {
+        await tts.awaitSpeakCompletion(true);
+      } catch (_) {}
+      final requested = AskImanAiService.ttsLocaleForLang(_lang);
+      final available = await tts.isLanguageAvailable(requested) == true;
+      await tts.setLanguage(available ? requested : 'en-US');
+      await tts.setSpeechRate(0.48);
+      await tts.setPitch(1.0);
+      if (!mounted) return;
+      setState(() => _speakingId = id);
+      await tts.speak(MarkdownPlainText.from(message.text));
+    } catch (e) {
+      debugPrint('AI: speak failed: $e');
+      if (mounted) setState(() => _speakingId = null);
+      _showToast(loc.translate('aiTtsFailed'));
+    }
+    if (mounted && _speakingId == id) {
+      setState(() => _speakingId = null);
     }
   }
 
@@ -359,6 +541,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
     await _runAnswer(fixed, generation: ++_generation);
   }
 
+  /// Distinguishes a real "nothing heard" from quota/outage so the user never
+  /// gets a misleading "could not understand" message for a service failure.
+  String _mediaMessage(AskAiMediaResult result, String fallbackKey) {
+    final loc = AppLocalizations.of(context);
+    return switch (result.error) {
+      AskAiMediaError.quota => loc.translate('aiQuotaReached'),
+      AskAiMediaError.unavailable => loc.translate('aiMediaUnavailable'),
+      null => loc.translate(fallbackKey),
+    };
+  }
+
   Future<void> _runAnswer(
     String text, {
     String? ocrText,
@@ -376,9 +569,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       // answer is grounded on it. Retries skip this (ocrText already saved).
       if (imageFile != null && ocrText == null) {
         if (mounted && !stale()) setState(() => _phase = AiPhase.reading);
-        final extracted = (await AskImanAiService.extractTextFromImage(
+        final ocrResult = await AskImanAiService.extractTextFromImageResult(
           imageFile,
-        )).trim();
+        );
+        final extracted = ocrResult.text.trim();
         if (!mounted || stale()) return;
         if (_stopRequested) {
           _addStoppedNotice();
@@ -398,7 +592,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             _messages.add(
               _ChatMessage(
                 role: 'ai',
-                text: AppLocalizations.of(context).translate('aiOcrFailed'),
+                text: _mediaMessage(ocrResult, 'aiOcrFailed'),
                 verdict: 'refused',
                 type: 'general_qna',
                 errorCode: 'ocr_failed',
@@ -431,9 +625,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       String effectiveText = text;
       if (audioPath != null && audioPath.isNotEmpty) {
         if (mounted && !stale()) setState(() => _phase = AiPhase.transcribing);
-        final transcript = (await AskImanAiService.transcribeAudio(
+        final audioResult = await AskImanAiService.transcribeAudioResult(
           audioPath,
-        )).trim();
+        );
+        final transcript = audioResult.text.trim();
         if (!mounted || stale()) return;
         if (_stopRequested) {
           _addStoppedNotice();
@@ -445,7 +640,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             _messages.add(
               _ChatMessage(
                 role: 'ai',
-                text: AppLocalizations.of(context).translate('aiAudioFailed'),
+                text: _mediaMessage(audioResult, 'aiAudioFailed'),
                 verdict: 'refused',
                 type: 'general_qna',
                 errorCode: 'audio_failed',
@@ -824,7 +1019,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() => _transcribing = true);
     String? words;
     try {
-      words = await AskImanAiService.transcribe();
+      words = await AskImanAiService.transcribe(
+        preferredLocale: _lang == 'ur' ? 'ur-PK' : 'en-US',
+      );
     } catch (e) {
       // Belt-and-suspenders: transcribe() already swallows errors, but a
       // platform-channel hiccup must never leave the mic stuck or unhandled.
@@ -942,6 +1139,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                     onRetry: m.isRetryable
                                         ? () => _retryFailed(idx)
                                         : null,
+                                    isSaved: _savedAnswerIds.contains(
+                                      _messageId(m),
+                                    ),
+                                    isSpeaking: _speakingId == _messageId(m),
+                                    onToggleSave: () => _toggleSavedAnswer(idx),
+                                    onShare: () => _shareAnswer(idx),
+                                    onSpeak: () => _toggleSpeak(idx),
                                   ),
                             _TimeLabel(ts: m.ts, alignEnd: m.role == 'user'),
                           ],
@@ -958,16 +1162,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   void _copyMessage(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Copied!'),
-          backgroundColor: AppColors.primaryDarkest,
-          duration: Duration(milliseconds: 900),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    _showToast(AppLocalizations.of(context).translate('aiCopied'));
   }
 
   Widget _buildInputBar(AppLocalizations loc) {
@@ -1661,6 +1856,13 @@ class _AnswerBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Answers that already use plain prose or the old "1. ..." step format keep
+    // the existing lazy layout and gold step badges. Real markdown (bold,
+    // italics, links, headings, bullets, quotes, code) opts into the full
+    // renderer without changing the stored answer text used by share/copy/TTS.
+    if (_hasMarkdown(text)) {
+      return _markdownBody(context);
+    }
     final segments = _splitAnswer(text);
     final hasSteps = segments.any((s) => s is List<({int? n, String t})>);
     if (!hasSteps) {
@@ -1678,6 +1880,67 @@ class _AnswerBody extends StatelessWidget {
               child: Text(s as String, style: _style),
             ),
       ],
+    );
+  }
+
+  Widget _markdownBody(BuildContext context) {
+    final base = MarkdownStyleSheet.fromTheme(Theme.of(context));
+    final style = base.copyWith(
+      p: _style,
+      a: _style.copyWith(
+        color: AppColors.goldDark,
+        decoration: TextDecoration.underline,
+      ),
+      strong: _style.copyWith(
+        fontWeight: FontWeight.bold,
+        color: AppColors.textDark,
+      ),
+      em: _style.copyWith(fontStyle: FontStyle.italic),
+      h1: _style.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+        color: AppColors.goldDark,
+      ),
+      h2: _style.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
+        color: AppColors.goldDark,
+      ),
+      h3: _style.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.goldDark,
+      ),
+      h4: _style.copyWith(fontWeight: FontWeight.w700),
+      h5: _style.copyWith(fontWeight: FontWeight.w700),
+      h6: _style.copyWith(fontWeight: FontWeight.w700),
+      blockquote: _style.copyWith(
+        fontStyle: FontStyle.italic,
+        color: AppColors.textGrey,
+      ),
+      code: _style.copyWith(
+        fontFamily: 'monospace',
+        fontSize: 12,
+        backgroundColor: const Color(0x26C9A84C),
+      ),
+      listBullet: _style.copyWith(
+        color: AppColors.goldDark,
+        fontWeight: FontWeight.w700,
+      ),
+      blockSpacing: 6,
+      listIndent: 18,
+      pPadding: EdgeInsets.zero,
+    );
+    return MarkdownBody(
+      data: text,
+      // Selectable markdown uses RenderEditable, which produced repeated
+      // semantics assertions on device during accessibility/UI dumps. Copy is
+      // already provided by the dedicated answer action, so keep this plain.
+      selectable: false,
+      styleSheet: style,
+      onTapLink: (_, href, _) => unawaited(SafeMarkdownLink.open(href)),
+      // Answers are grounded text. Never fetch or display arbitrary images.
+      sizedImageBuilder: (_) => const SizedBox.shrink(),
     );
   }
 
@@ -1747,14 +2010,39 @@ List<Object> _splitAnswer(String text) {
   return out;
 }
 
+/// Detects markdown that the legacy prose/step renderer cannot express.
+/// Plain numbered steps are deliberately excluded so existing answers keep
+/// their gold step badges; if an answer also contains bold/links/etc., the
+/// full markdown renderer takes over and renders those steps as a list too.
+bool _hasMarkdown(String text) {
+  if (text.trim().isEmpty) return false;
+  final pattern = RegExp(
+    r'(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|'
+    r'\[[^\]\n]+\]\([^\)\n]+\)|^\s{0,3}#{1,6}\s|^\s*[-+]\s+|'
+    r'^\s*>\s+|`[^`\n]+`|```)',
+    multiLine: true,
+  );
+  return pattern.hasMatch(text);
+}
+
 class _AiBubble extends StatelessWidget {
   final _ChatMessage message;
   final void Function(String) onCopy;
   final VoidCallback? onRetry;
+  final bool isSaved;
+  final bool isSpeaking;
+  final VoidCallback onToggleSave;
+  final VoidCallback onShare;
+  final VoidCallback onSpeak;
   const _AiBubble({
     super.key,
     required this.message,
     required this.onCopy,
+    required this.isSaved,
+    required this.isSpeaking,
+    required this.onToggleSave,
+    required this.onShare,
+    required this.onSpeak,
     this.onRetry,
   });
 
@@ -1804,13 +2092,76 @@ class _AiBubble extends StatelessWidget {
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
-            child: GestureDetector(
-              onTap: () => onCopy(message.text),
-              child: const Icon(
-                Icons.copy_rounded,
-                size: 15,
-                color: AppColors.textGrey,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: onToggleSave,
+                  tooltip: loc.translate(
+                    isSaved ? 'aiRemoveSavedAnswer' : 'aiSaveAnswer',
+                  ),
+                  icon: Icon(
+                    isSaved ? Icons.bookmark : Icons.bookmark_outline,
+                    size: 16,
+                    color: isSaved ? AppColors.goldDark : AppColors.textGrey,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: onShare,
+                  tooltip: loc.translate('aiShareAnswer'),
+                  icon: const Icon(
+                    Icons.share_outlined,
+                    size: 16,
+                    color: AppColors.textGrey,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: onSpeak,
+                  tooltip: loc.translate(
+                    isSpeaking ? 'aiStopSpeaking' : 'aiSpeakAnswer',
+                  ),
+                  icon: Icon(
+                    isSpeaking
+                        ? Icons.stop_circle_outlined
+                        : Icons.volume_up_outlined,
+                    size: 16,
+                    color: isSpeaking ? AppColors.goldDark : AppColors.textGrey,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: () => onCopy(message.text),
+                  tooltip: loc.translate('aiCopyAnswer'),
+                  icon: const Icon(
+                    Icons.copy_rounded,
+                    size: 16,
+                    color: AppColors.textGrey,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
             ),
           ),
         ],

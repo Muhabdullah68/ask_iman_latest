@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
+import '../../web/web_firebase.dart' show webFirebaseReady;
 import 'auth_service.dart';
 import 'auth_navigation.dart';
 
@@ -27,6 +29,10 @@ class _SignInScreenState extends State<SignInScreen> {
     final email = _emailCtrl.text.trim();
     final pass = _passCtrl.text.trim();
     if (email.isEmpty || pass.isEmpty) return;
+    if (kIsWeb && !webFirebaseReady) {
+      if (mounted) _showUnavailable();
+      return;
+    }
     setState(() => _loading = true);
     try {
       await AuthService.instance.signIn(email: email, password: pass);
@@ -64,6 +70,15 @@ class _SignInScreenState extends State<SignInScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Authentication is not configured yet. Please try again later.'),
+        backgroundColor: AppColors.error,
+      ),
+    );
   }
 
   @override
@@ -155,6 +170,29 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                   Expanded(child: Divider(color: AppColors.borderLight)),
                 ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton(
+                  onPressed: () => openSignUp(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryDark,
+                    side: const BorderSide(color: AppColors.primaryDark),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                  ),
+                  child: const Text(
+                    'Create an Account',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 40),
             ],

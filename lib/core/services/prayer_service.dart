@@ -18,10 +18,17 @@
 
 import 'dart:async';
 import 'package:adhan/adhan.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'azan_playback_controller.dart';
+import 'notification_service.dart';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // HIJRI CALENDAR  (pure Dart, no API needed)
@@ -205,6 +212,24 @@ class PrayerService extends ChangeNotifier {
   bool _notifEnabled = true;
   int _reminderMins = 10;
 
+  FlutterLocalNotificationsPlugin? _notifPlugin;
+  AppLifecycleListener? _lifecycle;
+  SharedPreferences? _prefs;
+  DateTime? _nextAzanAt;
+  String? _nextAzanPrayer;
+
+  static const String _prefEnabled = 'azan_notifications_enabled';
+  static const String _prefMinutes = 'azan_minutes_before';
+  static const String _prefPrefix = 'azan_prayer_';
+  static const List<String> _prayerNames = [
+    'Fajr',
+    'Dhuhr',
+    'Asr',
+    'Maghrib',
+    'Isha',
+  ];
+  final Set<String> _enabledPrayers = {..._prayerNames};
+
   // Getters
   PrayerTimes? get prayerTimes => _prayerTimes;
   SunnahTimes? get sunnahTimes => _sunnahTimes;
@@ -215,8 +240,21 @@ class PrayerService extends ChangeNotifier {
   String get calculationMethodName => _calcMethodName;
   bool get notifEnabled => _notifEnabled;
   int get reminderMinutes => _reminderMins;
+  Set<String> get enabledPrayers => Set<String>.unmodifiable(_enabledPrayers);
+  DateTime? get nextAzanAt => _nextAzanAt;
+  String? get nextAzanPrayer => _nextAzanPrayer;
+
+  bool isPrayerEnabled(String name) => _enabledPrayers.contains(name);
 
   Future<void> initialize(FlutterLocalNotificationsPlugin plugin) async {
+    _notifPlugin = plugin;
+    _prefs = await SharedPreferences.getInstance();
+    await _loadPrefs();
+
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () => unawaited(_onAppResumed()),
+    );
+
     await refresh();
     _scheduleMidnightRefresh();
     _startCountdownTimer();
@@ -230,6 +268,9 @@ class PrayerService extends ChangeNotifier {
       _position = await _getLocation();
       if (_position != null) {
         _calculatePrayerTimes(customTime: customTime);
+        if (_notifEnabled && !kIsWeb) {
+          await _scheduleAllNotifications(customTime: customTime);
+        }
       }
     } catch (e) {
       _error = e.toString();
@@ -243,6 +284,7 @@ class PrayerService extends ChangeNotifier {
       _calcMethodName = name;
       _calcMethod = kCalculationMethods[name]!;
       _calculatePrayerTimes();
+      unawaited(_scheduleAllNotifications());
       notifyListeners();
     }
   }
@@ -251,6 +293,7 @@ class PrayerService extends ChangeNotifier {
     if (_madhabName != name) {
       _madhabName = name;
       _calculatePrayerTimes();
+      unawaited(_scheduleAllNotifications());
       notifyListeners();
     }
   }
@@ -258,15 +301,46 @@ class PrayerService extends ChangeNotifier {
   void setNotificationsEnabled(bool v) {
     if (_notifEnabled != v) {
       _notifEnabled = v;
+      unawaited(_savePrefs());
+      if (v) {
+        unawaited(_enableAndSchedule());
+      } else {
+        unawaited(_cancelAllAzanNotifications());
+        unawaited(AzanPlaybackController.instance.stop());
+        _nextAzanAt = null;
+        _nextAzanPrayer = null;
+      }
       notifyListeners();
     }
   }
 
   void setReminderMinutes(int m) {
-    if (_reminderMins != m) {
-      _reminderMins = m;
+    final clamped = m.clamp(5, 30);
+    if (_reminderMins != clamped) {
+      _reminderMins = clamped;
+      unawaited(_savePrefs());
+      if (_notifEnabled) unawaited(_scheduleAllNotifications());
       notifyListeners();
     }
+  }
+
+  void setPrayerEnabled(String name, bool enabled) {
+    if (!_prayerNames.contains(name)) return;
+    final changed = enabled
+        ? _enabledPrayers.add(name)
+        : _enabledPrayers.remove(name);
+    if (!changed) return;
+    unawaited(_savePrefs());
+    if (_notifEnabled) unawaited(_scheduleAllNotifications());
+    notifyListeners();
+  }
+
+  Future<void> testAzanPreview() =>
+      AzanPlaybackController.instance.preview();
+
+  Future<void> stopAzan() async {
+    await AzanPlaybackController.instance.stop();
+    await _cancelAllAzanNotifications();
   }
 
   List<PrayerInfo> getTodayPrayers({DateTime? at}) {
@@ -357,6 +431,187 @@ class PrayerService extends ChangeNotifier {
     _sunnahTimes = SunnahTimes(_prayerTimes!);
   }
 
+  Future<void> _loadPrefs() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    _notifEnabled = prefs.getBool(_prefEnabled) ?? true;
+    _reminderMins = (prefs.getInt(_prefMinutes) ?? 10).clamp(5, 30);
+    _enabledPrayers
+      ..clear()
+      ..addAll(
+        _prayerNames.where(
+          (name) => prefs.getBool('$_prefPrefix$name') ?? true,
+        ),
+      );
+  }
+
+  Future<void> _savePrefs() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setBool(_prefEnabled, _notifEnabled);
+    await prefs.setInt(_prefMinutes, _reminderMins);
+    for (final name in _prayerNames) {
+      await prefs.setBool('$_prefPrefix$name', _enabledPrayers.contains(name));
+    }
+  }
+
+  Future<void> _onAppResumed() async {
+    // Opening the app while an Azan is active must stop it, not leave audio
+    // running with no visible control.
+    await AzanPlaybackController.instance.stop();
+    final active = await NotificationService.activeAzanNotifications();
+    for (final notification in active) {
+      final id = notification.id;
+      if (id != null) await NotificationService.cancelNotification(id);
+    }
+  }
+
+  Future<void> _enableAndSchedule() async {
+    if (kIsWeb || _notifPlugin == null) return;
+    final android = _notifPlugin!.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      try {
+        final granted = await NotificationService.requestPermission();
+        if (!granted) return;
+      } catch (_) {
+        // Continue: scheduling will surface a platform error if unsupported.
+      }
+      try {
+        final canExact = await android.canScheduleExactNotifications();
+        if (canExact != true) {
+          await android.requestExactAlarmsPermission();
+        }
+      } catch (_) {
+        // Inexact fallback is handled in _scheduleAllNotifications.
+      }
+    }
+    await _scheduleAllNotifications();
+  }
+
+  Future<void> _cancelAllAzanNotifications() async {
+    if (kIsWeb || _notifPlugin == null) return;
+    for (var id = 10; id <= 14; id++) {
+      await NotificationService.cancelNotification(id);
+    }
+  }
+
+  Future<void> _scheduleAllNotifications({DateTime? customTime}) async {
+    if (kIsWeb || _notifPlugin == null || _prayerTimes == null) return;
+    if (!_notifEnabled) return;
+
+    await _cancelAllAzanNotifications();
+
+    final prayers = <(String, DateTime, int)>[
+      ('Fajr', _prayerTimes!.fajr, 10),
+      ('Dhuhr', _prayerTimes!.dhuhr, 11),
+      ('Asr', _prayerTimes!.asr, 12),
+      ('Maghrib', _prayerTimes!.maghrib, 13),
+      ('Isha', _prayerTimes!.isha, 14),
+    ];
+
+    final stopAction = AndroidNotificationAction(
+      NotificationService.stopAzanActionId,
+      'Stop Azan',
+      showsUserInterface: false,
+      cancelNotification: true,
+    );
+
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        NotificationService.azanChannelId,
+        NotificationService.azanChannelName,
+        channelDescription: 'Azan (call to prayer) notifications',
+        importance: Importance.max,
+        priority: Priority.max,
+        icon: '@mipmap/ic_launcher',
+        sound: const RawResourceAndroidNotificationSound('allah_o_akbar01'),
+        playSound: true,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        enableVibration: true,
+        color: const Color(0xFF1B4332),
+        colorized: true,
+        actions: [stopAction],
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        interruptionLevel: InterruptionLevel.critical,
+        categoryIdentifier: 'azan',
+      ),
+    );
+
+    final now = customTime ?? DateTime.now();
+    DateTime? nextAt;
+    String? nextName;
+
+    for (final (name, time, id) in prayers) {
+      if (!_enabledPrayers.contains(name)) continue;
+      final fire = time.subtract(Duration(minutes: _reminderMins));
+      if (!fire.isAfter(now)) continue;
+      if (nextAt == null || fire.isBefore(nextAt)) {
+        nextAt = fire;
+        nextName = name;
+      }
+
+      final payload = 'azan|$id|$name';
+      final scheduled = tz.TZDateTime.from(fire, tz.local);
+      try {
+        await _notifPlugin!.zonedSchedule(
+          id,
+          '$name Azan',
+          'Allahu Akbar — $name begins in $_reminderMins minutes.',
+          scheduled,
+          details,
+          payload: payload,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } on PlatformException catch (e) {
+        if (e.code == 'exact_alarms_not_permitted') {
+          try {
+            await _notifPlugin!.zonedSchedule(
+              id,
+              '$name Azan',
+              'Allahu Akbar — $name begins in $_reminderMins minutes.',
+              scheduled,
+              details,
+              payload: payload,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+            );
+          } catch (e2) {
+            debugPrint('Azan: inexact schedule failed for $name: $e2');
+          }
+        } else {
+          debugPrint('Azan: schedule failed for $name: $e');
+        }
+      } catch (e) {
+        debugPrint('Azan: schedule failed for $name: $e');
+      }
+    }
+
+    _nextAzanAt = nextAt;
+    _nextAzanPrayer = nextName;
+    if (nextAt != null && nextName != null) {
+      AzanPlaybackController.instance.markScheduled(
+        eventId: 'azan_${nextAt.microsecondsSinceEpoch}_$nextName',
+        prayerName: nextName,
+        fireAt: nextAt,
+        notificationId: prayers
+            .firstWhere(
+              (p) => p.$1 == nextName,
+              orElse: () => ('', now, 10),
+            )
+            .$3,
+      );
+    }
+  }
+
   void _scheduleMidnightRefresh() {
     _midnightTimer?.cancel();
     final now = DateTime.now();
@@ -382,6 +637,7 @@ class PrayerService extends ChangeNotifier {
   void dispose() {
     _midnightTimer?.cancel();
     _countdownTimer?.cancel();
+    _lifecycle?.dispose();
     super.dispose();
   }
 }

@@ -6,7 +6,11 @@ if (!admin.apps.length) {
   admin.initializeApp();
 }
 
+// Secure model proxy: all key-bearing inference now runs server-side.
+const { askImanModel } = require('./model_proxy');
+
 exports.askImanAI = askImanAI;
+exports.askImanModel = askImanModel;
 
 const db = admin.firestore();
 

@@ -39,6 +39,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/services/quran_audio_service.dart';
 import '../../../core/theme/figma_tokens.dart';
 import '../../../core/theme/text_scale_controller.dart';
 import '../../../core/theme/web_editorial_tokens.dart';
@@ -52,9 +53,9 @@ import '../../widgets/web_ornaments.dart';
 import 'audio_bar_web.dart';
 import 'juz_data.dart';
 
-// ── Asset path constants (web-safe, NO leading assets/) ──────────────────────
+// ── Asset path constants (single source of truth) ───────────────────────────
 class _QA {
-  static const String base = 'web_assets/home_page';
+  static const String base = 'assets/web_assets/home_page';
   static const String mosque = '$base/mosque.png';
   static const String lantern = '$base/lanten.png';
 }
@@ -311,10 +312,20 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
           ? 'Could not load Surah $_surah. Check your connection and try again.'
           : null;
     });
+    if (data != null) _scrollToTopAfterFrame();
     if ((_currentAyah != null || widget.initialAyah != null) && data != null) {
       _scheduleJump();
     }
     _ensureSideRowVisible();
+  }
+
+  /// Resets the reader to the top of the surah after the next frame,
+  /// used on surah and mode changes so the reader never lands mid-page.
+  void _scrollToTopAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(0);
+    });
   }
 
   void _scheduleJump() {
@@ -338,7 +349,10 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     });
   }
 
-  void _selectTab(int i) => setState(() => _tabIndex = i);
+  void _selectTab(int i) {
+    setState(() => _tabIndex = i);
+    _scrollToTopAfterFrame();
+  }
 
   /// Brings the active surah/juz row into view when the reader navigates
   /// without touching the panel (breadcrumb, deep link, prev/next ayah).
@@ -427,7 +441,6 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
       if (cur < last) {
         final target = (cur + step).clamp(cur, last);
         setState(() => _currentAyah = target);
-        _scheduleJump();
         return;
       }
       // Stepping off the end of a clamped range moves into the next surah of
@@ -445,7 +458,6 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     if (cur < total) {
       final target = (cur + step).clamp(cur, total);
       setState(() => _currentAyah = target);
-      _scheduleJump();
     } else if (_surah < SurahsData.surahs.length) {
       _selectSurahFrom(_surah + 1);
     }
@@ -459,7 +471,6 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
       if (cur > first) {
         final target = (cur - step).clamp(first, cur);
         setState(() => _currentAyah = target);
-        _scheduleJump();
         return;
       }
       final r = _activeRange!;
@@ -478,7 +489,6 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     if (cur > 1) {
       final target = (cur - step).clamp(1, cur);
       setState(() => _currentAyah = target);
-      _scheduleJump();
     } else if (_surah > 1) {
       final prevTotal = SurahsData.surahs[_surah - 2]['ayahs'] as int;
       _selectSurahFrom(_surah - 1, ayah: prevTotal);
@@ -608,7 +618,6 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                         ),
                       ),
                       const WebFooter(),
-                      const SizedBox(height: 72),
                     ],
                   ),
                 ),
@@ -1071,12 +1080,7 @@ class _BreadcrumbRow extends StatelessWidget {
 class _ChunkLoader extends StatefulWidget {
   final VoidCallback onReveal;
 
-  /// The page's scroll controller. Scrolling does not rebuild the sentinel,
-  /// so without an explicit listener the automatic extension never fires and
-  /// the reader stalls on the manual button.
-  final ScrollController? controller;
-
-  const _ChunkLoader({required this.onReveal, this.controller});
+  const _ChunkLoader({required this.onReveal});
 
   @override
   State<_ChunkLoader> createState() => _ChunkLoaderState();
@@ -1085,27 +1089,6 @@ class _ChunkLoader extends StatefulWidget {
 class _ChunkLoaderState extends State<_ChunkLoader> {
   final GlobalKey _key = GlobalKey();
   bool _scheduled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller?.addListener(_probe);
-  }
-
-  @override
-  void didUpdateWidget(_ChunkLoader oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller?.removeListener(_probe);
-      widget.controller?.addListener(_probe);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller?.removeListener(_probe);
-    super.dispose();
-  }
 
   void _probe() {
     if (_scheduled) return;
@@ -2989,7 +2972,7 @@ class _EditorialAyahCard extends StatelessWidget {
         _chip(
           Icons.play_circle_rounded,
           'Play',
-          onTap: () => _toast(context, 'Audio playback is not available yet.'),
+          onTap: () => QuranAudioService().playAyah(surah, ayahNum),
         ),
         _chip(
           Icons.copy_rounded,
@@ -4079,7 +4062,7 @@ class _TafsirVerseCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _PlayAudioButton(onTap: () {}),
+        _PlayAudioButton(onTap: () => QuranAudioService().playAyah(surah, ayahNum)),
         const SizedBox(height: 18),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -4798,7 +4781,7 @@ class _TarjumaVerseCard extends StatelessWidget {
                     _CircularActionIcon(
                       icon: Icons.play_arrow_rounded,
                       label: 'Play',
-                      onTap: () {},
+                      onTap: () => QuranAudioService().playAyah(surah, ayahNum),
                     ),
                     _CircularActionIcon(
                       icon: Icons.copy_rounded,
@@ -4864,7 +4847,7 @@ class _TarjumaVerseCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 20),
-              _ActionCirclesColumn(),
+              _ActionCirclesColumn(surah: surah, ayahNum: ayahNum),
             ],
           );
         },
@@ -5133,6 +5116,11 @@ class _RefPill extends StatelessWidget {
 }
 
 class _ActionCirclesColumn extends StatelessWidget {
+  final int surah;
+  final int ayahNum;
+
+  const _ActionCirclesColumn({required this.surah, required this.ayahNum});
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -5144,7 +5132,7 @@ class _ActionCirclesColumn extends StatelessWidget {
             _CircularActionIcon(
               icon: Icons.play_arrow_rounded,
               label: 'Play',
-              onTap: () {},
+              onTap: () => QuranAudioService().playAyah(surah, ayahNum),
             ),
             const SizedBox(width: 14),
             _CircularActionIcon(

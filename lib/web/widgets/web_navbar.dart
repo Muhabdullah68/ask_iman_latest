@@ -13,12 +13,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/theme/web_editorial_tokens.dart';
-import '../../core/providers/theme_provider.dart';
-import '../../core/providers/locale_provider.dart';
 import '../web_firebase.dart' show webAuthStateChanges;
 import '../web_router.dart' show WebRoutes;
 
@@ -42,18 +39,20 @@ class _NavbarInner extends StatelessWidget {
       [
         (label: 'Home', route: '/', comingSoon: null),
         (label: 'Quran', route: WebRoutes.quran, comingSoon: null),
-        (label: 'Hadith', route: '${WebRoutes.quran}/hadith', comingSoon: null),
-        (label: 'Islamic Studies', route: '/coming-soon', comingSoon: null),
+        (
+          label: 'Hadith',
+          route: '${WebRoutes.quran}/hadith',
+          comingSoon: null,
+        ),
+        (label: 'Islamic Studies', route: WebRoutes.islamicStudies, comingSoon: null),
         (label: 'Tools', route: WebRoutes.calendarTools, comingSoon: null),
         (label: 'Charity', route: WebRoutes.charity, comingSoon: null),
-        (label: 'Ask AI', route: '/coming-soon', comingSoon: 'Coming Soon'),
+        (label: 'Community', route: WebRoutes.community, comingSoon: null),
       ];
 
   @override
   Widget build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
-    final themeProvider = context.watch<ThemeProvider>();
-    final localeProvider = context.watch<LocaleProvider>();
 
     final barColor = _E.navbarBackground;
 
@@ -75,20 +74,16 @@ class _NavbarInner extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
-                if (w < 900) return _buildMobile(context, path, localeProvider);
+                if (w < 900) return _buildMobile(context, path);
                 if (w < 1180) {
                   return _buildCompact(
                     context,
                     path,
-                    themeProvider,
-                    localeProvider,
                   );
                 }
                 return _buildDesktop(
                   context,
                   path,
-                  themeProvider,
-                  localeProvider,
                 );
               },
             ),
@@ -103,8 +98,6 @@ class _NavbarInner extends StatelessWidget {
   Widget _buildDesktop(
     BuildContext context,
     String path,
-    ThemeProvider themeProvider,
-    LocaleProvider localeProvider,
   ) {
     return Row(
       children: [
@@ -130,16 +123,6 @@ class _NavbarInner extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
-          tooltip: 'Search',
-          onPressed: () => context.go('/search'),
-          icon: const Icon(Icons.search_rounded, color: _E.ink, size: 22),
-        ),
-        const SizedBox(width: 4),
-        _GlobeLangSwitcher(localeProvider: localeProvider),
-        const SizedBox(width: 4),
-        _ThemeButton(themeProvider: themeProvider),
-        const SizedBox(width: 8),
         _AuthArea(),
       ],
     );
@@ -149,8 +132,6 @@ class _NavbarInner extends StatelessWidget {
   Widget _buildCompact(
     BuildContext context,
     String path,
-    ThemeProvider themeProvider,
-    LocaleProvider localeProvider,
   ) {
     return Row(
       children: [
@@ -174,13 +155,6 @@ class _NavbarInner extends StatelessWidget {
           ),
         ),
         IconButton(
-          onPressed: () => context.go('/search'),
-          icon: const Icon(Icons.search_rounded, color: _E.ink),
-        ),
-        Consumer<ThemeProvider>(
-          builder: (_, tp, _) => _ThemeButton(themeProvider: tp),
-        ),
-        IconButton(
           icon: const Icon(Icons.menu_rounded, color: _E.ink),
           onPressed: () => _openDrawer(context),
         ),
@@ -192,7 +166,6 @@ class _NavbarInner extends StatelessWidget {
   Widget _buildMobile(
     BuildContext context,
     String path,
-    LocaleProvider localeProvider,
   ) {
     return LayoutBuilder(
       builder: (context, c) => Row(
@@ -207,11 +180,6 @@ class _NavbarInner extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _GlobeLangSwitcher(localeProvider: localeProvider),
-          const SizedBox(width: 2),
-          Consumer<ThemeProvider>(
-            builder: (_, tp, _) => _ThemeButton(themeProvider: tp),
-          ),
           IconButton(
             icon: const Icon(Icons.menu_rounded, color: _E.ink),
             onPressed: () => _openDrawer(context),
@@ -402,7 +370,7 @@ class _NavLinkState extends State<_NavLink> {
                               fontSize: 8.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.5,
-                              color: _E.gold,
+                              color: _E.ink,
                             ),
                           ),
                         ),
@@ -429,85 +397,6 @@ class _NavLinkState extends State<_NavLink> {
   }
 }
 
-// ── Globe language switcher ────────────────────────────────────────────────
-class _GlobeLangSwitcher extends StatelessWidget {
-  final LocaleProvider localeProvider;
-  const _GlobeLangSwitcher({required this.localeProvider});
-
-  static const _langs = [
-    (code: 'en', label: 'English'),
-    (code: 'ur', label: 'اردو'),
-    (code: 'ps', label: 'پڑنتو'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final current = localeProvider.locale.languageCode;
-    return PopupMenuButton<String>(
-      offset: const Offset(0, 44),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      onSelected: (code) => localeProvider.setLocale(Locale(code)),
-      itemBuilder: (_) => [
-        for (final l in _langs)
-          PopupMenuItem(
-            value: l.code,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 80,
-                  child: Text(
-                    l.label,
-                    style: TextStyle(
-                      fontFamily: _E.fontUiSans,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: l.code == current ? _E.primaryGreen : _E.ink,
-                    ),
-                  ),
-                ),
-                if (l.code == current)
-                  const Icon(Icons.check_rounded, size: 16, color: _E.gold),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: _E.primaryGreen.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: _E.primaryGreen.withValues(alpha: 0.15)),
-        ),
-        child: const Icon(
-          Icons.public_rounded,
-          color: _E.primaryGreen,
-          size: 20,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Theme button ───────────────────────────────────────────────────────────
-class _ThemeButton extends StatelessWidget {
-  final ThemeProvider themeProvider;
-  const _ThemeButton({required this.themeProvider});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = themeProvider.isDarkMode;
-    return IconButton(
-      onPressed: themeProvider.toggleTheme,
-      tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-      icon: Icon(
-        isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-        color: _E.primaryGreen,
-        size: 22,
-      ),
-    );
-  }
-}
 
 // ── Auth area + Login/SignUp pill CTA ──────────────────────────────────────
 class _AuthArea extends StatelessWidget {
@@ -518,63 +407,186 @@ class _AuthArea extends StatelessWidget {
       builder: (context, snap) {
         final user = snap.data;
         if (user == null) {
-          return Material(
-            color: _E.primaryGreen,
-            borderRadius: BorderRadius.circular(999),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => context.go(WebRoutes.signUp),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.login_rounded,
-                      color: Colors.white,
-                      size: 17,
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: _E.primaryGreen.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => context.go(WebRoutes.signIn),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.login_rounded,
+                          color: _E.primaryGreen,
+                          size: 17,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Sign In',
+                          style: TextStyle(
+                            fontFamily: _E.fontUiSans,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: _E.primaryGreen,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Login / Sign Up',
-                      style: TextStyle(
-                        fontFamily: _E.fontUiSans,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Material(
+                color: _E.primaryGreen,
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => context.go(WebRoutes.signUp),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.person_add_alt_1_rounded,
+                          color: Colors.white,
+                          size: 17,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontFamily: _E.fontUiSans,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         }
 
         final initial = (user.email?.isNotEmpty ?? false)
             ? user.email!.substring(0, 1).toUpperCase()
             : 'U';
-        return InkWell(
-          onTap: () => context.go(WebRoutes.profile),
-          borderRadius: BorderRadius.circular(999),
-          child: CircleAvatar(
-            radius: 20,
-            backgroundColor: _E.gold,
-            child: Text(
-              initial,
-              style: const TextStyle(
-                fontFamily: _E.fontUiSans,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
+        return PopupMenuButton<_ProfileMenuAction>(
+          tooltip: 'Profile',
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 10),
+          color: const Color(0xFFFFFFFF),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE6DDC5)),
+          ),
+          onSelected: (action) {
+            switch (action) {
+              case _ProfileMenuAction.profile:
+                context.go(WebRoutes.profile);
+              case _ProfileMenuAction.charity:
+                context.go(WebRoutes.charity);
+              case _ProfileMenuAction.signOut:
+                FirebaseAuth.instance.signOut();
+                context.go(WebRoutes.home);
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: _ProfileMenuAction.profile,
+              height: 46,
+              child: _ProfileMenuItem(
+                icon: Icons.person_outline_rounded,
+                label: 'My Profile',
               ),
             ),
+            PopupMenuItem(
+              value: _ProfileMenuAction.charity,
+              height: 46,
+              child: _ProfileMenuItem(
+                icon: Icons.volunteer_activism_outlined,
+                label: 'My Charity',
+              ),
+            ),
+            PopupMenuDivider(),
+            PopupMenuItem(
+              value: _ProfileMenuAction.signOut,
+              height: 46,
+              child: _ProfileMenuItem(
+                icon: Icons.logout_rounded,
+                label: 'Sign Out',
+                danger: true,
+              ),
+            ),
+          ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: _E.gold,
+                child: Text(
+                  initial,
+                  style: const TextStyle(
+                    fontFamily: _E.fontUiSans,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: _E.ink,
+              ),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+enum _ProfileMenuAction { profile, charity, signOut }
+
+class _ProfileMenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool danger;
+  const _ProfileMenuItem({
+    required this.icon,
+    required this.label,
+    this.danger = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = danger ? const Color(0xFFB4382E) : _E.ink;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: ink),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: _E.fontUiSans,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -636,7 +648,7 @@ class WebNavDrawer extends StatelessWidget {
                             fontFamily: _E.fontUiSans,
                             fontSize: 8.5,
                             fontWeight: FontWeight.w900,
-                            color: _E.gold,
+                            color: _E.ink,
                           ),
                         ),
                       ),
@@ -649,66 +661,96 @@ class WebNavDrawer extends StatelessWidget {
                 },
               ),
             const Divider(color: Color(0xFFE6DDC5), height: 1),
-            ListTile(
-              leading: const Icon(Icons.login_rounded, color: _E.gold),
-              title: const Text(
-                'Sign In',
-                style: TextStyle(
-                  fontFamily: _E.fontUiSans,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: _E.ink,
-                ),
-              ),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.go(WebRoutes.signIn);
+            StreamBuilder<User?>(
+              stream: webAuthStateChanges(),
+              builder: (context, snap) {
+                if (snap.data == null) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.login_rounded, color: _E.gold),
+                        title: const Text(
+                          'Sign In',
+                          style: TextStyle(
+                            fontFamily: _E.fontUiSans,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: _E.ink,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          context.go(WebRoutes.signIn);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.person_add_alt_1_rounded,
+                          color: _E.gold,
+                        ),
+                        title: const Text(
+                          'Join Free',
+                          style: TextStyle(
+                            fontFamily: _E.fontUiSans,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: _E.primaryGreen,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          context.go(WebRoutes.signUp);
+                        },
+                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.person_outline_rounded,
+                        color: _E.gold,
+                      ),
+                      title: const Text(
+                        'My Profile',
+                        style: TextStyle(
+                          fontFamily: _E.fontUiSans,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: _E.primaryGreen,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.go(WebRoutes.profile);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.logout_rounded,
+                        color: _E.gold,
+                      ),
+                      title: const Text(
+                        'Sign Out',
+                        style: TextStyle(
+                          fontFamily: _E.fontUiSans,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: _E.ink,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        FirebaseAuth.instance.signOut();
+                        context.go(WebRoutes.home);
+                      },
+                    ),
+                  ],
+                );
               },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.person_add_alt_1_rounded,
-                color: _E.gold,
-              ),
-              title: const Text(
-                'Join Free',
-                style: TextStyle(
-                  fontFamily: _E.fontUiSans,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: _E.primaryGreen,
-                ),
-              ),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.go(WebRoutes.signUp);
-              },
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: _GlobeLangSwitcher(
-                localeProvider: context.watch<LocaleProvider>(),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Consumer<ThemeProvider>(
-                builder: (_, tp, _) => OutlinedButton.icon(
-                  onPressed: tp.toggleTheme,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _E.primaryGreen,
-                    side: const BorderSide(color: Color(0xFFBDD3C6)),
-                  ),
-                  icon: Icon(
-                    tp.isDarkMode
-                        ? Icons.light_mode_rounded
-                        : Icons.dark_mode_rounded,
-                    size: 18,
-                  ),
-                  label: Text(tp.isDarkMode ? 'Light mode' : 'Dark mode'),
-                ),
-              ),
             ),
           ],
         ),

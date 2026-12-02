@@ -275,6 +275,9 @@ class CharityService {
     String? message,
     String? screenshotUrl,
   }) async {
+    if (_uid.isEmpty) {
+      throw StateError('You must be signed in to donate');
+    }
     final user = await _db.collection('users').doc(_uid).get();
     final userName = (user.data()?['name'] ?? 'Anonymous') as String;
 
@@ -354,6 +357,9 @@ class CharityService {
     List<String> proofImages = const [],
     List<String> documents = const [],
   }) async {
+    if (_uid.isEmpty) {
+      throw StateError('You must be signed in to apply for charity');
+    }
     final user = await _db.collection('users').doc(_uid).get();
     final userName = (user.data()?['name'] ?? 'Anonymous') as String;
 
@@ -371,7 +377,9 @@ class CharityService {
       'amountReceived': 0.0,
       'category': category,
       'customCategory': customCategory,
-      'status': 'active',
+      // Requests are verified before they go live: the admin panel approves
+      // them (pending -> approved) and creates the public verified cause.
+      'status': 'pending',
       'contactInfo': contactInfo,
       'email': email,
       'accountDetails': accountDetails,

@@ -19,6 +19,10 @@ import '../web_router.dart' show WebRoutes;
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
+  /// The contact section, looked up by the footer so "Contact Us" can
+  /// deep-link past the top of the page.
+  static final GlobalKey contactKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     setPageTitle('About Us — Our Mission · Ask Iman');
@@ -642,7 +646,7 @@ class _ContactSectionState extends State<_ContactSection> {
         ),
         const SizedBox(height: 24),
         Container(
-          key: const Key('about_contact'),
+          key: AboutPage.contactKey,
           padding: const EdgeInsets.all(26),
           decoration: BoxDecoration(
             color: figma.surfaceCard,

@@ -1,4 +1,4 @@
-// lib/web/pages/quran/quran_prefetcher.dart
+﻿// lib/web/pages/quran/quran_prefetcher.dart
 // ─────────────────────────────────────────────────────────────────────────────
 // ASK IMAN WEBSITE — Quran data prefetching
 //
@@ -55,12 +55,9 @@ class QuranPrefetcher {
   static Future<void> _prime() async {
     final lastRead = await QuranDataCache.readLastRead();
     final targets = <int>{1, if (lastRead != null) lastRead};
-
+    if (lastRead != null) targets.add(lastRead);
     for (final num in targets) {
       await warmSurah(num);
-    }
-    for (final num in _tajweedEssentials) {
-      unawaited(warmTafseer(num));
     }
   }
 
@@ -101,8 +98,8 @@ class QuranPrefetcher {
   /// Hook for surah tiles: fire on hover and on pointer-down.
   static void onIntent(int num) {
     if (num < 1 || num > 114) return;
+    // Deliberately not awaited â€” this must never delay the tap.
     // Deliberately not awaited — this must never delay the tap.
-    unawaited(warmSurah(num));
   }
 
   @visibleForTesting

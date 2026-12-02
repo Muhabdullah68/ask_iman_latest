@@ -523,6 +523,77 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 
+  group('media prompts and verbatim cleanup', () {
+    test('OCR and voice prompts preserve script and never request JSON', () {
+      final ocr = AskImanAiService.ocrPromptForTest.toLowerCase();
+      final voice = AskImanAiService.transcribePromptForTest.toLowerCase();
+      expect(ocr, contains('preserve arabic'));
+      expect(ocr, contains('do not translate'));
+      expect(ocr, isNot(contains('json')));
+      expect(voice, contains('urdu stays urdu script'));
+      expect(voice, contains('do not translate'));
+      expect(voice, isNot(contains('json')));
+    });
+
+    test('cleanup unwrappers keep Arabic/Urdu/English exactly', () {
+      expect(
+        AskImanAiService.cleanMediaTextForTest(
+          '```text\nبِسْمِ اللَّهِ\nاللہ تعالیٰ\nAllah\n```',
+        ),
+        'بِسْمِ اللَّهِ\nاللہ تعالیٰ\nAllah',
+      );
+      expect(
+        AskImanAiService.cleanMediaTextForTest(
+          '{"text":"سورة البقرة ٢:٢٥٥ — Allah knows"}',
+        ),
+        'سورة البقرة ٢:٢٥٥ — Allah knows',
+      );
+      expect(
+        AskImanAiService.cleanMediaTextForTest(
+          'OCR: اَللَّٰهُ نُورُ السَّمَاوَاتِ\nTranslation: Allah is the light',
+        ),
+        'اَللَّٰهُ نُورُ السَّمَاوَاتِ',
+      );
+    });
+
+    test('daily quota is reported separately from a generic outage', () {
+      expect(
+        AskImanAiService.mediaErrorForStatusForTest(
+          503,
+          '4006: you have used up your daily free allocation of 10,000 neurons',
+        ),
+        AskAiMediaError.quota,
+      );
+      expect(
+        AskImanAiService.mediaErrorForStatusForTest(503, 'ai_unavailable'),
+        AskAiMediaError.unavailable,
+      );
+      expect(
+        AskImanAiService.mediaErrorForStatusForTest(502, 'Empty AI response'),
+        AskAiMediaError.unavailable,
+      );
+    });
+  });
+
+  group('procedural prompt contract', () {
+    test('numbered steps and scholar guidance remain required', () {
+      for (final prompt in [
+        AskImanAiService.qnaSystemForTest(),
+        AskImanAiService.sourcedQnaSystemForTest(),
+        AskImanAiService.sourcedQnaSystemForTest(madhhab: 'hanafi'),
+      ]) {
+        expect(prompt, contains('numbered step'));
+        expect(prompt, contains('qualified scholar/imam'));
+      }
+    });
+
+    test('prompts do not over-constrain grounded ritual answers', () {
+      final prompt = AskImanAiService.sourcedQnaSystemForTest();
+      expect(prompt, isNot(contains('list ONLY the steps printed')));
+      expect(prompt, isNot(contains('niyyah/intention')));
+    });
+  });
+
   group('hadith topicality floor + grade tiebreak', () {
     test('grade tiebreak prefers Sahih over Hasan over Daif', () {
       expect(AskImanAiService.gradeQualityForTest('Sahih'), 3);

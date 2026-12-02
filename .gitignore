@@ -62,3 +62,5 @@ assets/secrets/*
 # Ephemeral / temp tool directories
 .freebuff/
 linux/flutter/ephemeral/
+.vercel
+.env*
