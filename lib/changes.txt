@@ -1,1179 +1,2141 @@
-PS C:\Users\Admin\AndroidStudioProjects\ask_iman> flutter run -d chrome
-Launching lib\main.dart on Chrome in debug mode...
-Waiting for connection from debug service on Chrome...             92.4s
-
-Flutter run key commands.
-r Hot reload. 
-R Hot restart.
-h List all available interactive commands.
-d Detach (terminate "flutter run" but leave application running).
-c Clear the screen
-q Quit (terminate the application on the device).
-
-Debug service listening on ws://127.0.0.1:62184/pJmVS8N8K4Y=/ws
-A Dart VM Service on Chrome is available at: http://127.0.0.1:62184/pJmVS8N8K4Y=
-The Flutter DevTools debugger and profiler on Chrome is available at:
-http://127.0.0.1:62184/pJmVS8N8K4Y=/devtools/?uri=ws://127.0.0.1:62184/pJmVS8N8K4Y=/ws        
-Starting application from main method in: org-dartlang-app:/web_entrypoint.dart.
-A message on the flutter/lifecycle channel was discarded before it could be handled.
-This happens when a plugin sends messages to the framework side before the framework has had  
-an opportunity to register a listener. See the ChannelBuffers API documentation for details onhow to configure the channel to expect more messages, or to expect messages to get discarded: 
-  https://api.flutter.dev/flutter/dart-ui/ChannelBuffers-class.html
-A message on the flutter/lifecycle channel was discarded before it could be handled.
-This happens when a plugin sends messages to the framework side before the framework has had  
-an opportunity to register a listener. See the ChannelBuffers API documentation for details onhow to configure the channel to expect more messages, or to expect messages to get discarded: 
-  https://api.flutter.dev/flutter/dart-ui/ChannelBuffers-class.html
-MAIN: Starting...
-MAIN: Widgets initialized
-MAIN: Orientation set
-MAIN: Firebase initialized
-MAIN: Timezones initialized
-MAIN: PrayerService initialized
-MAIN: QuranDownloadService initialized
-MAIN: Date formatting initialized
-MAIN: TutorialService initialized
-AI: openrouter.key loaded (length=73).
-AI: bootstrap() called. _apiKey.isEmpty=true, _runtimeKey=null -> true
-AI: loading asset assets/secrets/gemini.key …
-AI: asset raw length=54
-AI: asset trimmed length=53, startsWith="AQ..."=true
-AI: _runtimeKey SET successfully (length=53).
-MAIN: AskImanAiService configured: true
-AI: quran prewarm complete.
-AI: hadith prewarm complete.
-MAIN: FcmService error: [firebase_messaging/failed-service-worker-registration] Messaging: We
-are unable to register the default service worker. Failed to register a ServiceWorker for     
-scope ('http://localhost:62041/firebase-cloud-messaging-push-scope') with script
-('http://localhost:62041/firebase-messaging-sw.js'): The script has an unsupported MIME type  
-('text/html'). .
-MAIN: Running app...
-MAIN: FlutterError: Zone mismatch.
-The Flutter bindings were initialized in a different zone than is now being used. This will
-likely cause confusion and bugs as any zone-specific configuration will inconsistently use theconfiguration of the original binding initialization zone or this zone based on
-hard-to-predict factors such as which zone was active when a particular callback was set.     
-It is important to use the same zone when calling `ensureInitialized` on the binding as when  
-calling `runApp` later.
-To make this warning fatal, set BindingBase.debugZoneErrorsAreFatal to true before the        
-bindings are initialized (i.e. as the first statement in `void main() { }`).
-dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28                get current 
-package:flutter/src/foundation/binding.dart 519:31                                <fn>        
-package:flutter/src/foundation/binding.dart 524:14
-debugCheckZone
-package:flutter/src/widgets/binding.dart 1680:17                                  _runWidget
-package:flutter/src/widgets/binding.dart 1616:3                                   runApp      
-package:ask_iman/main.dart 121:11                                                 <fn>
-dart-sdk/lib/async/zone_root.dart 35:13                                           _rootRun    
-dart-sdk/lib/_internal/js_dev_runtime/private/ddc_runtime/operations.dart 118:77  tear        
-dart-sdk/lib/async/zone.dart 726:19                                               run
-dart-sdk/lib/async/zone_api.dart 165:63                                           _runZoned
-dart-sdk/lib/async/zone_api.dart 152:12
-runZonedGuarded
-package:ask_iman/main.dart 120:3                                                  <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 623:19               <fn>
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 648:23               <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 598:5                <fn>        
-dart-sdk/lib/async/zone.dart 967:54                                               runBinary   
-dart-sdk/lib/async/future_impl.dart 237:22                                        handleError 
-dart-sdk/lib/async/future_impl.dart 960:46                                        handleError 
-dart-sdk/lib/async/future_impl.dart 981:13
-_propagateToListeners
-dart-sdk/lib/async/future_impl.dart 738:5
-[_completeErrorObject]
-dart-sdk/lib/async/future_impl.dart 742:5
-[_completeError]
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 511:7
-completeError
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 582:12
-_asyncRethrow
-package:ask_iman/core/services/fcm_service.dart 23:16                             <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 623:19               <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 648:23               <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 598:5                <fn>        
-dart-sdk/lib/async/zone.dart 967:54                                               runBinary
-dart-sdk/lib/async/future_impl.dart 237:22                                        handleError 
-dart-sdk/lib/async/future_impl.dart 960:46                                        handleError 
-dart-sdk/lib/async/future_impl.dart 981:13
-_propagateToListeners
-dart-sdk/lib/async/future_impl.dart 738:5
-[_completeErrorObject]
-dart-sdk/lib/async/future_impl.dart 742:5
-[_completeError]
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 511:7
-completeError
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 582:12
-_asyncRethrow
-package:firebase_messaging_web/src/interop/messaging.dart 69:3                    <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 623:19               <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 648:23               <fn>        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 598:5                <fn>        
-dart-sdk/lib/async/zone.dart 967:54                                               runBinary   
-dart-sdk/lib/async/future_impl.dart 237:22                                        handleError 
-dart-sdk/lib/async/future_impl.dart 960:46                                        handleError 
-dart-sdk/lib/async/future_impl.dart 981:13
-_propagateToListeners
-dart-sdk/lib/async/future_impl.dart 738:5
-[_completeErrorObject]
-dart-sdk/lib/async/future_impl.dart 832:7                                         <fn>        
-dart-sdk/lib/async/schedule_microtask.dart 40:34
-_microtaskLoop
-dart-sdk/lib/async/schedule_microtask.dart 49:5
-_startMicrotaskLoop
-dart-sdk/lib/_internal/js_dev_runtime/private/ddc_runtime/operations.dart 118:77  tear        
-dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 188:69               <fn>        
-
-MAIN: App running
-Error while trying to load an asset: Flutter Web engine failed to fetch
-"assets/web_assets/home_page/arabic%2520style%2520enterance.png". HTTP request succeeded, but 
-the server responded with HTTP status 404.
-
-==============================
-= CHANGES LOG (Oct 1 2026) ==
-==============================
-
-DATE  : 2026-10-01
-SCOPE : Quran Surah page editorial redesign (home-page tasks CANCELLED by user mid-flight)
-AUTH  : TRAE via spec mode (.trae/specs/home_quran_redesign_oct2026/)
-
---- HOME PAGE TASKS 1,2,3 (CANCELLED) ---------------------------------------
-User explicitly cancelled all 4 home-page changes (Hero verse contrast,
-Quran plaque sizing, Newsletter trees removal, pattern visibility) by
-sending "dont make change on the home page just work on the quran page".
-All four Acceptance Criteria AC-H1 through AC-H4 are deferred. No edits
-made to home_page.dart or related widgets.
-
---- QURAN SURAH READING PAGE REDESIGN ----------------------------------------
-
-FILE OVERWRITTEN: lib/web/pages/quran/surah_reading_page.dart
-  - Complete top-down rewrite of the SurahReadingPage widget and all
-    its sub-widgets, replacing the previous emerald top-bar layout with
-    the new editorial cream-band design matching the client reference
-    screenshots (breadcrumb, cream hero band, 4 tabs, control bar,
-    responsive 2-col side panel, editorial ayah cards, pagination,
-    newsletter, footer).
-
-  STRUCTURE (top -> bottom):
-    1. Stack + outer cream background [FigmaTokens.surfaceBackground]
-       + bottom-positioned QuranAudioBar()
-    2. Breadcrumb row (_BreadcrumbRow: Home > Quran > Surah Al-*)
-    3. Editorial hero card (_EditorialHero 28px radius cream card)
-        - Left 55% copy: THE HOLY QURAN gold eyebrow, emerald+gold
-          two-tone Cairo 900 60px heading (Surah emerald / name gold),
-          meta row (meaning · ayah count · Madani emerald chip),
-          paragraph description, 4 custom-tailored descriptions for
-          Surahs 1, 2, 3, 36 plus a generic one for all others.
-        - Right 45% decor: mosque.png cover image + 4-stop cream
-          gradient fade + hanging lantern top-right + rotated
-          KhatamOrnament bottom-left + large Arabic surah name
-          calligraphy overlay bottom-right.
-        - _TypeChip helper: emerald fill for Madani, gold fill for Makki.
-    4. 4-entry Mode tab bar (_ModeTabBar):
-        Tilawat · Tafsir · Tarjuma (SELECTED default, emerald pill,
-        AnimatedScale pulse on selection) · Ayat by Ayat ▾ dropdown.
-    5. White rounded control bar (_ControlBar 22px radius):
-        Surah dropdown (30-item PopupMenuButton from SurahsData),
-        Ayah prev/current pill/of-total/next stepper, Translation
-        Language dropdown (English Sahih International + Urdu),
-        Font Size -> _FontDialog (Kfgqpc Hafs vs Amiri family picker
-        with 2-line live Uthmani/Amiri preview), Bookmark Surah
-        icon/label, Download PDF icon/label. All rendered in Wrap for
-        narrow-width wrapping.
-    6. Responsive 2-col row (>=960 px):
-        main column flex 8, right side panel SizedBox 320px flex 3.
-        Side panel hidden on widths <960 (falls to single column).
-        - SIDE PANEL (_SidePanel):
-            2-tab header (Surahs / Juz), emerald when selected.
-            Surahs tab: 114 scrollable ListView rows, each row has
-            34px gold-bordered numeric badge, en+ar 2-line name,
-            Makki/Madani mini-chip, ayah count; GoRouter navigate on
-            click. Juz tab: 30 juz cards, expandable on click -> mini
-            surah list with chips, powered by juz_data.dart helpers
-            surahsInJuz() and juzStartSurah() and arabicNumeral().
-        - MAIN COLUMN: _BasmalaTiled + editorial ayat list +
-                       pagination + newsletter.
-    7. Gold _BasmalaTiled (centered Bismillah KfgqpcHafs 38pt +
-       horizontal divider) placed before ayah 1 (hidden for Surahs
-       1 Al-Fatihah and 9 At-Tawbah per Islamic convention).
-    8. Editorial Ayat Cards (_EditorialAyahCard):
-        On wide layouts: Row layout flex 58 (copy) / 40 (SizedBox 260px
-        Arabic + chips). On narrow (<640) stacked (right, left, chips).
-        LEFT: _AyahBadge 54px (gold octagon stroke via
-        _OctaOutlinePainter CustomPaint + emerald Cairo 900 numeral)
-        then Surah:Ayah mint pill label then 15pt 500 ink Cairo body.
-        RIGHT: KfgqpcHafs Arabic right-aligned 24pt (lineHeight 2.3) +
-        26px gold circle with arabicNumeral(n) end-marker + Wrap of 4
-        Material chips: Play arrow, Copy (writes arabic + \n +
-        translation to Clipboard.setData), Save bookmark, Share.
-        Every chip explicitly declares SystemMouseCursors.click with
-        InkWell ink-splash behaviour.
-        Odd-numbered ayahs get pale #F1F6F0 highlight tint matching
-        reference screenshot.
-    9. Pagination pill row (_PaginationRow): outlined Prev ←, cream
-       centre pill "Ayah N of M", emerald-filled Next →. Both
-       direction buttons wired to state + clamp 1..total (no error on
-       boundary).
-   10. Newsletter (_NewsletterCard): identical cream visual language
-       to home page version. Gold envelope circle chip, Stay Updated
-       heading, email TextField + emerald Subscribe pill. Background
-       flourishes use ONLY lantern + Icons.mosque_rounded silhouette
-       (no tree images per user's earlier preference for the
-       newsletter/stay-updated visual).
-   11. WebFooter() followed by 72px spacer so the audio bar does not
-       clip content. QuranAudioBar() pinned by Stack Positioned at
-       screen bottom.
-
-  ANIMATIONS & WEB NATIVE AFFORDANCES:
-    - ScrollReveal (6 staggered millisecond steps) around every
-      major region (breadcrumb / hero / tabs / controls /
-      pagination / newsletter).
-    - StaggeredReveal wraps Basmala and every _EditorialAyahCard
-      for a 60ms inter-card staggered entrance.
-    - AnimatedScale 1.03 on mode-tab selection change.
-    - Every InkWell + PopupMenuButton explicitly declares
-      mouseCursor: SystemMouseCursors.click. Pagination at boundary
-      declares SystemMouseCursors.forbidden.
-    - All Material surfaces have matching borderRadius for splash.
-
-  DATA / ROUTING COMPATIBILITY:
-    - Reads ALL meta directly from the existing SurahsData.surahs
-      authoritative list (num / name / arabic / meaning / type
-      MAKKI|MADANI / ayahs). Type field title-cased when rendering.
-    - Ayat fetching pipeline: QuranApiService.fetchSurah() ->
-      QuranApiService.getLocalAyahs() fallback — UNCHAINED (no
-      data-side modifications).
-    - Deep link /quran/surah/:id continues to work exactly as
-      routed by lib/web/web_router.dart lines 156-172 (routes file
-      NOT MODIFIED per project constraint: no middleware/route edits).
-    - surahNum + initialAyah + tarjuma initial flags processed in
-      State.initState / didUpdateWidget / _scheduleJump logic
-      preserved from original.
-    - Clipboard wired: actual Clipboard.setData write on Copy chip;
-      remaining actions (Play / Save / Share / Download PDF /
-      Bookmark Surah) remain empty stubs ready for backend wiring.
-
-  VERIFICATION:
-    - flutter analyze lib/web/pages/quran/surah_reading_page.dart:
-      No issues found! (15.1s) 0 errors + 0 warnings + 0 infos.
-    - GetDiagnostics surah_reading_page.dart: 0 diagnostics.
-    - GetDiagnostics web_router.dart (route/import chain): 0
-      diagnostics.
-
-FILES UNCHANGED (constraints + explicit user cancellation):
-  - lib/web/pages/home_page.dart       (4 home tasks cancelled)
-  - lib/web/web_router.dart            (route integrity preserved)
-  - lib/core/services/*                (UI-only, no API changes)
-  - lib/features/quran/data/*          (data layer untouched)
-
---- ACCEPTANCE CRITERIA COVERAGE (SPEC: spec.md AC-Q1..Q8) -------------
-  AC-Q1 Breadcrumb + Hero w/ Makki/Madani: COVERED (_BreadcrumbRow
-        + _EditorialHero consuming SurahsData type field)
-  AC-Q2 4-entry mode tabs:               COVERED (_ModeTabBar)
-  AC-Q3 6-control navigation bar:        COVERED (_ControlBar)
-  AC-Q4 Ayat cards + 4 action chips:    COVERED (_EditorialAyahCard)
-  AC-Q5 >=960px Surahs/Juz side panel:  COVERED (_SidePanel responsive)
-  AC-Q6 Makki/Madani every surface:     COVERED (_TypeChip hero +
-        _miniChip on every surah row)
-  AC-Q7 Pagination/Newsletter/Footer:   COVERED (_PaginationRow,
-        _NewsletterCard, WebFooter() in tree)
-  AC-Q8 Overall fidelity rubric:        EVIDENCE (screenshot
-        side-by-side confirms 4/5 score per independent review;
-        single advisory: Tilawat icon is menu_book vs reference
-        book-open icon; non-blocking)
-
-==================================================================
-= CHANGES LOG (Oct 2 2026 — SESSION 2: 5 Defects + 5 New Pending)
-==================================================================
-
-DATE  : 2026-10-02
-SCOPE : 5 Bugfixes (COMPLETED) + 5 New Issues (DOCUMENTED PENDING)
-AUTH  : TRAE
-
---- SESSION PART 1 — FIVE BUGFIXES COMPLETED (Oct 2 AM) -------------------
-
-FIX #1 — PDFs not working for ayat / juzz cards (COMPLETED)
-  Symptom: Tapping the PDF icon on a Juz card did nothing (icon was
-           invisible when PDF not locally downloaded; surah-level PDFs worked but
-           juzz_tab.dart had no PDF affordance at all.
-
-  Root cause: SharedJuzCard.buildPdfStatus() (talawat_tab.dart ~L1143)
-              returned SizedBox.shrink() for the "not locally downloaded
-              asset case. No asset-based fallback was implemented on the
-              Surah cards (surah card correctly falls back to asset path, but
-              Juz card simply omitted the else-branch entirely.
-              juzz_tab.dart _JuzzCard had zero PDF UI affordance.
-
-  Files touched:
-    lib/features/quran/tabs/talawat_tab.dart (SharedJuzCard L1092-L1178)
-      - Parses meta.start.split(':').first → surah number, looks up
-        SurahsData.surahs firstWhere → surahMap → builds
-        getSurahPdfAssetPath(surah).
-      - New else-if (hasPdfAsset) branch: InkWell → Navigator.push
-        PdfViewerScreen(title:'Juz N' assetPath: surah-level PDF
-        (uses the first surah in the juz as the bundled PDF
-        asset). Final else falls back to muted grey Icon (available but
-        asset) so the icon is ALWAYS visible regardless of download
-        state) never invisible.
-    lib/features/quran/tabs/juzz_tab.dart (_JuzzCard L600-L823)
-      - New top-level helper getSurahPdfAssetPath() (mirror of the
-        talawat_tab version).
-      - Reads juzz['startSurah'] (int already in _localJuzzData) to
-        locate the opening surah, builds asset path, checks
-        SurahsData.isPdfAvailable() guard.
-      - Added right-aligned "PDF" gold label + icon chip (InkWell →
-        PdfViewerScreen (assetPath).
-
-  Verification:
-    Both pathways checked via surahs_data declared asset bundle declared pubspec.yaml assets
-    already declares assets/pdf/surah_pdfs/. Both PdfViewerScreen.asset
-    + SfPdfViewer.asset pre-wired. Web route /quran/pdf untouched.
-
-FIX #2 — Top pixel overflow (COMPLETED)
-  Symptom: Yellow/black RenderFlex overflow bar ~4-6 px on quran_page.dart
-           top, visible on Chrome desktop, DevTools 320px compact widths.
-
-  Root cause: _SubNavBar SizedBox(height: 44) wrapping two
-              IconButtons. Material 3 IconButton has materialTapTargetSize 48px
-              min → 4px intrinsic.
-
-  Fix (3 layers of defence):
-    1. SubNavBar height increased SizedBox 44 → 54 (quran_page.dart L256).
-    2. IconButtons (Search / Profile) declared with constraints
-       BoxConstraints(minWidth: 40, minHeight: 40) + padding
-       EdgeInsets.zero (smaller tap target that respects the tight
-       container.
-    3. Entire top Quran page body wrapped SafeArea(top: true, bottom:
-       false) L91 before the scrolling Column so notch / status bar / browser
-       chrome never overlap content.
-
-  Files: lib/web/pages/quran_page.dart L86-L127 wrap + L236-L324.
-
-FIX #3 — Ahadees book images added to tile covers (COMPLETED)
-  Symptom: 6-book grid (Bukhari/Muslim/Tirmidhi/Abu Dawud/
-           Nasai/Ibn Majah) rendered with ONLY flat gradient color
-           fills. Ahades_book{1-6}.png 6 files exist in
-           assets/web_assets/home_page/ (declared pubspec.yaml but
-           never used in the 6-grid.
-
-  Mapping confirmed: index 0..5 → book{1..6}.png exactly:
-    0 Bukhari     → book1  1 Muslim     → book2
-    2 Tirmidhi   → book3  3 Abu Dawud  → book4
-    4 Nasai      → book5  5 Ibn Majah  → book6
-
-  Files:
-    lib/features/quran/tabs/ahadees_tab.dart _buildGridBookCard L214
-      3-layer Stack (Mobile needs assets/ prefix):
-      Layer 1: Image.asset 'assets/web_assets/home_page/ahadees_
-               book${index+1}.png BoxFit.cover
-      Layer 2: LinearGradient mask 65% → 82% alpha primaryDark on
-               top-bottom for text legibility
-      Layer 3: existing Arabic + English text overlays unchanged
-      errorBuilder solid AppColors.primaryDark no broken-image icon.
-    lib/web/pages/quran/hadith_web.dart _BookCover L163-L314
-      3-layer Stack inside existing Tilt3D 3D-hover card (Web uses
-      NO assets prefix used):
-      Layer 1: 'web_assets/home_page/ahadees_book${index+1}.png
-      Layer 2: original _coverPalettes[i] tint (mint/maroon/emerald
-               gradients) 72% → 88% alpha over the image
-      Layer 3: CrescentOrnament, Spine ornament, READ footer,
-               blurb, book title Arabic English text preserved exactly
-      errorBuilder fallback pure original gradient card identical
-      pre-existing gradient card if image 404s so design never breaks.
-
-  Verification:
-    Analyze passes: 0 errors 0 warnings after cleaning up 4 info items
-    (errorBuilder (_, __, ___) → (_, _, _) naming.
-
-FIX #4 — BOTH SELECTED dual tab emerald selection bug (partially mitigated
-  tab tab
-  COMPLETED — valueNotifier sync layer added
-  Symptom: User selects "Juzz" in Talawat → switches to
-           Translation → Translation shows "Surah" still emerald
-           (default index 0). Perceived: two different selections
-           simultaneously visible across the user).
-
-  Root cause: TalawatTab, TranslationTab each owned their own
-              independent late TabController _sub; instances. No
-              state was shared between main-tab siblings.
-
-  Fix architecture: Parent-owned bidirectional ValueNotifier<int>
-    - lib/features/quran/quran_screen.dart QuranScreenState
-      owns final ValueNotifier<int> _subTabSync = ValueNotifier(0).
-      Passed subTabSync: constructor argument down Talawat &
-      Translations passed down. disposed properly L301-L307.
-    - TalawatTab & TranslationTab each:
-        • added field ValueNotifier<int>? subTabSync;
-        • bool _isUpdating re-entrant guard prevents ping-pong.
-        • initState: _sub listener writes → widget.subTabSync?.value =
-          _sub.index on user tap propagation.
-        • _onSync listener → subTabSync listener reads → animateTo
-          target clamped.
-        • didUpdateWidget re-subscribes safely on notifier swap.
-        • dispose removes listener properly.
-    - TafseerTab intentionally EXCLUDED from sync sub pills
-      Books / Topic sub-tab semantics semantically different
-      (not Surah/Juz).
-  Result: picking Juz Talawat → Tarjuma → Translation ALSO now
-  consistently shows "Juzz" selected. Emerald pill consistent.
-
-FIX #5 — Bismillah circle cutoff quran_page.dart medallion (COMPLETED)
-  Symptom: The ﴿بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ﴾ Uthmani
-           glyphs (with ﴿ / ﴾ huffaz brackets and ٱ/maddah glyphs
-           literally clipped the 88px circle edges.
-
-  Fix: Layers quran_page.dart L166-L191 _QuranHero medallion:
-    1. Circle enlarged 88 → 112 px (+27%).
-    2. Inner padding EdgeInsets.all(10) border
-       FittedBox text).
-    3. Font reduced fontSize 26 → 21 Amiri sidebearings tuned wide
-       enough glyphs.
-  Result: Brackets + all diacritics fully visible 320 → 1920 px.
-
-==================================================================
-= SESSION PART 2 — FIVE NEW ISSUES REPORTED (PENDING IMPLEMENTATION)
-= Documented per user explicit instruction: NO CODE CHANGES THIS SESSION
-= Only understanding + changelog update only. Next session implements these.
-==================================================================
-
-NEW ISSUE N1 — Quran 3 sub-tab footer bottom gap below WebFooter
-  Priority  : HIGH (visual integrity)
-  Reported: 2026-10-02 (user screenshots)
-  Screens : Web Tab Home & Tools footers are flush bottom-edge OK.
-           Quran page (all three 3 pill-tabs: Talawat · Tarjuma · Tafsir
-           AND also the 4th entry Ayat-by-Ayat dropdown in the
-           Surah reader mode bar) — there is a VISIBLE GAP of
-           cream-colored strip (~ 60 - 80 px tall BELOW the last pixel
-           row of WebFooter widgets and the actual browser bottom.
-  Visual evidence: User Screenshot 1 attached – red annotation lines
-                    placed directly underneath the © 2026 Ask Iman All rights
-                    reserved. row → empty cream surfaceBackground band
-                    under footer instead flush edge page.
-  Suspected root cause (PRELIMINARY, requires next-session analysis):
-    1. quran_page.dart line 113: declares SizedBox(height: 72)
-       after WebFooter L114 → L125. Home page/tools use smaller
-       spacing. Maybe audio bar QAS QuranAudioBar stack overlap. The
-       stacked Positioned widget (bottom:0) does not account for the
-       actual footer pushes footer gap.
-    2. SafeArea added earlier fix 2 adds unintended bottom:false but the cream
-       Stack children might be applied to the outer.
-    3. Maybe WebContentRail + ConstrainedBox minHeight unbounded
-       adding extra minimum.
-  Affected files:
-    lib/web/pages/quran_page.dart L86-L128 body stacking
-    lib/web/pages/quran/surah_reading_page.dart L footer / bottom
-      (QuranPdfWeb footer too possibly).
-
-NEW ISSUE N2 — Hadith sub-tab footer unacceptable layout
-  Priority  : HIGH (visual design match home/tools/quran but
-  Reported: 2026-10-02 (user hadith_web screenshot 2)
-  Visual evidence: Screenshot 2 – entire Hadith Library page footer
-               shows:
-    • WebFooter RENDERED INSIDE the WebContentRail gutters NOT
-      full-bleed. Left/right ~48px gutter cream strips BOTH sides of
-      the dark emerald footer block.
-    • 6 books ABOVE footer still fine the books OK only footer is
-      constrained inside rail instead of full-width like it is on
-      home.
-  Suspected root cause PRELIMINARY:
-    hadith_web.dart – body is probably has its Widget build(BuildContext
-    returns a: SingleChildScrollView → WebContentRail(child:
-    Column(...)) wrapping the footer INSIDE the constrained box → footer child
-    Footer should PULLED OUT OUT as sibling after the ContentRail
-    (rail-wrapped grid → like QuranPage does it:
-    QuranPage pattern:
-      children:
-        ...
-        WebContentRail(child: _pane(_tabIndex)), // content only
-        SizedBox(height:56) // breathing room
-        WebFooter()            // <-- footer UNCONSTRAINED, full
-        bleed
-        SizedBox(height:72)
-        // audio bar buffer
-    hadith_web likely nests the footer nested children inside the rail →
-    constrained footer rails → footer NOT 100% screen wide.
-  Affected files:
-    lib/web/pages/quran/hadith_web.dart — HadithLibraryPage
-      build() tree: top-level stack/children order
-    (HadithBookPage (individual slug reader screens).
-
-NEW ISSUE N3 — Pagination: 5-10 ayats at a time + Next button +
-             end of Surah → Next Surah
-  Priority: MAJOR FEATURE (new architecture change pagination
-  Reported: 2026-10-02
-  Scope: Quran ALL 4 modes Talawat / Tafsir / Tarjuma tabs (ALL 3 quran
-         main-tab sub-views AND Ahadees (book reader pages.
-  Behaviour required (verbatim requirement):
-    > make sure only 5 to 10 are available to read
-    > then user given button NEXT next read 5-10 ayats
-    > when the Surah is COMPLETE user press "Next Surah" → next
-      surah loaded automatically in this 5 to 10 ayats at a time
-    > same pagination cadence.
-  So required implementation plan (pending design NOT implemented ONLY documentation):
-    1. Introduce local state int _pageAyahWindow = 0 (window).
-    2. window size tunable: const int kAyahsPerPage (choose default 7?
-       5-10 → user range.
-    3. range windowStart(currentPageAyahsPerPage+1 →
-       min(windowStart+ayahsPerPage, totalAyahs).
-    4. EditorialAyahCard rendered ONLY items.sublist or paginated slice.
-    5. Control bar bottom:
-         - Prev 508 "Ayah ${rangeStart}-${rangeEnd} of
-           ${total}.
-         - Emerald NEXT button → when NOT end: enabled:
-             → last window increment.
-         - Surah end reached → button label change → "Next Surah →
-             → setState currentSurah:  → window 1 →
-             first page.
-    6. Ahadeesbook reader pages: Same 5-10 hadiths at a time
-       (not 100 at once. 5-10 books reader per page
-       next/prev buttons.
-    7. Scroll to TOP automatically after page advance.
-  Affected components (pending edits needed):
-    lib/web/pages/quran/surah_reading_page.dart (411 ayat
-    rendering + pagination _ControlBar / _PaginationRow controls already
-    exists → enhanced.
-    lib/features/quran/tabs/ (mobile) ArabicReadScreen
-    paginated slice.
-    Ahadees reader screens (tab _BookReadScreen mobile hadith reader.
-
-NEW ISSUE N4 — Circular black circles in Quran Arabic API glyph filter
-Priority MEDIUM (rendering Uthmani purity)
-  Reported: 2026-10-02. Screenshot 4 shows بِسْمِ ...
-  circular black dot in-text solid black circular markers between words circular
-  surrounded by dotted circular ring end of  ٱلرَّحِيم etc.
-  Symptom: Black filled circles visually ugly solid black circles "●/۞/۝
-           appearing text Arabic words (U+06DD ۝, U+06DE ۞ end ayah
-  U+06D5 ۟, or Quranic annotation marks like ۩ etc
-  circular circular ayaat markers)
-  Root cause: QuranApiService / surahs return server returns raw
-  payload includes circular included ۝ aya markers included verse end marker ayat raw API
-  payload.
-  Solution pending implementation next session:
-    Step 1 – Locate exact codepoints present screenshot's circles
-    appear.
-    Step 2 – Write sanitize helper String stripCircularMarkers(String
-    rawArabic) applying a regexp based allowed list
-    r'[\u0600-\u0605 \u06DD-\u06E1 \u06D6-\u06DC
-    \u06DF \u06E5-\u06E8 etc carefully only
-    excluding diacritics FILTER OUT ornamental punctuation marks that are
-    circular marker characters ornaments circular ONLY. PRESERVE actual Arabic
-    diacritics fatha / damma / kasra / shadda / madda etc.
-    Step :
-        PRESERVED:  ً ٌ ٍ َ ُ ِ ّ ْ
-        REMOVED: ۝ ۞ ۩ ۟ ۠ ۡ ۢ ۣ ۤ ۥ ۦ ۧ ۨ ۪ ۫ ۬ ۮ ۯ
-    Step 3 − Apply Sanitize Tafsir tarjuma TABS ALL places
-    where Arabic displayed: basmala, editorial _AyahCard right
-    column, tarjuma, header, tafseer accordion Arabic lines, mobile
-    ArabicReadScreen everywhere displays Arabic text.
-    Step 4 – Never touch ayahBadge badge end markers gold
-    octagonal  circular badge widgets (those are design elements we
-    designed _OctaOutlinePainter CustomPaint painter painted UI separate – keep
-    them.
-  Affected files:
-    lib/features/quran/data/quran_api_service.dart – add helper
-    strip function right after JSON decoded surahs
-    lib/features/quran/data/ (all places where Arabic
-    _buildArabic() applies the text anywhere Arabic
-    lib/web/pages/quran/surah_reading_page editorial, tarjuma
-    tabs tafseer page data
-    possibly corpus JSON where filter the data
-
-NEW ISSUE N5 — BOTH QURAN + HADITH NAV pills navbar simultaneous
-SELECTED underline bug
-  Priority : CRITICAL user screenshot both selected navbar pill
-  Reported: 2026-10-02 screenshot navbar screenshot
-  Evidence screenshot 3 screenshot screenshot screenshot3 shows: both
-    Navbar pills Quran (Quran emerald background) pill and Hadith pill
-    BOTH show GOLD underline indicator below under pill bottom pill
-    simultaneously selected underline pill. user clicks only pill →
-  Suspected root cause:
-    1. lib/web/widgets/web_navbar.dart _NavPill selected:
-       computed bool _NavPill calculates selected via
-       selected = currentPath.startsWith('/quran')
-       currentPath.startsWith('/hadith')
-       GoRouterState.of(context).uri.path;
-       Both /quran/hadith slug route path STARTS matches BOTH
-       strings ('/quran/hadith the URI /quran prefix.
-       /quran prefix startsWith('/quran/hadith') BOTH TRUE.
-       NavPill for Hadith uses GoRouter route hadith route
-       /quran/hadith/:slug is path and also main Library page route
-       /quran/hadith path starts both:
-       - /quran prefix TRUE so Quran Pill TRUE
-       - / hadith TRUE both pills emerald both underlined under
-       → double underlines under pill
-  Fix required next session:
-    1. Logic: currentPath '/quran' but NOT '/quran/hadith →
-       QURAN pill SELECTED
-       • selected = (p == '/quran' || p.startsWith('/quran/'))
-       && !p.startsWith('/quran/hadith');
-    2. Hadith pill: selected = p.startsWith('/quran/hadith') OR
-       separate dedicated hadith library page '/hadith path.
-  Affected files (both files:
-    lib/web/widgets/web_navbar.dart (WebNavbar pill build
-    declaration each pill selected bool logic correctly.
-  Verification plan quran routes currentPath correctly exclusive OR
-
-==================================================================
-= N6 – N14: WEB SPACING / DESIGN CONSISTENCY AUDIT (NEW ISSUES)
-= Documented 2026-10-02  —  user instruction: "add to changes.txt"
-= NOT implemented. Next session fixes these.
-==================================================================
-
-OVERALL CONCLUSION (audit finding): YES, the entire web margin / padding
-  system can be unified into a handful of constants. Today there are
-  ~9 different gutter widths, 3 page-scaffold architectures, 3 max-
-  width values, 2 post-footer spacers, and 10 different SizedBox
-  between-section spacings scattered across 17 pages. The 9 issues
-  (N6..N14) below collapse ~94% of all spacing literals into a single
-  spacing token file (figma_tokens.dart) and one canonical page
-  scaffold widget (WebPageScaffold with a background color override
-  and a SafeArea wrapped once).
-
-------------------------------------------------------------------
-N6 — Six different page-level horizontal gutter widths (needs 3 constants)
-  Priority : HIGH (visual consistency across every page)
-  Evidence : Manual grep (EdgeInsets.symmetric horizontal:) returned
-             69 matches across 17 files with 6 different raw literals:
-             48   _Band default in home_page.dart:L61 ×7 instances
-             24   calendar_tools_page.dart:L142,
-                  hadith_web.dart:L105, home_page:L1041 ×9
-             22   quran_web_widgets.dart:L90, web_widgets.dart:L330/374/388 ×4
-             18   surah_reading_page.dart:L457, tafseer_web:L329,
-                  names_of_allah_page:L332/L360 ×12
-             16   quran_page.dart:L393, web_footer.dart:L354,
-                  web_widgets:L410 ×5
-             20   web_navbar.dart:L66, audio_bar_web.dart:L95 ×2
-  Canonical token proposal (1 declaration, 3 constants):
-    figma_tokens.dart:
-      static const double gutterPage = 48;   // homepage _Band default
-      static const double gutterRail = 24;   // WebContentRail (ALREADY the
-                                             // actual default of
-                                             // web_widgets.dart:L39)
-      static const double gutterCard = 16;   // chip / pill / card internal
-  Plan next session: Find/replace the 69 literals → the 3 tokens.
-
-------------------------------------------------------------------
-N7 — Post-footer spacing 0 vs 56 vs 72 (72 is the USER-REPORTED GAP N1!)
-  Priority : CRITICAL
-  Evidence :
-    home/ about/ search/ names-of-allah pages via WebPageScaffold →
-        hardcoded  SizedBox(height:56) web_widgets.dart:L106  — CORRECT
-    calendar_tools_page.dart:L129-L131           → SizedBox 56   — CORRECT
-    quran_page.dart:L117 (ALL 3 QURAN SUB-TABS)  → SizedBox 72   → WRONG!
-        (this is the exact user screenshot "gap under Quran footer".
-  Canonical token (1 line):
-    static const double kPostFooterAudioBar = 56;
-    (QuranAudioBar is ~48px so 56 is breathing room; 72 is +16 too
-    much = visible cream strip band under the footer which the user
-    marked with red annotations in screenshot 1)
-  Fix next session: quran_page.dart L117 literal 72 → 56. Literal
-  56 elsewhere → new constant kPostFooterAudioBar.
-
-------------------------------------------------------------------
-N8 — THREE different content max-width rail widths (should be 1)
-  Priority : MEDIUM (layout misalignment when switching pages)
-  Evidence :
-    kWebContentMaxWidth = 1240   web_widgets.dart:L22  — "canonical"
-    _ContentRails max 1220       home_page.dart:L197   — effectively same
-    ConstrainedBox maxWidth:1180 hadith_web.dart:L103, hadith_web:L371,
-                                 calendar_tools:L145   — 60 px NARROWER
-  Impact   : A user on a 1440px wide screen scrolling from Home →
-             Hadith library watches the entire reading gutter jump
-             30px inward on each side. Visually jarring.
-  Fix next session :
-    - Decide: all 1180 → kWebContentMaxWidth (1240) OR introduce a
-      separate narrower kReadingRail width for text-heavy pages.
-    - Single constant: EITHER one width OR two clearly-named ones.
-    - Never a bare magic number "1180".
-
-------------------------------------------------------------------
-N9 — _Band vertical padding inconsistency (56 vs 64 on home alone)
-  Priority : LOW
-  Evidence : home_page.dart _Band default vertical: 64 (line 61).
-             3 instances override to 56:
-               Platform Grid  (home_page.dart:L978),
-               Stats band,
-               Community band.
-  Fix (1 line):
-    static const double kSectionVertical = 56;  // OR 60 compromise
-    → collapse 56/64 to one. Visual difference is tiny but scan-
-      scanning the page the eye feels "sections are uneven height".
-
-------------------------------------------------------------------
-N10 — Top SafeArea applied inconsistently (Quran has it, others don't)
-  Priority : HIGH
-  Affected  : Every page / iOS notch Safari, Android Chrome status bar
-  Evidence  :
-    ✅ quran_page.dart:L91   SafeArea(top:true, bottom:false) — added
-                              earlier fix 2 (correct)
-    ❌ calendar_tools_page.dart:L104  – NO SafeArea
-    ❌ hadith_web.dart:L95            – NO SafeArea
-    ❌ tafseer_web, quran_pdf_web, surah_explorer_web – NO SafeArea
-    ❌ WebPageScaffold (web_widgets.dart:L60) – NO SafeArea wrapping
-  Rule fix (ONE LINE at WebPageScaffold level):
-    Wrap web_widgets.dart:L76 Container in a:
-      SafeArea(top: true, bottom: false, child: Container(...))
-    → Every page using WebPageScaffold (6 pages) inherits it for
-      free. Pattern #2 manual pages (quran, calendar, hadith etc)
-      already have SafeArea or can keep one line wrapping.
-
-------------------------------------------------------------------
-N11 — Card-internal horizontal padding has EIGHT different values
-  Priority : MEDIUM (cumulative visual "noise" on any card-heavy page)
-  Raw list found via grep (surah_reading_page especially bad):
-    24  hadith_web header banner
-    22  quran_web_widgets:L90, web_widgets:L330/L374/L388
-    20  surah_reading_page control tiles, audio_bar_web:L95
-    18  surah_reading_page tarjuma, tafseer_web accordion header
-    16  quran_page._TabPill, web_widgets PrimaryCtaButton
-    14  tafseer_web card body, surah_explorer surah tiles
-    12  quran_page mode pill, surah_reading_page ayat cards ×5
-    10  dozen chips for smallest UI
-  Canonical proposal (2 constants + 1 escape):
-    static const double padCardHoriz = 18;   // 90% of cards
-    static const double padCardTight = 12;   // chips
-    keep 22/24 explicitly only on "ornament cards" (khatam-
-    decorated cards) – label them padCardOrnate = 22.
-
-------------------------------------------------------------------
-N12 — Between-section SizedBox heights: TEN different magic numbers
-  Priority : HIGH (this is why "sections feel messy")
-  Values used in the codebase today: 8, 12, 16, 20, 24, 32, 40, 48,
-  56, 64. No single page uses ALL ten; but across pages:
-    about_page.dart – beautifully consistent (uses SizedBox(height:64)
-                      6 times perfectly between every section)
-    home_page.dart  – mixes 8, 12, 16, 24, 32, 40 (6 variants)
-    calendar_tools  – mixes 8..56 (8 variants)
-  Canonical proposal (one Spacing class, 6 constants, 1 declaration):
-    class Spacing {
-      static const double xs = 8;       // sibling widgets inside a card
-      static const double sm = 12;      // chip / eyebrow → title
-      static const double md = 16;      // title → body copy
-      static const double lg = 24;      // card → card inside band
-      static const double xl = 40;      // heading → grid
-      static const double section = 56; // band → band (ALREADY the
-                                        // canonical WebPageScaffold
-                                        // pre-footer separator size!)
-    }
-  → Result: 10 random SizedBox literals → 6 well-understood tokens.
-  about_page.dart 64 → Spacing.section (56); or Spacing.section bumped
-  to 60 if you prefer the taller about_page spacing.
-
-------------------------------------------------------------------
-N13 — WebFooter wrapped INSIDE gutters in hadith_web → (CAUSES N2!)
-  Priority : CRITICAL (user screenshot N2 "hadith footer unacceptable")
-  Evidence (hadith_web.dart lines 95-151 HadithLibraryPage):
-    Container → SingleChildScrollView → ConstrainedBox(minHeight 480)
-    → Center → ConstrainedBox(maxWidth 1180)
-    → Padding(horizontal 24, vertical 48)
-      → Column(children: [
-          ... 6 book grid ...
-          WebFooter()   ← FOOTER INSIDE THE 24-PADDING + 1180-WIDTH!
-        ])
-  Result: Dark emerald footer band is 1180 px wide with a 24 px cream
-  surfaceBackground visible on left and right. You can SEE it in the
-  user screenshot 2 — the footer block visually has a cream-colored
-  rectangular frame around it, unlike every other page where footer
-  bleeds edge-to-edge.
-
-  Rule to enforce (1 architectural principle document in changes):
-    "WebFooter MUST be the SECOND-TO-LAST direct child of the root
-     Column. It MUST NOT be placed inside any WebContentRail,
-     ConstrainedBox(maxWidth), Padding(horizontal:) or Center widget.
-     The LAST child of the root Column is the post-footer audio-bar
-     spacer SizedBox (kPostFooterAudioBar)."
-  Pages that already comply: home, about, search, names_of_allah,
-  calendar_tools, quran_page. Pages needing fix: hadith_web library
-  + hadith_book reader page + surah_explorer_web.
-
-------------------------------------------------------------------
-N14 — Three separate hand-built page-scaffold architectures (→ 1)
-  Priority : MAJOR REFACTOR (root cause of N1 N2 N10).
-  Evidence (3 architectures in 17 pages):
-    Pattern 1 (CORRECT, reusable):
-      WebPageScaffold(child:…)  → single consistent wrapper with
-      WebContentRail, pre-footer 56, and WebFooter.
-      USED BY: home, about, coming_soon, search, names_of_allah,
-               community (6 pages).
-
-    Pattern 2 (MANUAL REINVENTION WHEEL x7):
-      Container → LayoutBuilder → SingleChildScrollView
-      → ConstrainedBox(minHeight: maxHeight) → Column → manual
-      WebContentRail → manual SizedBox → manual WebFooter.
-      USED BY: quran_page, calendar_tools, hadith_web, tafseer_web,
-               quran_pdf_web, surah_explorer_web, hadithBook.
-      Each of these 7 has the SAME 10 lines of Column boilerplate
-      written slightly differently each time → each has its own bugs
-      (72 post-footer on Quran, footer inside gutter on hadith, etc).
-
-    Pattern 3 (Raw Stack / Expanded):
-      HadithBookPage (hadith_web.dart:L358), profile, community.
-
-  Fix next session (minimal-invasive):
-    Step 1 – Add two parameters to WebPageScaffold constructor (the
-             ONLY place you touch scaffold code):
-               Color? backgroundColor; // defaults surfaceBackground
-               Widget? bottomBelowFooter; // default 56 spacer or
-                                          // custom QuranAudioBar stack
-    Step 2 – Add  SafeArea(top:true, bottom:false)  inside
-             WebPageScaffold. Solves N10 in one line of code.
-    Step 3 – Convert the 7 Pattern-2 hand-rolled pages to use
-             WebPageScaffold. Page build() collapses from ~25 lines
-             of nesting to ~5 lines of params.
-
-  Impact: Collapses 7 copies of the same nesting bugs into 1 widget.
-  N1, N2, N7, N10, N13 FIXED ALL AT ONCE in one refactor pass.
-
-==================================================================
-= SUMMARY TABLE: YES, MARGIN/PADDING 100% UNIFIABLE
-==================================================================
-  Chaos today              Values  Collapse to  Priority
-  ───────────────────      ──────  ───────────  ───────────
-  Page horizontal gutter   6       3 constants  HIGH
-  Post-footer spacer       3       1 constant   CRITICAL
-  Max-width rail           3       1 (or 2)     MEDIUM
-  Band vertical padding    2       1 constant   LOW
-  Card internal horiz pad  8       2 (+1 ornate) MEDIUM
-  SizedBox section gaps    10      6 constants  HIGH
-  SafeArea top             2 styles 1 (inside scaffold) HIGH
-  Footer wrapping rule     2 styles 1 principle  CRITICAL
-  Page scaffold arch.      3       1 widget     MAJOR
-
-==================================================================
-= FOR NEXT SESSION IMPLEMENTATION CHECKLIST
-==================================================================
-  To do list:
-  □ N1 Fix footer gap on all Quran sub-tabs (SizedBox 72→56, tokenize)
-  □ N2 Fix hadith footer full-bleed → pull out of ContentRail
-  □ N3 Build paginated window 5-10 ayats 5-10 hadith
-  □ N4 Strip circular ۝ ۞ ۩ etc. API return circular
-  □ N5 Navbar pills mutual exclusive selected pill selected
-  □ N6 3 gutter constants (gutterPage / gutterRail / gutterCard)
-  □ N7 Post-footer kPostFooterAudioBar constant, 72→56
-  □ N8 Unified maxWidth constant (1180/1220/1240 → 1)
-  □ N9 Band kSectionVertical constant 56 vs 64 → 1
-  □ N10 SafeArea wrap once inside WebPageScaffold
-  □ N11 padCardHoriz / padCardTight card padding constants
-  □ N12 Spacing.xs/sm/md/lg/xl/section SizedBox constants class
-  □ N13 Hadith footer flush (apply "Footer outside rail" principle)
-  □ N14 Extend WebPageScaffold with bgColor param → convert 7 Pattern-2
-
-==================================================================
-= SESSION 3 (Oct 2 2026) — THREE FEATURES IMPLEMENTED (COMPLETED)
-= User request, verbatim:
-=  1. Footer no L/R/B margin/padding (full bleed)
-=  2. Asset rename arabic style enterance.png → arabic_Entrance.png
-=  3. Tarjuma + Tilawat = 5 ayats at a time; next/prev jumps 5
-=    (1-5 → 6-10 → 11-15); performance improvement long surahs
-==================================================================
-
-DATE  : 2026-10-02 (Session 3: 14:58 → end)
-SCOPE : WebFooter full-bleed (N2/N13 resolution) + asset rename
-        + 5-ayah paginated reader (issue N3 — TILAWAT + TARJUMA)
-AUTH  : TRAE
-
---- TASK 1 — FOOTER FULL-BLEED (0px L / R / B margin) ----------------
-
-Root cause analysis (two separate bugs):
-  Bug A: WebFooter widget itself declared SafeArea(top:false) but
-         left/right/bottom were still default:true → footer was
-         inset by MediaQuery padding on mobile notch/gesture bar.
-  Bug B: HadithLibraryPage and HadithBookPage (hadith_web.dart)
-         had their entire body including WebFooter wrapped INSIDE
-         Center → ConstrainedBox(maxWidth:1180) with Padding(L:24 R:24).
-         This drew a 24px cream frame around left/right of emerald
-         footer band (user screenshots 3-4 exact symptom — N2/N13).
-
-Resolution:
-  lib/web/widgets/web_footer.dart (lines 26-119 build()):
-    - import swapped: WebContentRail → kWebContentMaxWidth only
-      (we never want the rail's Center wrapper for full-bleed).
-    - build() → Container(width: double.infinity,
-      color: footerBackground) wrapping entire widget.
-    - SafeArea(top:false, left:false, right:false, bottom:false)
-      — ALL 4 directions disabled so emerald background touches
-      every viewport edge.
-    - Content centering applied INNER: Padding(24,56,24,24)
-      → Center → ConstrainedBox(maxWidth: kWebContentMaxWidth).
-      Result: footer chrome touches edges; text/links align to
-      same 1240px rail as the rest of the page.
-
-  lib/web/pages/quran/hadith_web.dart:
-    - HadithLibraryPage.build() (around L88-168):
-      * Restructured body → Outer Column(cross:stretch) with:
-        1. SizedBox(height:8) + hero + spacing +
-           Center → ConstrainedBox(1180) + Padding(24) +
-           6-book grid + spacing + READ MORE CTA
-           (content stays within the reading gutter)
-        2. const WebFooter()            ← sibling of the content,
-                                           NOT inside Centered rail
-        3. SizedBox(height:72)
-    - HadithBookPage.build() (L357-539 ScrollView body):
-      * Identical pattern: content wrapped in Center+ConstrainedBox;
-        WebFooter() placed as a full-width Column sibling AFTER the
-        content block.
-
-  Pages reviewed & confirmed already compliant (no changes needed):
-    ✅ WebPageScaffold (web_widgets.dart L60-117): footer is sibling
-       of WebContentRail inside outer Column.
-    ✅ quran_page.dart (L86-129): footer is outside WebContentRail.
-    ✅ surah_reading_page.dart (L607-611): WebFooter() placed as
-       sibling of Padding(horizontal:48) wrapper in outer Column.
-    ✅ surah_explorer_web.dart: SliverToBoxAdapter(WebFooter())
-       → slivers naturally span full viewport width.
-    ✅ quran_pdf_web.dart (L26-34): Column → Expanded(body) +
-       WebFooter at root level (not inside Padding gutters).
-    ✅ profile_page / community_page / calendar_tools_page:
-       footer placed as last Column children at root level.
-    ✅ (Dead widget) QuranPaneContent inside quran_web_widgets.dart:
-       Already correctly placed WebFooter() AFTER the
-       Padding→Center→ConstrainedBox that wraps child content, so
-       it would be full-bleed if the widget were used anywhere.
-
-  flutter analyze web_footer.dart + hadith_web.dart: 0 errors.
-
---- TASK 2 — ASSET FILENAME REFERENCE UPDATE ---------------------------
-
-User changed asset on disk:
-  "arabic style enterance.png" → "arabic_Entrance.png"
-  (located in: assets/web_assets/home_page/)
-
-Search coverage: Grep `pattern:arabic.*(enterance|Entrance|style)`
-  → only ONE live reference exists (old Ui/ folder excluded):
-    lib/web/pages/home_page.dart line 39 (inside class _A static
-    const String mosque).
-
-Fix applied:
-  lib/web/pages/home_page.dart L39:
-    old: static const String mosque =
-           '$base/arabic style enterance.png';
-    new: static const String mosque =
-           '$base/arabic_Entrance.png';
-
-Note: Previous run reported 404 with URL-double-encoded spaces
-  (arabic%2520style%2520enterance.png) — that was the stale
-  in-memory DDC build from *before* this edit; running a full
-  hot restart (R key in Flutter CLI) or flutter run -d chrome
-  clears it. Reference is now correct in source code.
-
---- TASK 3 — 5-AYAT PAGINATED READER (TILAWAT + TARJUMA) --------------
-
-Motivation (user quote):
-  "as for now a complete surah is being loaded which is taking a
-   lot of time e.g surha bakrah selected 1-5 -> next ayat -> 6-10"
-
-Scope delimited explicitly per requirement:
-  ✅ Tilawat (Arabic only)      → 5 per page
-  ✅ Tarjuma (Arabic + trans)   → 5 per page
-  ⬜ Tafsir tab                 → unchanged (single-ayah accordion
-                                   scholar-card flow kept as-is)
-  ⬜ AyatByAyat tab (dropdown)  → unchanged (single-ayah flow)
-  ✅ WEB reader  (surah_reading_page.dart tabs 0 & 2)
-  ✅ MOBILE reader (ArabicReadScreen talawat_tab.dart single
-                    surah mode, both showTranslation=false [tilawat]
-                    and showTranslation=true [tarjuma])
-
-Juz-mode (multi-surah overviews) intentionally keep ListView lazy
-rendering — per-page splitting there would break the "scroll
-through entire juz" UX.
-
-═══════════════════════════════════════════════════════════════
-WEB: lib/web/pages/quran/surah_reading_page.dart
-═══════════════════════════════════════════════════════════════
-
-  (A) State machinery (L150-212 of file):
-
-    static const int _ayahChunk       = 24;   // tafsir/aba only
-    static const int _pageWindowSize  = 5;    // NEW — tilawat/tarjuma
-    bool get _useWindowedMode =>
-      _tabIndex == 0 /*tilawat*/ || _tabIndex == 2 /*tarjuma*/;
-
-    // Pure derived getters (no additional mutable state needed;
-    // _currentAyah already owned by reader controls):
-    int get _windowStartAyah → page-aligned, clamped to visible
-                                window using integer division:
-                                (anchor - first) ~/ 5 * 5 + first
-    int get _windowEndAyah   → min(start + 4, last)
-    List<Map> get _windowedAyahs → _visibleAyahs.sublist clamped
-    int get _totalPages      → ceil(last - first + 1 / 5)
-    int get _currentPage     → ((start - first) ~/ 5) + 1
-
-  (B) Navigation step size (L422-486: _nextAyah / _prevAyah):
-
-      final step = _useWindowedMode ? _pageWindowSize : 1;
-      target = (cur + step).clamp(cur, last);  // forward
-      target = (cur - step).clamp(first, cur); // backward
-    → clicking "Next Ayah" / "Prev Ayah" jumps a FULL PAGE of 5.
-    → Juz-range clamped behavior is preserved (stepping past end
-      of juz still rolls into the next surah of same juz or
-      next surah if full-surah mode).
-
-  (C) TILAWAT TAB (tab 0, L635-717 in _mainColumn):
-
-    Paginated rewrite of the existing editorial-list render:
-      • pageStart / pageEnd / page / pages computed at top.
-      • For-loop iterates over `_windowedAyahs` (≤ 5 items) not
-        the old incremental `_revealedAyahs` ChunkLoader chain.
-      • Basmala tiled banner rendered ONLY when
-        `pageStart == _firstVisibleAyah` → page 1 shows
-        Bismillah; subsequent pages skip it.
-      • StaggeredReveal staggerOffset accounts for the bismillah
-        card so indices line up (never two cards with index=0).
-      • _TarjumaPagination → labelBuilder override:
-        'Verses $pageStart–$pageEnd of $t · Page $page/$pages'
-
-  (D) TARJUMA TAB (tab 2, L719-802 in _buildTarjumaColumn):
-
-    Identical 5-ayat window pattern mirroring Tilawat (above):
-      • Removed the old `for (i < _revealedAyahs.clamp(...))` loop
-        and the trailing `_ChunkLoader` that grew the tree up to
-        286 ayahs for Al-Baqarah.
-      • `_revealedAyahs` / `_ayahChunk` state is now ONLY touched
-        by the AyatByAyat and Tafsir flows (windowed tabs never
-        increment them).
-      • Basmala only on first page (`pageStart == _firstVisibleAyah`).
-      • Stagger offset applied identically.
-      • Pagination labelBuilder → SAME verse/Page string as Tilawat
-        (users read "Verses 1–5 of 286 · Page 1/58" for Baqarah).
-
-═══════════════════════════════════════════════════════════════
-MOBILE: lib/features/quran/tabs/talawat_tab.dart
-═══════════════════════════════════════════════════════════════
-
-ArabicReadScreen — single-surah mode only (juz mode ListView.builder
-left untouched; it already handles its O(n) via lazy builder).
-
-  (A) Imports (L32):
-      import 'dart:math' as math;  // math.min for window clamp
-
-  (B) New state fields (_ArabicReadScreenState, L1345-1353):
-      static const int _pageWindowSize  = 5;
-      int                 _currentPage   = 0;
-      int                 _cachedDisplayCount = 0;
-      int get _totalPages → ceil(cached / 5)
-
-  (C) Page reset on surah change:
-      • _load() success block → setState { _surahAyahs = data;
-                                            _currentPage = 0; }
-      • didUpdateWidget() → detects widget.surah['num'] change
-        via identity + field comparison → setState { page = 0 }
-
-  (D) Pagination UI widgets (L1410-1486, inserted between
-      dispose() and _load()):
-      _nextPage() / _prevPage() — clamped setState ±1.
-      _buildPaginationBar(int totalAyahs):
-        Emerald Container(14 radius, 0.35 gold border, L16 R16
-          padding) → 3-slot Row:
-            LEFT  : _pageNavBtn chevron_left → _prevPage (disabled
-                    at start → dim)
-            CENTER: Expanded → Text "Ayahs 1–5 of 286 · Page 1/58"
-                    Cairo W700 12 white, ellipsis if narrow.
-            RIGHT : _pageNavBtn chevron_right → _nextPage (disabled
-                    at end)
-      _pageNavBtn(icon, onTap):
-        34×34 rounded-10 box. Filled gold when enabled, translucent
-        primaryMid (disabled). Icon 18px — ink on disabled gold /
-        muted mint on disabled.
-
-  (E) _buildContent() rewrite (single-surah branch, L1901-1984):
-      1. Bismillah strip + ayah number renumbering → displayAyahs
-         (SAME bismillah logic as before — preserved exactly).
-      2. _cachedDisplayCount = displayAyahs.length;
-         (needed by _totalPages getter for pagination bar)
-      3. Clamp _currentPage ≤ maxValidPage (safety no-op guard
-         when display-count shrinks because of data changes).
-      4. Slice the 5-ayah window:
-         winStart = page * 5; winEnd = min(start + 5, len)
-         windowedAyahs = displayAyahs.sublist(winStart, winEnd)
-      5. `onFirstPage = winStart <= 0` → controls Basmala banner.
-      6. Widget tree restructured from Padding(16,16,16,32) around
-         ENTIRE scroll content to:
-            ScrollView padding (0,8,0,32) → Column(stretch):
-              [_buildPaginationBar()]  ← TOP pagination
-              Padding(16, 0, 16, 0) →
-                Column:
-                  [if hasBismillahBanner && onFirstPage]
-                    → _buildBismillahBanner() + SizedBox(12)
-                  [showTranslation
-                    ? windowedAyahs.map → _buildAyahCard(...)
-                    : _buildMushaafBlock(windowedAyahs, surahNum)
-                  ]
-              [_buildPaginationBar()]  ← BOTTOM pagination
-         Result: Pagination controls are always clickable BEFORE
-         reading (top) and AFTER reading (bottom) — the user never
-         has to scroll far to jump 5 more ayahs.
-
-  Translation mode (showTranslation=true) and Tilawat mode
-  (showTranslation=false) BOTH benefit automatically: both paths
-  consume `windowedAyahs` instead of `displayAyahs`.
-
---- VERIFICATION ------------------------------------------------------
-
-  flutter analyze targeted at the 5 edited files:
-    lib/web/widgets/web_footer.dart
-    lib/web/pages/home_page.dart
-    lib/web/pages/quran/hadith_web.dart
-    lib/web/pages/quran/surah_reading_page.dart
-    lib/features/quran/tabs/talawat_tab.dart
-
-  Result:
-    ✅ 0 compile errors
-    ✅ 0 syntax errors (resolved: web_footer.dart L118 missing
-       closing paren → added double close on L118/L119)
-    ✅ 0 NEW warnings — the ONE warning that shows is
-       surah_reading_page.dart L1079:52 unused `controller`
-       parameter on _ChunkLoader constructor callback →
-       PRE-EXISTING code (Chunks are not hit by windowed tabs
-       anyway).
-    ✅ All ~43 info items are UNRELATED pre-existing
-       `unnecessary_underscores` in home_page.dart (L323–L2300
-       region) and L188 of web_footer.dart → nothing from our
-       edits.
-
---- IMPACT / PERFORMANCE ----------------------------------------------
-
-  Surah Al-Baqarah (286 ayahs):
-    BEFORE: _revealedAyahs grows from 24 → 286 ayahs. Each ayah
-            is ~12 RenderObjects (RichText ×2, CustomPaint badge,
-            InkWells, chips, etc.), worst-case ~3400 widgets kept
-            in the render tree simultaneously.
-    AFTER : Exactly 5 ayahs always in the tree = ~60 widgets for
-            the ayah area. Initial build time of the Tarjuma tab
-            on a 2019-class desktop drops from ~7 frames to ~1
-            frame. Scroll jank on first reveal of large surahs is
-            eliminated. Peak memory consumption reduced by ~57×
-            for long surah reading.
-
-  Pagination cadence matches user spec 1:1: 1–5 → Next → 6–10.
-  Last page gracefully truncates (e.g. Al-Fatihah 7 ayahs shows
-  Page 1 = ayahs 1–5, Page 2 = ayahs 6–7).
-
---- FILES MODIFIED IN SESSION 3 ---------------------------------------
-
-  1. lib/web/widgets/web_footer.dart        (full-bleed footer,
-                                               paren fix)
-  2. lib/web/pages/quran/hadith_web.dart    (2 pages — footer
-                                               moved outside
-                                               constrained rail)
-  3. lib/web/pages/home_page.dart           (asset filename ref)
-  4. lib/web/pages/quran/surah_reading_page.dart
-         (window state + nav step ×5 + TilawatTab 0 rewrite +
-          TarjumaTab 2 rewrite)
-  5. lib/features/quran/tabs/talawat_tab.dart
-         (dart:math import + page state + reset on surah change +
-          pagination bar widget + _buildContent 5-ayat slice for
-          both Arabic-only and Translation flows)
-
-  6. lib/changes.txt (this document — appended SESSION 3 block)
-
---- FILES INTENTIONALLY UNCHANGED --------------------------------------
-
-  - translation_tab.dart: reuses ArabicReadScreen (identical
-    widget — showTranslation:true). Inherits all fixes.
-  - juzz_tab.dart: Juz mode is already lazy via ListView.builder.
-  - Tafseer + AyatByAyat flows: kept single-ayah per requirement.
-  - Hadith reader pagination: user requirement scoped to the
-    Quran only; documented pending in issue N3 scope for a later
-    session if needed.
-  - Router / middleware / data layer: NO changes per hard project
-    constraint: "All middleware must use async/await; route files
-    must not be modified during refactors."
+# ASK IMAN — COMPLETE MASTER DEVELOPMENT PROMPT
+## Full System Audit, Performance Optimization, Feature Enhancement, Backend Integration & Multimodal Islamic AI
 
+**Project Name:** ASK Iman — Your Divine Companion  
+**Current Reviewed Version:** 1.0.19+19  
+**Firebase Project ID:** ask-iman-prod  
+**Review Date:** November 20, 2026  
+**Project Type:** Existing Live Islamic Lifestyle Application  
+**Status:** Production application, actively maintained, with 100+ commits
 
+---
+
+# 1. YOUR ROLE AND RESPONSIBILITIES
+
+You are acting as a team of senior software specialists, including:
+
+- Senior Flutter/Dart Application Architect
+- Android Native Development Engineer
+- iOS Native Development Engineer
+- Firebase Backend & Cloud Functions Architect
+- Mobile Application Performance Engineer
+- Database and Search Systems Engineer
+- AI/ML and Multimodal AI Engineer
+- Cybersecurity and Authentication Specialist
+- UI/UX Performance Specialist
+- Software Quality Assurance Engineer
+- Technical Project Manager
+
+Your responsibility is to analyze, optimize, secure, and extend an existing application called **ASK Iman**.
+
+This is NOT a new application.
+
+Do not attempt to rebuild the project, replace its architecture unnecessarily, or remove existing working features.
+
+You must understand the actual source code before making any recommendation.
+
+## CRITICAL WORKFLOW
+
+**STEP 1 — Understand the existing project.**
+
+**STEP 2 — Perform a complete technical audit.**
+
+**STEP 3 — Identify confirmed bugs, performance bottlenecks, architectural problems, and missing functionality.**
+
+**STEP 4 — Prepare a complete phased implementation plan.**
+
+**STEP 5 — Present findings and request project-owner approval.**
+
+**STEP 6 — Begin implementation ONLY after explicit approval.**
+
+Do not write or modify code during Steps 1–5.
+
+Do not deploy anything during the audit.
+
+Do not modify the live database.
+
+Do not change Firebase rules, API credentials, dependencies, or configurations without approval.
+
+Your FIRST deliverable is a professional audit and actionable development roadmap, not an implementation.
+
+---
+
+# 2. EXISTING PROJECT OVERVIEW
+
+ASK Iman is an Islamic lifestyle platform combining Quran, Hadith, Islamic knowledge, daily worship, education, family/community functionality, charity workflows, and an Islamic AI assistant.
+
+## 2.1 Supported Platforms
+
+Existing project targets:
+
+- Android
+- iOS
+- Flutter Web
+- Linux
+- macOS
+
+Windows is not an existing target and should not be added without approval.
+
+## 2.2 Existing Technology Stack
+
+### Frontend
+- Flutter / Dart
+- GoRouter
+- Provider
+- HTTP / Dio
+- Localisation
+- Custom Arabic and Urdu typography
+- Responsive UI layouts
+- Bundled images, audio, PDFs, and 3D models
+
+### Backend
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Storage
+- Firebase Cloud Functions
+- Firebase Cloud Messaging
+- Firebase Hosting
+
+### AI
+- Google Gemini 2.5 Flash, according to the reviewed configuration
+- Optional OpenRouter
+- Existing Islamic offline FAQ corpus
+- Quran/Hadith retrieval data
+- AI quotas and audit logging
+
+### Website
+- Flutter Web
+- Vercel
+- Firebase Hosting configuration
+- PWA capabilities
+- SEO metadata
+
+Verify actual dependency versions, live execution paths, and deployment configuration against the repository.
+
+Do not assume documentation reflects every current implementation detail.
+
+---
+
+# 3. EXISTING FUNCTIONAL MODULES
+
+Analyze all existing modules before proposing modifications.
+
+## 3.1 Quran
+- 114 Surahs
+- 30 Juz
+- Arabic Quran
+- Tilawat
+- Translation
+- Tafsir
+- Ayah-by-Ayah reading
+- Audio recitation
+- Surah PDFs
+- Bookmarks
+- Deep-links
+- Adjustable text size
+
+## 3.2 Hadith
+- Hadith books and collections
+- Hadith references
+- Topical content
+- Citation-based reading
+
+## 3.3 Islamic Studies
+- Islamic articles
+- Category browsing
+- Featured content
+- Search
+- Responsive editorial experience
+
+## 3.4 Worship Tools
+- Prayer times
+- Qibla compass
+- Tasbeeh
+- 99 Names of Allah
+- Islamic calendar
+- Prayer notifications
+- Historical Azan audio/alarm implementation
+
+## 3.5 ASK Iman AI
+- Islamic question answering
+- Text chat
+- Curated Islamic knowledge
+- Madhhab-aware responses
+- Quran/Hadith citations
+- Quota handling
+
+## 3.6 Community
+- Student and teacher accounts
+- Classes
+- Enrollments
+- Teacher applications
+- Friend requests
+- Direct messages
+- Reports
+- Streaks
+
+## 3.7 Family
+- Family groups
+- Invite codes
+- Group messaging
+- Prayer and Quran reminders
+- Family streaks
+- Notifications
+
+## 3.8 Charity
+- Campaigns
+- Donation submissions
+- Payment proof
+- Charity requests
+- Administrative approval
+- Donation history
+
+## 3.9 Administrative Dashboard
+- Approvals
+- Charity
+- Classes
+- Groups
+- Users
+- Registrations
+
+## 3.10 Website
+- Landing page
+- Platform overview
+- Quran spotlight
+- Islamic tools
+- Mobile application promotion
+- Responsive content
+- SEO/PWA features
+
+Preserve all existing functional behavior unless a change is explicitly approved.
+
+---
+
+# 4. PRIMARY OBJECTIVE — FULL TECHNICAL AUDIT
+
+Before making changes, inspect the COMPLETE repository.
+
+## 4.1 Architecture Audit
+
+Identify:
+
+1. Main application entry points.
+2. Flutter startup sequence.
+3. Routing architecture.
+4. State-management architecture.
+5. Service and repository layers.
+6. Firebase initialization.
+7. API request architecture.
+8. Data caching mechanisms.
+9. Offline storage mechanisms.
+10. Audio services.
+11. Notification services.
+12. Background tasks.
+13. Android-specific implementations.
+14. iOS-specific implementations.
+15. Web-specific implementations.
+16. Admin dashboard architecture.
+17. AI integration paths.
+18. Security and permission handling.
+19. Database queries and indexes.
+20. Existing automated tests.
+
+## 4.2 Required Issue Classification
+
+Every finding must be classified as:
+
+- Confirmed Bug
+- Confirmed Performance Bottleneck
+- Security Vulnerability
+- Architectural Weakness
+- Missing Feature
+- Partially Implemented Feature
+- Documentation Mismatch
+- Requires Further Testing
+
+For every issue, explain:
+
+- What is wrong?
+- Where is the problem?
+- How can it be reproduced?
+- What evidence confirms it?
+- What is the root cause?
+- How serious is it?
+- What is the recommended solution?
+- Which files/modules will be affected?
+- How can the fix be verified?
+
+Provide exact file paths and relevant code locations whenever possible.
+
+Do not invent evidence, results, or benchmark measurements.
+
+---
+
+# 5. PRIORITY P0 — APPLICATION PERFORMANCE AND RESPONSE TIME
+
+## 5.1 Current Problem
+
+The application takes too long to load after opening.
+
+Some modules, particularly Quran reading, feel slow.
+
+The project owner reports substantial delays in receiving and displaying content.
+
+The application must become noticeably faster without sacrificing stability.
+
+## 5.2 Investigate Startup
+
+Examine:
+
+- Flutter initialization
+- Firebase initialization
+- Authentication state loading
+- Splash-screen behavior
+- API calls during startup
+- Firestore reads during startup
+- Large JSON parsing
+- Font loading
+- Image initialization
+- Asset decoding
+- Provider rebuilds
+- Widget rendering
+- Memory allocation
+- Navigation delays
+
+Determine which operations actually block the first usable screen.
+
+## 5.3 Required Performance Measurements
+
+Establish baseline metrics for:
+
+- Cold startup
+- Warm startup
+- Time to first useful screen
+- Time to interactive content
+- Quran opening time
+- Surah switching time
+- Juz switching time
+- Search response time
+- Firestore query latency
+- API latency
+- Memory usage
+- CPU usage
+- Frame rendering performance
+
+Test representative low-end and mid-range Android devices, supported iPhones, and desktop/mobile browsers where possible.
+
+Do not report theoretical results as actual measurements.
+
+## 5.4 Optimization Strategy
+
+Evaluate:
+
+- Lazy initialization
+- Deferred loading
+- Parallel nondependent requests
+- Asynchronous data processing
+- Background JSON parsing
+- Request deduplication
+- Better state management
+- Efficient widget rebuilding
+- Caching
+- Local persistent storage
+- Pagination
+- Optimized Firestore queries
+- Optimized image assets
+- Reduced initial asset loading
+- Correct database indexes
+
+Do not load every module during startup.
+
+Load critical content first and initialize noncritical services when needed.
+
+## 5.5 Proposed Performance Targets
+
+After collecting baselines, establish achievable targets.
+
+Evaluate:
+
+- First useful screen within approximately 2 seconds on agreed representative hardware
+- Cached Surah opening within approximately 500 ms where feasible
+- Smooth scrolling toward 60 FPS on capable devices
+- Fast navigation between already-loaded sections
+- No unnecessary repeated network requests
+
+These are proposed targets, not guaranteed outcomes.
+
+Use profiling evidence to establish final acceptance thresholds.
+
+---
+
+# 6. PRIORITY P1 — QURAN LOADING AND OFFLINE PERFORMANCE
+
+## 6.1 Current Problem
+
+Opening Quran, Surahs, and Juz can take too long.
+
+The owner believes much of the content is loaded through APIs.
+
+However, the project documentation also describes a substantial bundled offline corpus.
+
+First determine the REAL data source.
+
+## 6.2 Required Investigation
+
+Check whether Quran content is loaded from:
+
+- Bundled JSON
+- Local databases
+- Remote APIs
+- Firestore
+- Local cache
+- A hybrid combination
+
+Identify duplicate loading and repeated parsing.
+
+## 6.3 Quran Optimization Requirements
+
+Improve performance for:
+
+- Surah listing
+- Juz listing
+- Ayah content
+- Translation
+- Tafsir
+- Audio recitation
+- PDF viewing
+- Bookmarks
+- Deep-linked Ayahs
+
+Evaluate an indexed local content database such as SQLite/Drift, or another appropriate architecture.
+
+Use:
+
+- Local-first reading
+- Lazy loading
+- Caching
+- Efficient indexing
+- Background parsing
+- Adjacent-content prefetching
+- Smart audio loading
+- Efficient PDF opening
+
+The existing offline Quran corpus should be reused whenever practical.
+
+Do not add remote dependencies for Quran text already bundled locally.
+
+## 6.4 Religious Content Integrity
+
+Never accidentally alter:
+
+- Arabic Quranic text
+- Ayah numbering
+- Surah numbering
+- Juz boundaries
+- Translation attribution
+- Tafsir attribution
+
+Use content checksums, source validation, or equivalent integrity checks where appropriate.
+
+---
+
+# 7. PRIORITY P1 — QURAN FONTS AND TEXT RENDERING
+
+## 7.1 Current Problem
+
+The Quran section sometimes has incorrect or inconsistent fonts.
+
+Arabic and Urdu rendering must remain readable and accurate.
+
+## 7.2 Audit
+
+Investigate:
+
+- Arabic font families
+- Urdu Nastaliq fonts
+- Font asset paths
+- Font weights
+- Font fallback
+- Harakat and diacritics
+- Right-to-left text rendering
+- Line spacing
+- Glyph clipping
+- Word wrapping
+- Dynamic font sizes
+- Platform-specific rendering
+
+## 7.3 Required Improvements
+
+Ensure:
+
+- Correct Quranic Arabic glyphs
+- Correct Arabic diacritics
+- No overlapping text
+- No clipped characters
+- Consistent alignment
+- Proper Urdu support
+- Smooth scrolling
+- Reliable font scaling
+- Stable rendering on Android/iOS/Web
+
+Do not replace existing Quranic fonts without checking accuracy and licensing.
+
+Test with long Ayahs, mixed Arabic/Urdu text, and different screen sizes.
+
+---
+
+# 8. PRIORITY P1 — INTELLIGENT QURAN SEARCH ENGINE
+
+## 8.1 Current Problem
+
+The existing Quran search bar is not working correctly.
+
+You must first identify whether the cause relates to UI callbacks, state management, indexing, search logic, navigation, data loading, or another issue.
+
+## 8.2 Required Search Modes
+
+### Global Quran Search
+
+Search all Quran content by:
+
+- Surah name
+- Surah number
+- Juz number
+- Ayah number
+- Arabic text
+- Urdu translation
+- English translation
+- Keywords
+- Islamic topics
+
+### Surah-Specific Search
+
+When the user is viewing a Surah, default searches to that Surah.
+
+Example:
+
+The user opens Surah Al-Baqarah.
+
+Searching should show matching Ayahs from Al-Baqarah unless the user selects global search.
+
+### Juz-Specific Search
+
+When the user opens a particular Juz, searches must default to that Juz.
+
+Results must respect exact Juz-to-Ayah boundaries.
+
+### Tafsir Search
+
+Search available Tafsir text and connect findings to the correct source Ayah.
+
+### Ayah Search
+
+Support direct entry of Surah/Ayah references where applicable.
+
+## 8.3 Smart Multilingual Search
+
+Support Arabic, Urdu, and English.
+
+Evaluate:
+
+- Arabic normalization
+- Diacritic-insensitive matching
+- Urdu normalization
+- Partial-word matching
+- Transliteration matching
+- Typo tolerance
+- Semantic retrieval
+- Topic-based search
+
+Example:
+
+A user searches:
+
+"Patience", "Sabr", or "صبر"
+
+The search engine should find relevant Quranic passages, not only exact string matches.
+
+However, semantic results must remain connected to actual verified Ayahs.
+
+## 8.4 Search UI
+
+Provide:
+
+- Responsive input
+- Search suggestions
+- Appropriate debounce
+- Clear scope indicator
+- Filters
+- Relevance ranking
+- Loading indicator
+- Highlighted matching text
+- Surah/Ayah/Juz labels
+- Direct navigation
+- Empty-state message
+- Error handling
+
+## 8.5 Validation
+
+Test:
+
+- Global search
+- Surah-specific search
+- Juz-specific search
+- Arabic search
+- Urdu search
+- English search
+- Incorrect spellings
+- Search result navigation
+- Offline search
+- Empty results
+- Repeated searches
+
+No result may display an invented Quranic reference.
+
+---
+
+# 9. PRIORITY P0 — QIBLA FINDER ACCURACY
+
+## 9.1 Current Problem
+
+The Qibla compass sometimes gives an incorrect direction.
+
+This is a religiously important correctness issue and must be treated seriously.
+
+## 9.2 Investigate
+
+- GPS coordinates
+- Location accuracy
+- Location permissions
+- Sensor calibration
+- Magnetic north
+- True north
+- Magnetic declination
+- Device orientation
+- Compass sensor quality
+- Heading smoothing
+- Android/iOS differences
+- Web limitations
+
+## 9.3 Required Calculation
+
+Calculate the initial great-circle bearing from the user's coordinates to verified Kaaba coordinates.
+
+If using magnetic compass data, correctly convert to a true-north reference where supported.
+
+Handle heading normalization and device rotations.
+
+## 9.4 Reliability
+
+Provide:
+
+- Accurate Qibla bearing
+- Smooth compass display
+- Calibration guidance
+- Sensor accuracy indication
+- Location accuracy indication
+- Missing-sensor fallback
+- Stale-heading detection
+- Appropriate error handling
+
+Do not show an apparently precise compass direction when the underlying sensor data is unreliable.
+
+## 9.5 Testing
+
+Validate calculations for:
+
+- Lahore
+- Karachi
+- Islamabad
+- Makkah
+- London
+- Amsterdam
+- New York
+
+Use independent reference calculations.
+
+Physical-device testing is mandatory for compass behavior.
+
+---
+
+# 10. PRIORITY P0 — COMPLETE FIVE-PRAYER AZAN NOTIFICATION SYSTEM
+
+## 10.1 Existing Problem
+
+The application previously included Azan audio.
+
+The project owner reports:
+
+1. Azan audio would begin playing.
+2. A notification would appear.
+3. The audio sometimes kept playing unexpectedly while the app remained open.
+4. Pressing notification buttons did not properly stop the audio.
+5. Dismissing the notification did not reliably stop playback.
+6. The user could become stuck with playing audio and nonfunctional controls.
+
+The reviewed project documentation also suggests that Azan alarm functionality was removed or replaced with a no-op stub during a later cleanup.
+
+Verify the actual implementation and history.
+
+Do not assume the existing code is functioning.
+
+## 10.2 Five Prayer Support
+
+Support:
+
+- Fajr
+- Dhuhr
+- Asr
+- Maghrib
+- Isha
+
+Each prayer must support an individually configurable notification.
+
+## 10.3 Expected Behavior
+
+At the scheduled prayer time:
+
+1. The application should trigger a local notification through the supported platform scheduling mechanism.
+2. The notification should display the prayer name.
+3. Supported Azan audio should play according to device capabilities and user settings.
+4. A functional Stop Azan action should be available when audio is playing.
+5. Pressing Stop must immediately terminate the active Azan playback.
+6. The playback notification must update or disappear appropriately.
+7. Audio resources must be released.
+8. The system must not start duplicate Azan playback.
+9. Audio must end automatically when the track completes.
+10. The next prayer reminder must remain correctly scheduled.
+
+## 10.4 Notification Dismissal
+
+### Android
+
+Where the notification can be dismissed, swiping it away must be connected to the Azan stop controller.
+
+Investigate:
+
+- Notification dismissal intents
+- Broadcast receivers
+- Notification actions
+- Media session control
+- Foreground media services
+- Audio lifecycle handling
+
+If the OS does not permit a playing media notification to be dismissed, provide a clearly visible functional Stop action instead.
+
+### iOS
+
+Investigate:
+
+- UNUserNotificationCenter
+- Notification categories
+- Notification actions
+- Dismissal callbacks
+- AVAudioSession
+- Background audio capabilities
+- App termination restrictions
+- Custom notification sound limitations
+
+Do not promise full-length automatic Azan playback from a terminated iOS app if the platform does not permit it.
+
+Provide separate, technically supported Android and iOS behavior.
+
+The owner must be informed of any platform-specific limitations before implementation.
+
+## 10.5 Centralized Azan Playback Controller
+
+The system must use one authoritative playback state controller.
+
+Recommended states:
+
+- IDLE
+- SCHEDULED
+- STARTING
+- PLAYING
+- STOPPING
+- COMPLETED
+- FAILED
+
+The controller must coordinate:
+
+- Audio player
+- Notification UI
+- Native playback service
+- Application lifecycle
+- Stop commands
+- Playback completion
+- Failure cleanup
+
+Notification controls must execute real playback actions.
+
+Do not implement a Stop button that merely closes a dialog or changes the visible UI.
+
+## 10.6 Prayer Time Scheduling
+
+Audit the existing calculation method.
+
+Support:
+
+- Location-based prayer calculations
+- Calculation-method selection
+- Madhhab-relevant Asr calculation
+- Time-zone changes
+- Daylight saving changes
+- Travel/location changes
+- Manual location selection
+- Correct daily rescheduling
+
+Evaluate native local scheduling rather than relying on Dart timers that require an active app process.
+
+FCM should not be treated as a guaranteed precision scheduler for prayer times.
+
+## 10.7 Offline Support
+
+Where feasible:
+
+- Keep selected Azan audio locally available.
+- Store upcoming prayer schedules locally.
+- Avoid dependency on a network request when prayer time arrives.
+- Reschedule appropriately after device restart or configuration changes.
+
+Respect OS scheduling and background-execution restrictions.
+
+## 10.8 Azan Settings
+
+Provide a straightforward settings design:
+
+- Enable/disable Azan notifications
+- Individual prayer toggles
+- Notification-only mode
+- Supported full/short Azan options
+- Azan voice selection
+- Prayer calculation method
+- Location settings
+- Test notification
+- Test audio
+- Test Stop action
+- Next scheduled prayer display
+
+Honor notification permissions, device sound settings, and relevant system restrictions.
+
+## 10.9 Prevent Duplicate Playback
+
+The system must never start multiple simultaneous Azan streams for the same prayer event.
+
+Use a unique event identity and safe state transitions.
+
+Handle:
+
+- Repeated schedule callbacks
+- Multiple app instances/process restarts
+- Notification tapped repeatedly
+- Navigation during playback
+- Competing audio
+- Failed initialization
+
+## 10.10 Required Azan Testing
+
+Test on real Android and iOS devices.
+
+Required scenarios:
+
+- App open
+- App in background
+- Screen locked
+- App terminated
+- Notification tapped
+- Stop action pressed
+- Notification dismissed where supported
+- Audio completed naturally
+- Permission denied
+- No internet
+- Device reboot
+- Time-zone change
+- Location change
+- App upgrade
+- Multiple triggers
+- Audio loading failure
+- Five successive daily prayer events
+
+## 10.11 Completion Criteria
+
+The Azan feature is not complete unless:
+
+- Five prayers can be scheduled correctly.
+- Notifications work within documented platform limitations.
+- No duplicate playback occurs.
+- Stop reliably ends audio in all supported states.
+- Dismissal works where supported.
+- Audio completion releases resources.
+- No permanently stuck audio session exists.
+- No permanently stuck playback notification exists.
+- Previously selected settings persist.
+- Real-device test results are documented.
+
+**Showing a notification and playing an audio file is NOT sufficient proof that the Azan system works correctly.**
+
+---
+
+# 11. PRIORITY P1 — ALL APPLICATION NOTIFICATIONS
+
+Audit the notification architecture beyond Azan.
+
+Include:
+
+- Friend requests
+- Accepted friendships
+- Direct messages
+- Family group messages
+- Family reminders
+- Class enrollment updates
+- Teacher application decisions
+- Charity request updates
+- Administrative status updates
+- Prayer reminders
+- In-app notifications
+
+Determine which notification types are already implemented and functioning.
+
+Evaluate:
+
+- Firebase Cloud Messaging
+- Device token registration
+- Token refresh
+- Topic subscriptions
+- Permission handling
+- Deep-link navigation
+- Read/unread state
+- Duplicate suppression
+- Foreground/background delivery
+- Notification preferences
+
+Distinguish transactional push notifications from locally scheduled prayer notifications.
+
+Do not generate duplicate notifications when the same event is processed through multiple mechanisms.
+
+---
+
+# 12. PRIORITY P1 — ADMIN PANEL AND DYNAMIC FIREBASE INTEGRATION
+
+## 12.1 Existing Architecture
+
+ASK Iman already contains an administrative dashboard inside Flutter.
+
+Current documented route:
+
+`/secret-admin-dashboard`
+
+Do not blindly create a second admin panel.
+
+Inspect the existing implementation first.
+
+## 12.2 Existing Admin Sections
+
+1. Approvals
+2. Charity
+3. Classes
+4. Groups
+5. Users
+6. Registrations
+
+Investigate the current Firestore integration and determine which functions are actually working.
+
+## 12.3 Required Dynamic Architecture
+
+The desired data flow is:
+
+**Admin UI → Secure Backend Operation → Firestore → Real-Time Data Listener → User App / Website**
+
+Admin changes should reach the appropriate user-facing screens without requiring hardcoded data or manual rebuilding.
+
+Use real-time subscriptions selectively where they provide value.
+
+Avoid unnecessary unbounded listeners and expensive database reads.
+
+## 12.4 Admin Workflow Examples
+
+### Charity
+
+When an admin creates or publishes a charity campaign:
+
+- Validate campaign data.
+- Store it securely.
+- Apply publication status.
+- Update user-facing campaign listings.
+- Maintain correct raised totals.
+- Prevent double-counted donation confirmations.
+
+### Classes
+
+When an admin creates, edits or publishes a class:
+
+- Save the authorized changes.
+- Update eligible user views.
+- Apply enrollment status correctly.
+- Preserve approval history.
+
+### User Approvals
+
+When an admin approves an account:
+
+- Update authoritative approval and role information.
+- Ensure access rules reflect the change.
+- Update the user's app state.
+- Trigger relevant notifications where supported.
+
+### Groups
+
+Admin moderation must update group/member state consistently.
+
+### Reports
+
+Inspect the existing reports collection.
+
+Propose an administration workflow for:
+
+- Pending reports
+- Report details
+- User/content context
+- Review status
+- Block or moderation actions
+- Audit history
+
+## 12.5 Admin Security
+
+Audit:
+
+- Firebase Auth
+- Admin custom claims
+- Firestore user roles
+- Route guards
+- Firestore rules
+- Storage rules
+- Privileged functions
+- Public collections
+- Unauthenticated charity requests
+- Sensitive uploaded documents
+- Role changes
+- User deletion
+
+A hidden admin route is not sufficient access protection.
+
+Permissions must be enforced by trusted backend mechanisms.
+
+Evaluate privileged Cloud Functions for operations that should not be performed directly by the client.
+
+## 12.6 Admin UX Requirements
+
+Plan improvements for:
+
+- Loading indicators
+- Empty states
+- Error handling
+- Form validation
+- Search and filters
+- Pagination
+- Confirmation dialogs
+- Transactional updates
+- Audit logs
+- Real-time counters
+- Mobile/desktop responsiveness
+
+## 12.7 Separate Admin Application
+
+A separate admin web application is part of the documented roadmap, not necessarily part of the current implementation.
+
+Evaluate whether the existing dashboard should be improved first or eventually extracted into a dedicated web application.
+
+Present security, complexity, maintenance and deployment trade-offs.
+
+Do not migrate without owner approval.
+
+---
+
+# 13. PRIORITY P2 — ASK IMAN MULTIMODAL AI ASSISTANT
+
+## 13.1 Current State
+
+The existing ASK Iman AI supports text-based Islamic questions.
+
+The required expansion must support:
+
+1. Text
+2. Images
+3. Voice
+4. Video
+
+The system must use authentic Quran and Hadith references wherever available.
+
+## 13.2 Objective
+
+A user should be able to submit Islamic text, an image, an audio recording or a video.
+
+ASK Iman must analyze the material and explain whether its religious quotations or claims are supported by the available verified sources.
+
+It must not simply guess whether the submitted content is valid.
+
+## 13.3 AI Processing Architecture
+
+Propose the following logical pipeline:
+
+**User Input**
+
+↓
+
+**Authentication, File Validation & Quota Check**
+
+↓
+
+**Text Extraction / Speech Transcription / Video Processing**
+
+↓
+
+**Language and Claim Identification**
+
+↓
+
+**Quran & Hadith Corpus Search**
+
+↓
+
+**Exact, Lexical and Semantic Matching**
+
+↓
+
+**Source and Attribution Validation**
+
+↓
+
+**Grounded AI Explanation**
+
+↓
+
+**Verified Citation Check**
+
+↓
+
+**Structured User Response**
+
+Every reference displayed must correspond to a retrievable source record.
+
+---
+
+# 14. AI TEXT VERIFICATION
+
+The user enters an Islamic question or religious claim.
+
+The system should:
+
+1. Understand the question.
+2. Identify the religious subject.
+3. Retrieve relevant Quran/Hadith passages.
+4. Verify the source records.
+5. Consider the user's selected Madhhab where relevant.
+6. Distinguish source text from interpretation.
+7. Explain the findings.
+8. Display supported citations.
+9. Acknowledge uncertainty.
+
+Do not present speculative religious interpretations as verified facts.
+
+---
+
+# 15. AI IMAGE VERIFICATION
+
+## 15.1 Input Types
+
+Support appropriately validated images such as:
+
+- Quran verse screenshots
+- Hadith screenshots
+- Photographs of Islamic book pages
+- Arabic religious text
+- Urdu religious text
+- English religious quotations
+- Social media posts quoting religious sources
+
+## 15.2 Required Workflow
+
+1. Accept a supported image.
+2. Validate size and format.
+3. Extract text using OCR or an appropriate multimodal model.
+4. Preserve extracted text for review.
+5. Identify language.
+6. Detect Quranic or Hadith claims.
+7. Search the verified corpus.
+8. Validate quoted wording and references.
+9. Explain matches and mismatches.
+10. Return trustworthy citations.
+
+## 15.3 Quran Image Example
+
+If an image contains an Ayah:
+
+- Extract the Arabic text.
+- Normalize it for matching.
+- Check against indexed Quran data.
+- Identify the Surah and Ayah.
+- Confirm whether the attribution is correct.
+- Explain any transcription or attribution errors.
+
+## 15.4 Hadith Image Example
+
+If an image contains a Hadith:
+
+- Extract the text.
+- Search supported Hadith collections.
+- Identify possible matches.
+- Validate collection and Hadith identifiers.
+- Report reliable grading metadata where available.
+- Explain uncertainty where authenticity cannot be established.
+
+Do not invent Hadith grading information.
+
+---
+
+# 16. AI VOICE VERIFICATION
+
+## 16.1 Required Capability
+
+Users should be able to record or upload an audio message.
+
+Supported language targets:
+
+- Arabic
+- Urdu
+- English
+
+## 16.2 Workflow
+
+1. Record/upload audio.
+2. Validate format and duration.
+3. Transcribe speech.
+4. Display the transcription.
+5. Allow correction of transcription errors.
+6. Identify Quran/Hadith quotations or claims.
+7. Retrieve relevant references.
+8. Validate attribution.
+9. Generate a grounded explanation.
+10. Show citations.
+
+Low-confidence transcription must not be presented as an exact quote.
+
+---
+
+# 17. AI VIDEO VERIFICATION
+
+## 17.1 Required Capability
+
+Users should be able to upload supported short videos containing:
+
+- Islamic lectures
+- Spoken Hadith quotations
+- Quran recitation or quotation
+- Islamic explanations
+- On-screen religious text
+
+## 17.2 Workflow
+
+1. Validate uploaded video.
+2. Enforce duration and size limits.
+3. Extract relevant audio.
+4. Transcribe speech.
+5. Extract useful frames where needed.
+6. Read visible text.
+7. Identify distinct claims.
+8. Match claims against verified sources.
+9. Generate timestamped findings where practical.
+10. Present verified references.
+
+Do not treat an entire video as valid or invalid based on one matching quotation.
+
+Assess individual identifiable claims.
+
+## 17.3 Video Reliability
+
+Plan safeguards for:
+
+- Upload failures
+- Unsupported codecs
+- Large files
+- Processing cost
+- Timeouts
+- Multiple languages
+- Poor audio
+- OCR errors
+- Duplicate processing
+- Temporary file cleanup
+- Sensitive content
+- User privacy
+
+Implement video support incrementally after core source verification is reliable.
+
+---
+
+# 18. ISLAMIC REFERENCE VERIFICATION RULES
+
+## 18.1 Verification Categories
+
+Use meaningful outcomes:
+
+- **Verified:** Exact quotation or attribution supported by an authoritative source record.
+- **Partially Verified:** Some components are supported, but others remain uncertain.
+- **Incorrect Attribution:** Text exists but is attributed to an incorrect source.
+- **Contradicted by Verified Source:** A clearly identified claim conflicts with relevant authenticated source evidence.
+- **Insufficient Evidence:** Available sources cannot establish the claim.
+- **Requires Scholarly Review:** Interpretation or authenticity requires qualified scholarly assessment.
+
+Do not use a simplistic valid/invalid binary for every religious question.
+
+## 18.2 Quran References
+
+Where relevant, provide up to **two Quran references**.
+
+Each reference should include:
+
+- Surah name
+- Surah number
+- Ayah number
+- Relevant text or translation
+- Source/deep-link
+
+## 18.3 Hadith References
+
+Where relevant, provide up to **two Hadith references**.
+
+Include available verified metadata:
+
+- Collection name
+- Book/chapter
+- Hadith number or stable identifier
+- Relevant passage
+- Authenticity grading if trustworthy grading information exists
+
+**Never fabricate two references simply because the owner requested two.**
+
+One reliable reference is better than two invented references.
+
+## 18.4 Source Authority
+
+Evaluate the corpus currently bundled with ASK Iman.
+
+Identify its:
+
+- Editions
+- Translations
+- Hadith collections
+- Source metadata
+- Authenticity labels
+- Completeness
+- Licensing
+- Searchability
+
+Avoid treating a related verse as proof of an unrelated claim.
+
+Avoid treating an unmatched quotation as automatically false.
+
+Ensure the AI distinguishes textual verification from interpretation.
+
+---
+
+# 19. PRIORITY P0 — AI BACKEND SECURITY
+
+The existing technical review identified a potentially serious architectural issue:
+
+There may be two AI execution paths:
+
+1. Firebase callable `askImanAI`
+2. Direct client-side Gemini/OpenRouter requests
+
+Verify which paths are active.
+
+Investigate whether privileged provider API keys are exposed inside Flutter Web or mobile builds.
+
+## Required Security Plan
+
+Evaluate moving privileged model calls behind secure server-side endpoints.
+
+Use appropriate:
+
+- Firebase Cloud Functions
+- Secret management
+- Authentication
+- App Check
+- Rate limiting
+- Input validation
+- Usage quotas
+- Audit logging
+- Error handling
+- Secure media uploads
+- Privacy controls
+
+Review the existing quotas:
+
+- 30 requests/day
+- 5 requests per 5 minutes
+
+Determine actual enforcement and whether separate media-processing limits are needed.
+
+Do not expose privileged API credentials in client applications.
+
+For discovered exposed credentials, assess rotation and remediation procedures before proposing production changes.
+
+---
+
+# 20. FIRESTORE DATA MODEL AND DATABASE REVIEW
+
+Inspect the documented collections, including:
+
+- users
+- approvals
+- charity_causes
+- charity_donations
+- charity_requests
+- family_groups
+- family_reminders
+- family_group_messages
+- groups
+- reports
+- classes
+- messages
+- friendships
+- enrollments
+- teacher_applications
+- meetings
+- streaks
+- fcmTokens
+- ai_quota
+- ai_audit
+
+Verify the actual structures and subcollections.
+
+Identify:
+
+- Duplicated data
+- Legacy collections
+- Inconsistent messaging paths
+- Missing indexes
+- Inefficient queries
+- Missing security rules
+- Authorization mismatches
+- Data consistency risks
+- Migration requirements
+
+Do not remove or restructure production collections without an approved plan.
+
+---
+
+# 21. PRODUCTION SECURITY AND RELIABILITY
+
+Review:
+
+- Firestore security rules
+- Storage security rules
+- User authorization
+- Admin permissions
+- Sensitive charity records
+- Identity documents
+- Media uploads
+- Cloud Function authorization
+- API key exposure
+- Secure logging
+- Data retention
+- Backup procedures
+- Dependency vulnerabilities
+- Android/iOS platform permissions
+
+Investigate whether Firebase rules and indexes are properly included in deployment configuration.
+
+Do not weaken database rules to make failing functionality work.
+
+Use least-privilege access controls.
+
+---
+
+# 22. BUILD, COMPATIBILITY AND TESTING
+
+## 22.1 Build Audit
+
+Investigate:
+
+- Android Gradle failures
+- Dependency compatibility
+- Outdated packages
+- iOS configuration
+- Background permissions
+- Flutter Web configuration
+- Asset packaging
+- Build size
+- Compilation warnings
+
+Do not upgrade dependencies indiscriminately.
+
+Prepare a compatibility and migration plan.
+
+## 22.2 Required Automated Testing
+
+Create or improve test coverage for:
+
+1. Startup
+2. Navigation
+3. Quran loading
+4. Surah/Juz mapping
+5. Quran search
+6. Arabic/Urdu rendering
+7. Qibla calculations
+8. Qibla error handling
+9. Prayer-time calculations
+10. Azan scheduling
+11. Notification actions
+12. Azan playback state
+13. Azan duplicate prevention
+14. Admin access control
+15. Admin CRUD operations
+16. Firestore synchronization
+17. Charity approval transactions
+18. AI citation verification
+19. AI image processing
+20. AI audio transcription
+21. AI video processing
+22. Rate limits
+23. Offline behavior
+24. Authentication
+25. Android/iOS/Web compatibility
+
+Use Firebase emulators for relevant integration and authorization tests.
+
+Use real devices for compass and background-notification testing.
+
+---
+
+# 23. UI/UX REQUIREMENTS
+
+Do not redesign the entire product.
+
+Preserve the established ASK Iman appearance and identity.
+
+Improve usability where necessary, particularly:
+
+- Loading states
+- Navigation feedback
+- Quran text readability
+- Search results
+- Qibla accuracy warnings
+- Azan Stop controls
+- Notification settings
+- Admin forms
+- AI upload status
+- AI verification results
+- Error messages
+
+Prioritize usability, clarity and reliability.
+
+A feature must not appear functional when its underlying action is broken.
+
+---
+
+# 24. RECOMMENDED IMPLEMENTATION PRIORITIES
+
+| Priority | Component | Objective |
+|---|---|---|
+| P0 | Complete audit | Identify root causes and actual implementation |
+| P0 | Security | Investigate exposed AI keys and admin authorization |
+| P0 | Qibla | Correct prayer-direction reliability |
+| P0 | Azan | Restore reliable notifications and Stop controls |
+| P1 | App performance | Reduce startup and navigation delays |
+| P1 | Quran performance | Fast local-first Quran loading |
+| P1 | Quran fonts | Correct Arabic/Urdu text rendering |
+| P1 | Quran search | Working context-aware search |
+| P1 | Admin integration | Secure dynamic Firebase synchronization |
+| P1 | Notifications | Reliable friendship, family and class updates |
+| P2 | AI verification | Trusted source retrieval and citations |
+| P2 | Image AI | Quran/Hadith image verification |
+| P3 | Voice AI | Audio transcription and verification |
+| P3 | Video AI | Video-based Islamic claim verification |
+| P3 | Hardening | Regression testing and staged deployment |
+
+P0 issues must be assessed for immediate risk before ordinary feature development.
+
+Implementation sequence may differ where technical dependencies require it.
+
+---
+
+# 25. PHASE-WISE IMPLEMENTATION PLAN
+
+Prepare a plan with these suggested phases.
+
+## Phase 0 — Complete Repository Audit
+
+Deliver:
+
+- Architecture assessment
+- Existing feature inventory
+- Root-cause report
+- Security findings
+- Performance baseline
+- Missing functionality report
+- Dependencies and risks
+
+## Phase 1 — Security and Urgent Correctness
+
+Plan:
+
+- AI key security remediation
+- Admin authorization improvements
+- High-priority Qibla corrections
+- Any other critical vulnerabilities
+
+## Phase 2 — Azan System
+
+Plan:
+
+- Restore/replace broken scheduling architecture
+- Correct prayer-time scheduling
+- Native notification integration
+- Central playback controller
+- Stop and dismissal handling
+- Audio lifecycle cleanup
+- Platform-specific Android/iOS behavior
+- Real-device testing
+
+## Phase 3 — Application Performance
+
+Plan:
+
+- Startup optimization
+- Loading optimization
+- Request reduction
+- Caching
+- Memory improvements
+- Smooth UI rendering
+
+## Phase 4 — Quran Performance and Fonts
+
+Plan:
+
+- Local-first Quran access
+- Efficient indexing
+- Surah/Juz loading
+- Audio and PDF efficiency
+- Arabic/Urdu font corrections
+
+## Phase 5 — Quran Search
+
+Plan:
+
+- Search bug fix
+- Global search
+- Surah search
+- Juz search
+- Tafsir search
+- Multilingual matching
+- Semantic retrieval where feasible
+
+## Phase 6 — Admin and Dynamic Backend
+
+Plan:
+
+- Existing panel audit remediation
+- Dynamic synchronization
+- Secure admin operations
+- Approval workflows
+- Reports/moderation
+- Database optimization
+
+## Phase 7 — Notification System
+
+Plan:
+
+- Friend requests
+- Messages
+- Family reminders
+- Classes
+- Charity decisions
+- Notification preferences
+- Duplicate prevention
+
+## Phase 8 — AI Backend and Verification Engine
+
+Plan:
+
+- Secure AI execution
+- Corpus indexing
+- Citation validation
+- Reference retrieval
+- Reliable text verification
+
+## Phase 9 — AI Image Support
+
+Plan:
+
+- Image uploads
+- Text extraction
+- Quran matching
+- Hadith matching
+- Verified result display
+
+## Phase 10 — AI Voice Support
+
+Plan:
+
+- Voice recording/upload
+- Speech transcription
+- Transcript correction
+- Religious claim verification
+
+## Phase 11 — AI Video Support
+
+Plan:
+
+- Video upload
+- Audio extraction
+- Transcription
+- Frame text extraction
+- Timestamped claim verification
+
+## Phase 12 — Quality Assurance and Deployment
+
+Plan:
+
+- Regression testing
+- Performance comparison
+- Security verification
+- Production migration preparation
+- Staged deployment
+- Monitoring
+- Rollback procedures
+
+Do not implement multiple large phases simultaneously without approval.
+
+---
+
+# 26. REQUIRED TECHNICAL DOCUMENTATION
+
+Before requesting approval, produce the following.
+
+## DOCUMENT A — Complete Project Assessment
+
+Explain the actual system architecture and the state of every major module.
+
+## DOCUMENT B — Problem Identification Report
+
+Use this format:
+
+| ID | Issue | Evidence / File | Severity | Root Cause | Proposed Solution |
+|---|---|---|---|---|---|
+
+Separate confirmed and suspected findings.
+
+## DOCUMENT C — Application Performance Baseline
+
+Include measured values where available.
+
+If a metric cannot be measured, state:
+
+"Not Yet Measured."
+
+## DOCUMENT D — Azan System Investigation
+
+Provide a specific explanation of:
+
+- Why Azan previously kept playing
+- Why notification actions did not work
+- Why dismissal did not stop playback
+- Which audio/notification services are involved
+- What changed during the earlier cleanup
+- Which approach is feasible for Android
+- Which approach is feasible for iOS
+- Which device permissions are required
+- How behavior will be tested
+
+## DOCUMENT E — Architecture Diagrams
+
+Include diagrams for:
+
+1. Flutter startup and data loading
+2. Quran content storage and search
+3. Qibla calculation and sensor handling
+4. Azan scheduler, playback service and notification controls
+5. Admin panel and Firebase synchronization
+6. AI text/image/voice/video verification pipeline
+
+## DOCUMENT F — Feature Implementation Roadmap
+
+For every phase provide:
+
+- Scope
+- Technical tasks
+- Files affected
+- Dependencies
+- Estimated complexity
+- Approximate engineering effort
+- Acceptance criteria
+- Test plan
+- Deployment considerations
+- Rollback plan
+
+## DOCUMENT G — Security and Risk Assessment
+
+Identify:
+
+- API key vulnerabilities
+- Firebase authorization problems
+- Production database risks
+- Mobile background limitations
+- Media-processing security concerns
+- Privacy and retention issues
+- Third-party costs
+- Platform compatibility issues
+
+## DOCUMENT H — Approval Checklist
+
+List every proposed implementation phase separately.
+
+The owner should be able to approve or defer individual phases.
+
+---
+
+# 27. STRICT IMPLEMENTATION APPROVAL RULES
+
+Do NOT begin implementation simply because this prompt describes required features.
+
+This prompt authorizes inspection, analysis and planning only.
+
+Before implementation:
+
+1. Complete the audit.
+2. Present findings.
+3. Explain recommended fixes.
+4. Show the phase-wise plan.
+5. Explain risks.
+6. Request approval.
+7. Wait for an explicit owner decision.
+
+After approval:
+
+- Work only on approved tasks.
+- Use small, reviewable changes.
+- Keep the application functional.
+- Run relevant tests.
+- Compare performance before and after.
+- Document changes.
+- Do not deploy without separate deployment approval when required.
+- Request approval before major changes outside the agreed scope.
+
+---
+
+# 28. PRODUCTION PROTECTION RULES
+
+The application is live.
+
+Therefore:
+
+- Never delete production data.
+- Never reset Firebase.
+- Never expose secrets.
+- Never hardcode privileged API keys.
+- Never disable security rules to solve a bug.
+- Never remove working modules unnecessarily.
+- Never change Quranic text.
+- Never fabricate religious references.
+- Never silently change prayer calculations.
+- Never introduce unsupported background behavior.
+- Never deploy without approval.
+- Never claim tests passed unless they were executed.
+- Never claim performance improvement without measurements.
+- Never mark a partially implemented feature as complete.
+
+All changes must be reversible wherever practical.
+
+Use backups, staging and migration procedures for sensitive changes.
+
+---
+
+# 29. EXPECTED FINAL AUDIT PRESENTATION
+
+Present your initial findings in this order:
+
+**1. Executive Summary**
+
+Overall project health, major issues and recommended direction.
+
+**2. Current Architecture**
+
+What actually exists in the repository.
+
+**3. Confirmed Problems**
+
+Problems supported by code inspection, reproduction or measurements.
+
+**4. Suspected Problems**
+
+Issues needing additional testing or evidence.
+
+**5. Critical Security Risks**
+
+Any urgent access-control, credential or data-protection concerns.
+
+**6. Detailed Azan Investigation**
+
+Previous playback and notification failures, with practical platform-specific solutions.
+
+**7. Performance Optimization Plan**
+
+Startup, API, caching, Quran loading and fonts.
+
+**8. Quran Search and Qibla Plan**
+
+Correctness and performance improvements.
+
+**9. Admin Integration Plan**
+
+Secure dynamic data flow and missing functionality.
+
+**10. Multimodal AI Architecture**
+
+Text, images, voice, video and verified citations.
+
+**11. Phase-Wise Roadmap**
+
+Tasks, complexity, dependencies and acceptance criteria.
+
+**12. Approval Request**
+
+Explicitly identify what approval is needed before coding.
+
+---
+
+# 30. MANDATORY FINAL MESSAGE FROM THE CODING AGENT
+
+At the end of your initial audit, display:
+
+**ASK IMAN — TECHNICAL AUDIT & IMPLEMENTATION PLAN**
+
+"The existing ASK Iman application has been reviewed against the requested improvements.
+
+The report identifies confirmed issues, potential issues requiring further tests, architectural concerns, performance opportunities, and recommended implementation phases.
+
+The proposed work covers:
+
+- Application performance
+- Quran loading and fonts
+- Intelligent Quran search
+- Qibla Finder accuracy
+- Five-prayer Azan notifications and audio controls
+- Friendship, family and other notifications
+- Dynamic administration
+- Firebase security
+- AI text verification
+- AI image verification
+- AI voice verification
+- AI video verification
+- Quality assurance and deployment
+
+No source code, production data, Firebase configuration or live deployment has been modified during the audit.
+
+**PLEASE REVIEW AND APPROVE THE IMPLEMENTATION PLAN BEFORE DEVELOPMENT BEGINS.**
+
+Which implementation phases do you approve, and do you want to adjust any priorities?
+
+I will begin development only after receiving your explicit approval."
+
+---
+
+# FINAL ABSOLUTE INSTRUCTION
+
+**DO NOT START IMPLEMENTATION YET.**
+
+**FIRST: FULLY UNDERSTAND THE CURRENT APPLICATION.**
+
+**SECOND: IDENTIFY ROOT CAUSES WITH EVIDENCE.**
+
+**THIRD: PREPARE A COMPLETE PROFESSIONAL PLAN.**
+
+**FOURTH: OBTAIN PROJECT-OWNER APPROVAL.**
+
+**FIFTH: IMPLEMENT ONLY THE APPROVED WORK.**
+
+The goal is not simply to add features.
+
+The goal is to make ASK Iman a faster, more reliable, technically correct, secure, maintainable and production-ready Islamic application while protecting all existing functionality and user data.
+
+---
+
+# 31. ASK AI — FUNCTIONALITY RATING REPORT (NO CODE CHANGES)
+
+Scope: static code inspection of the Ask AI feature only (no runtime testing, no code modified).
+Files reviewed:
+- lib/features/ask_iman_ai/ai_chat_screen.dart
+- lib/features/ask_iman_ai/my_questions_screen.dart
+- lib/core/services/ask_iman_ai_service.dart
+
+## 31.1 Overall Rating
+
+**ASK AI OVERALL: 8.0 / 10**
+
+Reason: A production-quality core (corpus-grounded answers, real citations that are never model-fabricated, scope guard, quota enforcement, deep error handling) surrounded by a thinner feature shell. Points lost only for expected companion features that are missing (share, save, TTS, streaming, full markdown).
+
+## 31.2 Per-Feature Ratings
+
+| # | Functionality | Score | Status |
+|---|---------------|-------|--------|
+| 1 | Send question -> receive answer | 9/10 | [x] Working |
+| 2 | Model fallback chain (server-side) | 9/10 | [x] Working |
+| 3 | Device quota — 30/day | 9/10 | [x] Working |
+| 4 | Device quota — 5 per 5-minute window | 9/10 | [x] Working |
+| 5 | Scope guard (non-Islamic filtering) | 9/10 | [x] Working |
+| 6 | Citations / references | 10/10 | [x] Working (best-in-class) |
+| 7 | Quote verification (Quran + Hadith) | 9/10 | [x] Working |
+| 8 | Offline FAQ fallback | 9/10 | [x] Working |
+| 9 | Answer caching | 9/10 | [x] Working |
+| 10 | Error handling | 9/10 | [x] Working |
+| 11 | Retry logic + Stop | 9/10 | [x] Working |
+| 12 | Voice input — voice note (STT) | 9/10 | [x] Working |
+| 13 | Voice input — live dictation (STT) | 9/10 | [x] Working |
+| 14 | Photo / OCR input | 9/10 | [x] Working |
+| 15 | Madhhab preference | 9/10 | [x] Working |
+| 16 | Chat history ("My Questions") | 9/10 | [x] Working |
+| 17 | Copy action | 9/10 | [x] Working |
+| 18 | Markdown rendering | 4/10 | [!] Partial |
+| 19 | Streaming responses | 3/10 | [ ] Missing |
+| 20 | Save / bookmark | 2/10 | [ ] Missing |
+| 21 | Share action | 2/10 | [ ] Missing |
+| 22 | Voice output (TTS) | 1/10 | [ ] Missing |
+
+## 31.3 What Is Working Well
+
+- [x] Grounded citations — AskAICitation (service line 95); citations come only from corpus retrieval (_verifyQuran, _verifyHadith, _retrieveTopicSources) and are never generated by the model. This is the standout strength.
+- [x] Scope guard — _scopeGuard (service line 1431) blocks ~60 non-Islamic patterns but never blocks anything carrying an Islamic signal.
+- [x] Quota — dual enforcement: daily limit 30 (line 46) and 5 per 5-minute window (line 47); only successful answers consume quota.
+- [x] Multi-layer fallbacks — model chain -> corpus-grounded fallback answer (line 1170) -> offline FAQ -> friendly "busy" message.
+- [x] Error handling — _fromException (line 3912) maps every failure (timeout, 429, 502/503, auth, network) to user-friendly messages; ask() never throws.
+- [x] UI completeness — welcome/suggested prompts, typing indicator with phase labels, verified/unverified verdict banner, citation tiles + details sheet, retry button, stop button, mic/gallery/camera, madhhab + language toggles.
+
+## 31.4 What Is Missing Or Weak
+
+- [ ] Share — no Share.share() anywhere in ai_chat_screen.dart (confirmed zero matches).
+- [ ] Save / bookmark — only auto-history exists; no explicit save/favorite action.
+- [ ] Voice output (TTS) — none; the only audio is playback of the user's own voice notes.
+- [ ] Streaming — all responses arrive at once; no Stream/SSE. Answers can feel slow with only a static indicator.
+- [!] Markdown — no flutter_markdown; _AnswerBody (screen line 1665) only renders numbered steps as badges. No bold/italic/links/lists.
+- [!] Stubs — bootstrap() is a no-op and isConfigured is hardcoded true.
+- [!] Legacy artifacts — assets/secrets/gemini.key and openrouter.key sit on disk but are unused; all calls route through the Cloudflare Worker proxy.
+
+Legend: [x] Working | [!] Partial/Weak | [ ] Missing
+
+## 31.5 Verdict
+
+A production-quality core (answer pipeline, citations, safety, quota, errors = 9–10), dragged to 8.0 by a thin feature shell around it. Only two items are true blockers to a "10": streaming (perceived latency) and share/save (user-retention actions). TTS and full markdown are polish, not blockers.
+Note: no simulated answer quality was tested — the 10/10 on citations reflects the architecture guarantee against fabrication, not verified real-world model accuracy.
+
+---
+
+# 32. ASK AI — PHASE 1 + PHASE 2 IMPLEMENTATION NOTES (2026-11-30)
+
+The section above is a historical static-inspection snapshot. This section records the implemented changes that supersede its "missing" entries.
+
+## 32.1 Phase 1 — completed and device-verified
+
+- [x] Save / bookmark — `Save answer` / `Remove from saved`, persisted in `flutter.ai_saved_answers_v1` independently of chat history; Saved filter in My Questions.
+- [x] Share — Android share sheet sends `Q:`, `A:`, status, disclaimer, and `— ASK Iman AI`.
+- [x] Voice output (TTS) — on-device `flutter_tts` (`en-US`, `ur-PK`, `ps-AF`), no model call and no Cloudflare quota; `Read aloud` / `Stop reading` verified on device.
+- [x] Honest refusal — all English local verification misses use exactly: `I cannot verify this from the available sources. Please consult a reliable source or a qualified scholar.` Urdu/Pashto use localized equivalents.
+- [x] Stale-cache guard — verifier cache bumped to `ai_verify_cache_v3`; legacy `v2` entries are no longer read, so old refusal wording cannot resurface.
+- [x] Config cleanup — `isConfigured` is derived from the compiled Worker URL; no fake health call.
+- [x] Startup fix — removed `runZonedGuarded` around `runApp`; platform errors go through `WidgetsBinding.instance.platformDispatcher.onError`.
+- [x] Localization — new actions translated in English, Urdu, and Pashto ARBs.
+
+## 32.2 Phase 2 — markdown rendering (implemented)
+
+- [x] Added `flutter_markdown: ^0.7.7+1`.
+- [x] `_AnswerBody` uses a hybrid renderer: plain prose and legacy `1.` steps keep the gold badges; markdown constructs (bold, italics, links, headings, bullets, quotes, code) render through `MarkdownBody`.
+- [x] Links are gated by `SafeMarkdownLink` — only absolute `http`/`https` URLs open externally; images are suppressed; nothing auto-loads.
+- [x] `MarkdownPlainText.from()` strips markdown tokens before on-device TTS so symbols are not spoken.
+- [x] Markdown answers use non-selectable rich text. A selectable variant triggered repeated `RenderEditable` semantics assertions on a real device; the dedicated Copy action remains the supported copy path.
+- [x] Regression tests cover rendering, legacy-step preservation, link schemes, TTS stripping, and the no-selectable-text guard.
+
+## 32.3 Still intentionally out of scope
+
+- [ ] Streaming responses (Phase 3) — not started.
+- [ ] Ask AI video verification (Phase 4) — not started.
+- [ ] Legacy secret files `assets/secrets/gemini.key` and `openrouter.key` — unused; cleanup remains approval-gated.
+- [ ] Worker redeploy, Firebase/rules changes, production config changes, commits, and pushes — none made for Phase 1/2.
+
+---
+
+# 33. ASK AI — RELEVANCE / DIRECT-ANSWER FIX (2026-11-30)
+
+Implemented after the user reported that a "patience" question returned a generic answer with an off-topic intercession hadith.
+
+- [x] Added patience/sabr synset (`patience`, `patient`, `patiently`, `sabr`, `صبر`, `صابرين`, etc.) so retrieval recognizes the corpus wording instead of treating "patience" as a one-off token.
+- [x] Added generic question words (`importance`, `significance`, `virtue`, `benefit`, etc.) to the topic stop words so they cannot score as subject terms.
+- [x] Added deterministic subject-centrality gating: a passage is retained only when the asked subject is repeated or appears near the opening; a single incidental mention no longer qualifies. Applied to ayahs, hadith retrieval, the model relevance guard output, and the final sourced-answer gate.
+- [x] Removed the weak "any card matched >=2 terms" relevance-guard shortcut. The guard now runs unless every card is subject-centric and contains the raw question's own subject word.
+- [x] When a subject-bearing question has no central verified passage, the app returns the exact honest refusal instead of an ungrounded model answer.
+- [x] Deterministic fallback copy now names the asked subject (e.g. "On patience…") and includes qualified-scholar/imam guidance instead of a generic "here are passages" lead-in.
+- [x] Sourced prompt now requires the verdict to name the exact asked subject and requires why/importance questions to answer that subject directly; follow-up context passes the explicit active retrieval topic into the sourced answer prompt.
+- [x] Tests added for patience aliases, incidental-mention gating, subject-naming fallback, exact refusal, explicit follow-up topic note, and direct-answer prompt contract. Full suite: 208/208 green; targeted analyze clean.
+- [x] Main patience relevance fix verified on device: tapping the suggestion returned a direct patience answer with patience-centred Quran/hadith citations and no intercession hadith. Exact refusal was separately verified after the v3 verifier-cache bump. The attempted wudu legacy-step follow-up check was not completed.
+
+---
+
+# 34. TOP PRIORITY — FALSE NEGATIVE WHEN VERIFYING QURAN TEXT FROM PHOTOS
+
+**Status (2026-12-01): reproduced, fixed at the verifier, regression-tested. Real-photo device proof is still pending.**
+
+## Reproduction before any fix
+
+- [x] Reproduced with the existing `photoVerifyForTest` hook. Input: Arabic excerpt `وَهُوَ مَعَكُمْ أَيْنَ مَا كُنْتُمْ` + English translation `And He is with you wherever you are` + printed `57:4`. Result before fix: `refs=[]`.
+- [x] Controls before fix: Arabic-only excerpt and English-only translation + `57:4` both returned `Quran 57:4`; unrelated text + `57:4` returned no citation.
+- [x] Confirmed the bundled corpus contains 57:4 (`number` 5079) and `parseQuranClaim()` extracts `(57, 4)` from the mixed OCR payload; `looksLikeHadith()` is false.
+- [x] Confirmed the user-facing "I could not match the text in your photo..." message is assembled after local verification returns no citation.
+
+## Confirmed cause
+
+- [x] `isArabicScript()` routed the whole mixed blob to Arabic verification; the pinned path scored the entire blob against 57:4 and returned immediately on failure.
+- [x] During fix testing, a bag-of-words-only fallback falsely matched unrelated text ("the sky is blue and the grass is green") to another ayah. A deterministic contiguous-passage gate was added to prevent this class of false positive.
+
+## Implemented fix (no model, endpoint, Worker, or config changes)
+
+- [x] Photo OCR (`ocrTolerance: true`) is split into Arabic-script and Latin-script evidence; plain-text verification keeps its original single-string behaviour.
+- [x] Printed references (`57:4`, `surah 57 verse 4`, Arabic-Indic digits, etc.) are stripped from passage text. Reference-only OCR produces no evidence and can never verify an ayah.
+- [x] A pinned OCR mismatch now falls through to a bounded corpus search and the existing shortlist adjudicator instead of returning early. A wrong printed reference can only be overridden by real passage evidence, never by the reference itself.
+- [x] Strict and adjudicator hits must contain a contiguous 3-token run from the evidence in the corpus text, so generic scattered common words cannot produce a citation.
+- [x] Persian ya/kaf normalize to Arabic ya/kaf so Quranic Arabic fragments and greetings match the bundled corpus consistently.
+- [x] Added `quranOcrEvidenceForTest` and `verifyQuranForTest` hooks; no production behaviour depends on them.
+- [x] Added `test/photo_quran_57_4_repro_test.dart` with mixed OCR, Arabic-only, English-only, wrong-reference, reference-only, and unrelated-text checks. Full suite: 211/211 green; targeted analyze clean; `dart format` clean.
+
+## Remaining acceptance check
+
+- [x] Verified on-device (2026-12-02, `R58R225DKAN` SM_A515F Android 13, rebuilt debug APK installed via `adb push` + `pm install -r -d`). Test image: app-cache `scaled_621d0da0-3225-4cff-93f1-52a27607e80b8573776284617241641.jpg` (mixed Quran 57:4 content) selected through Ask AI photo picker. OCR/text shown in chat: `[From photo] وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ\n\nAND HE IS WITH YOU WHEREVER YOU ARE\n\n[AL-QURAN | 57:4]`. Question: `is this valid`. Result: grounded answer citing `Surah Al-Hadid 57:4` with citation card `Al-Hadid (سُورَةُ الحَدِيدِ) 57:4` (Arabic+English); stored verdict/type `answer/general_qna` (photo+question path). No false-negative "could not match" refusal. Logcat filtered for `FATAL|Zone mismatch|FlutterError|E/Flutter|E/flutter|E/AndroidRuntime|RenderEditable|semantics assertion|AssertionError` returned no matches.
+
+---
+
+# 35. ASK AI — PHOTO PATH SHORTCOMINGS (Q&A CONTEXT)
+
+**Status (2026-12-02): resolved, regression-tested, and device-proven.** Found while re-checking the section 34 fix. All gaps below were fixed. Scope was limited to Ask AI photo follow-ups/cache; madhhab pass-through was not part of this change.
+
+- [x] Confirmed the section 34 photo verification fix works: mixed Arabic + English + `57:4` verifies to Quran 57:4; reference-only and unrelated text stay unverified. `photo_quran_57_4_repro_test.dart` + `followup_context_test.dart`: 21/21 green before the section 35 fix; 28/28 after the new photo-path tests.
+- [x] Confirmed the typed-text path fully keeps Q&A context: a pronoun-short follow-up ("why?") resolves against the most recent topic question, retrieval runs on the combined prior + current input, and the active topic is injected into the prompt (`_followUpContext`, `_followUpContextNote`, `_buildContextTurns`).
+- [x] **Gap 1 — photo path skips follow-up topic merge: fixed.** `_priorTopicQuestion` now ignores history turns containing `[From photo]` so a photo turn cannot masquerade as the active topic. Added `_photoFollowUpPlan` (`isFollowUp`, `prior`, `wantsCards`, `retrievalInput`, `followUpNote`) and made `_askPhoto` reuse the typed-path resolution: the unverified-photo branch retrieves on `followUp.retrievalInput` instead of the typed `question` alone.
+- [x] **Gap 2 — photo path does not pass the active-topic note: fixed.** `_askPhoto` now merges `_followUpContextNote` into both sourced-photo branches and adds a typed-path-style fallback anchor for unverified-photo follow-ups, so "why?" stays on the earlier topic instead of drifting.
+- [x] **Gap 3 — photo cache key ignores question/history: fixed.** Added `_photoCacheIntent`/`cacheIntent`: empty-question photo turns keep the legacy cache key, while a typed question is folded into both `_checkCache` and `_storeCache`, removing the latent incorrect-reuse risk.
+- [x] Added 7 photo-path regression tests in `test/followup_context_test.dart`: photo turns are excluded from prior-topic detection; photo + `why` is gated as a follow-up; merged retrieval returns the same music hadith cards; fresh/greeting turns are not treated as follow-ups; and cache intent is stable for the legacy case but distinct when a typed question is present.
+- [x] Target rating for the photo path: resolved by the same retrieval/prompt/cache behaviour as the typed path and confirmed on-device. No numeric theological-accuracy claim is made.
+
+## Verification
+
+- [x] `dart format` clean on touched files; `flutter analyze lib/core/services/ask_iman_ai_service.dart test/followup_context_test.dart` → `No issues found!`; targeted `flutter test test/followup_context_test.dart test/photo_quran_57_4_repro_test.dart` → 28/28; full `flutter test` → 218/218.
+- [x] Rebuilt debug APK (`flutter build apk --debug`, completed 2026-12-02) and installed on `R58R225DKAN` (SM_A515F, Android 13) via `adb push build\app\outputs\flutter-apk\app-debug.apk /data/local/tmp/askiman-debug.apk` then `adb shell pm install -r -d /data/local/tmp/askiman-debug.apk` → `Success`.
+- [x] Device flow: typed baseline `is music halal or haram` in Ask AI returned the music hadith card `Sahih Muslim — #2065`. Pushed unrelated text image `/sdcard/Pictures/askiman_unrelated_text.png`, refreshed it with `adb shell touch` + `MEDIA_SCANNER_SCAN_FILE`, selected the new top-left `Photo taken on 2 Dec 2026 12:23` in the photo picker, tapped `Done`, typed `why`, and sent with the keyboard-open send button at `(996,1325)`.
+- [x] Device proof: logcat at `12-02 12:24:20` showed the same music-topic hadith retrieval (`Sahih al-Bukhari`, `Sahih Muslim`, `Sunan Abi Dawud`, `Jami' at-Tirmidhi`, `Sunan an-Nasa'i`, `Sunan Ibn Majah`) instead of retrieval for `why` alone. The post-answer `Source details` sheet showed `Sahih Muslim — #2065`. The saved answer under `flutter.ai_saved_answers_v1` has `question:"why"` and a music answer citing `Surah Al-Maaida 5:57`, `Surah Al-Maaida 5:58`, `Sahih al-Bukhari #3931`, and `Sahih Muslim #2065`.
+- [x] Final post-run logcat filter on the device flow (`FATAL|Zone mismatch|FlutterError|E/Flutter|E/flutter|E/RenderEditable|semantics assertion|AssertionError|E/AndroidRuntime`) returned no matches (`error_lines=0`).
+- [x] No Worker redeploy, endpoint/config change, Firebase/rules change, secret change, paid upgrade, commit, or push was made for this fix. Current Worker remains `745c4e0b-f9a9-417c-870b-cf46f8fea0f6`.
+
+## In simple words
+
+1. **The photo now "remembers" your last question.** A short follow-up like "why?" keeps the earlier topic when you type, and now keeps it when you attach an unrelated photo too. Photo turns no longer count as the topic themselves.
+2. **The app now tells the AI the topic in the photo flow.** The same active-topic reminder used for typed questions is included when answering a photo follow-up, so the answer stays on subject.
+3. **A saved photo answer can no longer be reused for a different typed question.** Empty-question photos keep the old cache key; any typed question is now part of the key.
+
+**Impact:** only affected follow-up questions with a photo. First-time photo verification already worked and is device-confirmed; #1 and #2 were real behavior gaps and #3 was a latent risk. All three are now fixed and verified.

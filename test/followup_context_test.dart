@@ -116,6 +116,23 @@ void main() {
       expect(ctx.retrievalInput, 'why?');
     });
 
+    test('the sourced answer gets an explicit active-topic note', () {
+      final note = AskImanAiService.followUpContextNoteForTest('why?', [
+        user('is music halal or haram'),
+        ai('Music is debated among the scholars.'),
+      ]);
+      expect(note, contains('active topic'));
+      expect(note, contains('is music halal or haram'));
+      expect(note, contains('why?'));
+      expect(
+        AskImanAiService.followUpContextNoteForTest('salam', [
+          user('is music halal or haram'),
+          ai('...'),
+        ]),
+        isEmpty,
+      );
+    });
+
     test(
       'a follow-up works even when the prior question was several turns back',
       () {
@@ -158,6 +175,118 @@ void main() {
       },
       timeout: const Timeout(Duration(minutes: 3)),
     );
+  });
+
+  group('photo-path follow-up context', () {
+    Map<String, dynamic> photoUser(String question, String ocr) => {
+      'role': 'user',
+      'text': '$question\n\n[From photo] $ocr',
+      'ocrText': ocr,
+      'ts': 3000,
+    };
+
+    test('the current photo turn is not mistaken for the prior topic', () {
+      final ctx = AskImanAiService.followUpContextForTest('why?', [
+        user('is music halal or haram'),
+        ai('Music is debated among the scholars.'),
+        photoUser('why?', 'is music halal or haram'),
+      ]);
+      expect(ctx.isFollowUp, isTrue);
+      expect(ctx.prior, 'is music halal or haram');
+      expect(ctx.retrievalInput, contains('is music halal or haram'));
+      expect(ctx.retrievalInput, contains('why?'));
+    });
+
+    test('photo + short follow-up gates cards on the resolved topic', () {
+      final plan = AskImanAiService.photoFollowUpPlanForTest('why?', [
+        user('is music halal or haram'),
+        ai('...'),
+        photoUser('why?', 'random unrelated text'),
+      ]);
+      expect(plan.isFollowUp, isTrue);
+      expect(plan.wantsCards, isTrue);
+      expect(plan.retrievalInput, contains('is music halal or haram'));
+      expect(plan.retrievalInput, contains('why?'));
+      expect(plan.followUpNote, contains('active topic'));
+      expect(plan.followUpNote, contains('is music halal or haram'));
+    });
+
+    test(
+      'a photo follow-up retrieves the same relevant cards as typed text',
+      () async {
+        final plan = AskImanAiService.photoFollowUpPlanForTest('why?', [
+          user('is music halal or haram'),
+          ai('...'),
+          photoUser('why?', 'random unrelated text'),
+        ]);
+        expect(plan.wantsCards, isTrue);
+        final refs = await AskImanAiService.retrieveTopicSourcesForTest(
+          plan.retrievalInput,
+        );
+        if (refs == null) {
+          markTestSkipped('bundled corpus unavailable');
+          return;
+        }
+        expect(refs, isNotEmpty);
+        expect(
+          refs.where((r) => r.kind == 'hadith'),
+          isNotEmpty,
+          reason:
+              'a photo "why?" follow-up on music must keep the hadith cards',
+        );
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+
+    test('a fresh photo question is not treated as a follow-up', () {
+      final plan = AskImanAiService.photoFollowUpPlanForTest(
+        'what does the quran say about zakat',
+        [user('is music halal or haram'), ai('...')],
+      );
+      expect(plan.isFollowUp, isFalse);
+      expect(plan.followUpNote, isEmpty);
+      expect(plan.retrievalInput, 'what does the quran say about zakat');
+      expect(plan.wantsCards, isTrue);
+    });
+
+    test('a greeting with a photo is not a follow-up and wants no cards', () {
+      final plan = AskImanAiService.photoFollowUpPlanForTest('salam', [
+        user('is music halal or haram'),
+        ai('...'),
+      ]);
+      expect(plan.isFollowUp, isFalse);
+      expect(plan.followUpNote, isEmpty);
+      expect(plan.wantsCards, isFalse);
+    });
+
+    test('photo cache intent is stable for pure verification', () {
+      expect(
+        AskImanAiService.photoCacheIntentForTest('photo_quran_check', ''),
+        'photo_quran_check',
+      );
+      expect(
+        AskImanAiService.photoCacheIntentForTest('photo_quran_check', '   '),
+        'photo_quran_check',
+      );
+    });
+
+    test('photo cache intent folds in the typed question', () {
+      final a = AskImanAiService.photoCacheIntentForTest(
+        'photo_quran_check',
+        'is this valid',
+      );
+      final b = AskImanAiService.photoCacheIntentForTest(
+        'photo_quran_check',
+        'why?',
+      );
+      final aAgain = AskImanAiService.photoCacheIntentForTest(
+        'photo_quran_check',
+        'is this valid',
+      );
+      expect(a, startsWith('photo_quran_check|q:'));
+      expect(a, isNot(b));
+      expect(a, aAgain);
+    });
   });
 
   group('evidence coverage transparency', () {
@@ -208,6 +337,17 @@ void main() {
           contains('only one type is provided'),
           reason: 'never overclaim Quran+hadith when only one is cited',
         );
+      },
+    );
+
+    test(
+      'sourced prompt demands a direct answer to the exact asked subject',
+      () {
+        final sys = AskImanAiService.sourcedQnaSystemForTest();
+        expect(sys, contains('Name the exact subject'));
+        expect(sys, contains('why'));
+        expect(sys, contains('importance'));
+        expect(sys, contains('STAY ON THE ASKED SUBJECT'));
       },
     );
   });
