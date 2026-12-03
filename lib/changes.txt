@@ -2193,3 +2193,114 @@ The Tafsir feature is not broken, but it does not deliver what its labels promis
 | Web pages | Partial (Ask AI tile mislabeled, static Studies) | 7/10 |
 
 **Method caveat:** static code verification + automated suite only; not a manual device walkthrough. The tafseer conclusion is architectural (exact call path traced), so it is high-confidence.
+
+---
+
+# 37. DEVICE-CONFIRMED — QURAN TOP SEARCH BAR TEXT IS INVISIBLE (MOBILE FIXED)
+
+**Status (2026-12-03): reproduced on a real device, root cause confirmed, fixed mobile-only, regression-tested, and device-proven. No web changes.**
+
+## Reported symptom
+
+- [x] Typing into the Quran top search bar showed no readable text (reported as "abc" appearing like "-----"/blank).
+
+## Device reproduction before fix (SM-A515F, `R58R225DKAN`, Android 13)
+
+- [x] Installed debug APK `build\app\outputs\flutter-apk\app-debug.apk` (package `com.askiman.ask_iman`).
+- [x] Flow: Home → tutorial "Skip All" → bottom nav "Quran" → "START READING" (dismisses the Arabic Font Style sheet) → tap the top search bar at `(540, 279)` → `adb shell input text "abc"`.
+- [x] `uiautomator` dump (accessibility on) showed the field's semantic node: `class="android.widget.EditText" text="abc" password="false" focused="true"`. So the widget **did** hold the typed text — this was not a masking or input-transformation bug.
+- [x] Screenshot pixel analysis (`adb shell screencap` → `System.Drawing`) showed the search pill region rendering **opaque white (255,255,255)** over the dark-green header (`#1B4332`), with a **gold border** (top/bottom/left), and **zero dark ink pixels inside the field**. The typed white text was therefore invisible on the white pill.
+
+## Root cause
+
+- [x] The global theme sets a filled input style: `app_theme.dart:149-151` → `inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: inputFill, ...)`, where `inputFill = FigmaTokens.surfaceCard` (light/white) in the light theme (`app_theme.dart:33`), plus a gold `focusedBorder` (`app_theme.dart:165-169`).
+- [x] The Quran top search `TextField` (`quran_screen.dart`) set `style: TextStyle(color: Colors.white)` and `border: InputBorder.none`, but **did not set `filled: false` or a transparent `fillColor`**. It therefore inherited `filled: true` → opaque light background behind white text → invisible text; the gold focus border came from the theme.
+- [x] Why only this bar: the Juz search field (`juzz_tab.dart:537-555`) uses dark text (`AppColors.textDark`), so the same white fill is fine there. Every other field in the app also uses dark text.
+
+## Implemented fix (mobile only)
+
+- [x] Extracted the Quran search pill into `lib/features/quran/widgets/quran_search_bar.dart` and set `filled: false` plus `fillColor: Colors.transparent` so the field no longer inherits the theme's opaque white fill.
+- [x] Kept the intended translucent pill background, white text, white hint, search icon, and `InputBorder.none`; added `cursorColor: Colors.white` so the caret stays visible.
+- [x] Updated `lib/features/quran/quran_screen.dart` to use `QuranSearchBar`; no web files or web UI changed.
+- [x] Added `test/quran_search_bar_test.dart`, which pumps the widget under the real light theme and asserts the field's fill is disabled/transparent while its text remains white.
+
+## Verification
+
+- [x] `dart format` clean on touched files; targeted `flutter analyze` on the Quran screen, new widget, and new test → `No issues found!`.
+- [x] Targeted test `test/quran_search_bar_test.dart` → 1/1; full `flutter test` → **219/219 passed**.
+- [x] Bumped `pubspec.yaml` from `1.0.21+21` to **`1.0.22+22`**.
+- [x] Rebuilt debug APK (`flutter build apk --debug`), pushed to `/data/local/tmp/askiman-debug.apk`, and installed with `adb shell pm install -r -d` → `Success`.
+- [x] Device flow after fix: Home → Quran → dismissed Arabic Font Style with `START READING` → tapped search at `(540, 279)` → typed `abc`.
+- [x] `uiautomator` confirmed the focused field holds `text="abc"`; screenshot pixel analysis confirmed the search pill now renders dark green (`RGB 61,95,81`) instead of opaque white, with white text pixels present inside the field at the typed-text area. The invisible-white-on-white condition is gone.
+- [x] Final filtered logcat for the device flow (`FATAL|Zone mismatch|FlutterError|E/Flutter|E/flutter|E/RenderEditable|semantics assertion|AssertionError|E/AndroidRuntime`) → `error_lines=0`.
+
+## Test-housekeeping note
+
+- [x] TalkBack was temporarily enabled to read Flutter semantics for the earlier reproduction; it was reverted afterwards (`enabled_accessibility_services` deleted, `accessibility_enabled=0`). Temp screenshots/XML dumps were removed from the workspace.
+
+---
+
+# 38. NEW-LAPTOP / GITHUB ZIP MIGRATION CHECKLIST
+
+**Status (2026-12-03): documented. Source and non-secret build wrapper files are committed/pushed; secrets and signing material are deliberately excluded from Git.**
+
+Goal: download the GitHub ZIP on another laptop and build the app without manually copying source files. The one-time manual step is secure transfer of Firebase/signing secrets, which must never be committed.
+
+## Included in the GitHub ZIP
+
+- [x] Flutter/Dart source under `lib/`, tests under `test/`, platform source under `android/app/src` and `ios/Runner` (except generated/secret files listed below).
+- [x] `pubspec.yaml` and `pubspec.lock`; dependency versions are pinned by `pubspec.lock`.
+- [x] Tracked config: `.env.example`, `.firebaserc`, `firebase.json`, `firestore.indexes.json`, `firestore.rules`, `vercel.json`, `package-lock.json`, `lib/firebase_options.dart`.
+- [x] Backend source tracked in Git: `functions/` source and `workers/` source including `workers/wrangler.toml` and `workers/askiman_model.js`.
+- [x] Tracked assets, including the bundled Quran/hadith corpus files.
+- [x] Android Gradle wrapper files are now tracked: `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar`. They are not secrets; tracking them removes the need to copy them manually.
+
+## Transfer manually/securely — NOT in GitHub ZIP and NOT committed
+
+| File | Needed for | Note |
+|---|---|---|
+| `android/app/google-services.json` | Firebase on Android | Required for Firebase init/auth/Firestore/notifications. Deliberately ignored by `.gitignore`. |
+| `android/key.properties` | Release signing | Contains signing config/passwords. Deliberately ignored. |
+| `askiman_upload.keystore` | Release signing | Current `storeFile` referenced by `android/key.properties`. If you move it, update `key.properties` on the new laptop. |
+| `android/app/upload-keystore.jks` | Alternate keystore present locally | Only needed if you switch `key.properties` to use it. |
+| `.env`, `.env.local` | Backend/test scripts only | Not needed by the Flutter mobile app; `.env.example` is already in GitHub. Use a secure channel if needed. |
+| `assets/secrets/gemini.key`, `assets/secrets/openrouter.key` | Legacy/unused | Do not transfer unless a future task explicitly needs them. |
+| `upload_certificate.pem` | Play signing enrollment only | Not needed for normal builds. |
+| `ios/Runner/GoogleService-Info.plist` | Firebase on iOS | Not present locally; download from Firebase console only if building iOS. |
+
+Security rule: **never put these files in a public GitHub repo or ZIP.** Transfer them through a password manager, encrypted archive, private drive, or other secure channel.
+
+## Regenerate locally — do NOT copy from this laptop
+
+- `android/local.properties` — contains this machine's Android SDK path. Let Android Studio/Flutter create it on the new laptop.
+- `.dart_tool/`, `.flutter-plugins-dependencies`, `build/`, `android/.gradle/`, `.idea/`, `functions/node_modules/`, `.wrangler/`, `*.log` — generated caches/artifacts.
+- `ai_live_*_report.json` files — test artifacts, not app source.
+- `build\app\outputs\bundle\release\app-release.aab` — build output; transfer directly only if you want the prebuilt bundle. It is not in GitHub.
+
+## New-laptop setup
+
+```bash
+# 1. Install Flutter + Android Studio + Android SDK first.
+flutter doctor
+
+# 2. Unzip the GitHub ZIP, then place the secure files from the table above
+#    into the same relative paths.
+
+# 3. Fetch pinned dependencies.
+flutter pub get
+
+# 4. Debug build / run.
+flutter build apk --debug
+flutter run
+
+# 5. Release bundle (requires the signing files above).
+flutter build appbundle
+```
+
+If iOS is needed, add `ios/Runner/GoogleService-Info.plist`, open `ios/Runner.xcworkspace` in Xcode, and configure signing.
+
+## Result
+
+- **No manual source copying** is needed after the GitHub ZIP includes this commit.
+- **One-time secure transfer is still required** for Firebase/signing secrets; that is intentional and must not be committed.
+- Generated files are recreated on the new laptop instead of copied.

@@ -1,8 +1,7 @@
-gradle-wrapper.jar
+# Gradle wrapper files are tracked so a fresh checkout can build without
+# manually copying them from another machine.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/

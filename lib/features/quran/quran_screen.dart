@@ -7,6 +7,7 @@ import '../../shared/widgets/ask_iman_app_bar.dart';
 import '../../shared/widgets/tooltip_overlay.dart';
 import '../../core/services/tutorial_service.dart';
 import 'tabs/talawat_tab.dart';
+import 'widgets/quran_search_bar.dart';
 import 'tabs/translation_tab.dart';
 import 'tabs/tafseer_tab.dart';
 import 'tabs/ayah_tab.dart';
@@ -382,7 +383,7 @@ class QuranScreenState extends State<QuranScreen>
       ),
     );
   }
-  
+
   String _getCurrentTutorialId() {
     switch (_tc.index) {
       case 0:
@@ -399,7 +400,7 @@ class QuranScreenState extends State<QuranScreen>
         return 'tut_quran_talawat';
     }
   }
-  
+
   String _getCurrentTutorialTitle(BuildContext context) {
     final loc = AppLocalizations.of(context);
     switch (_tc.index) {
@@ -417,7 +418,7 @@ class QuranScreenState extends State<QuranScreen>
         return loc.translate('tutQuranTalawatTitle');
     }
   }
-  
+
   String _getCurrentTutorialDesc(BuildContext context) {
     final loc = AppLocalizations.of(context);
     switch (_tc.index) {
@@ -452,31 +453,10 @@ class QuranScreenState extends State<QuranScreen>
     return Container(
       color: AppColors.primaryDark,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Container(
-        height: 50,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(25),
-        ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (v) => setState(() => _searchQuery = v),
-          style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-          decoration: InputDecoration(
-            hintText: _searchHint(context),
-            hintStyle: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontFamily: 'Cairo',
-              fontSize: 14,
-            ),
-            prefixIcon: Icon(
-              Icons.search,
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 15),
-          ),
-        ),
+      child: QuranSearchBar(
+        controller: _searchController,
+        hintText: _searchHint(context),
+        onChanged: (v) => setState(() => _searchQuery = v),
       ),
     );
   }
