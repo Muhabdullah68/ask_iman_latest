@@ -2,11 +2,13 @@
 ## Full System Audit, Performance Optimization, Feature Enhancement, Backend Integration & Multimodal Islamic AI
 
 **Project Name:** ASK Iman — Your Divine Companion  
-**Current Reviewed Version:** 1.0.19+19  
-**Firebase Project ID:** ask-iman-prod  
-**Review Date:** November 20, 2026  
+**Current Reviewed Version:** 1.0.22+22
+**Firebase Project ID:** ask-iman-prod
+**Review Date:** December 3, 2026
 **Project Type:** Existing Live Islamic Lifestyle Application  
 **Status:** Production application, actively maintained, with 100+ commits
+
+**NEW LAPTOP TRANSFER:** If the user says “follow changes.txt” on a new laptop, go directly to **Section 39** and execute that runbook before doing any other task.
 
 ---
 
@@ -2304,3 +2306,430 @@ If iOS is needed, add `ios/Runner/GoogleService-Info.plist`, open `ios/Runner.xc
 - **No manual source copying** is needed after the GitHub ZIP includes this commit.
 - **One-time secure transfer is still required** for Firebase/signing secrets; that is intentional and must not be committed.
 - Generated files are recreated on the new laptop instead of copied.
+
+---
+
+# 39. AUTHORITATIVE NEW-LAPTOP FULL-FOLDER TRANSFER RUNBOOK (OPENCODE EXECUTION PLAN)
+
+**Status (2026-12-03): authoritative. This is the runbook to follow when the whole project folder is copied manually from one laptop to another.**
+
+**Trigger:** If the user says **“follow changes.txt”** on the new laptop, OpenCode must read this section first and execute it in order before doing any feature work, audit, refactor, deployment, or unrelated task.
+
+**Assumption:** The user copied the **complete project folder**, including hidden files, from the old laptop to the new laptop. If the user downloaded only the GitHub ZIP, use **Section 38** instead; the ZIP intentionally does not contain secrets/signing files.
+
+**Goal:** Make the copied project fully buildable, testable, installable, and usable on the new laptop with no missing source files, no stale absolute paths, no committed secrets, and no undocumented setup steps.
+
+**Important honesty note:** This runbook verifies that the project is functionally restored. It does **not** claim 100% theological accuracy or replace qualified scholarly review.
+
+## Hard rules for OpenCode
+
+- [ ] Do **not** change app features during this runbook. Restore and verify only.
+- [ ] Do **not** print the contents of `android/key.properties`, `android/app/google-services.json`, `.env`, `.env.local`, keystores, or any secret/key file. Check existence/boolean values only.
+- [ ] Do **not** commit, push, or upload secrets/signing/local machine files.
+- [ ] Do **not** run `git add -A` or `git add .` as part of this runbook. Stage explicit files only if a commit is requested.
+- [ ] Do **not** run `git clean -fdx`; it deletes ignored secret files such as `google-services.json`, `key.properties`, `.env`, and keystores.
+- [ ] Do **not** change Firebase rules/config, production config, `workers/wrangler.toml`, or redeploy the Worker/Functions.
+- [ ] Do **not** create new provider API keys or upgrade Firebase to Blaze. Ask AI uses Cloudflare Workers AI through `env.AI` and the compiled Worker endpoint.
+- [ ] Do **not** create a new keystore unless the user explicitly asks. A new keystore changes the app signing identity.
+- [ ] If a required check fails, stop and report the exact command/error. Do not guess or bypass the check.
+
+## Step 1 — Copy the complete folder, including hidden files
+
+Do this on the old laptop before the new-laptop work. Close Android Studio/Flutter first.
+
+```powershell
+# Example only. Replace old/new paths with the real paths.
+robocopy "C:\Users\OldUser\AndroidStudioProjects\ask_iman" "C:\Users\NewUser\AndroidStudioProjects\ask_iman" /E /COPY:DAT /DCOPY:DAT /R:1 /W:1
+if ($LASTEXITCODE -lt 8) { "copy_ok" } else { throw "robocopy failed with $LASTEXITCODE" }
+```
+
+- [ ] Copy the **whole folder**, not selected visible files.
+- [ ] Hidden files/folders must be included: `.git`, `.gitignore`, `.firebaserc`, `.metadata`, and any local secret files that exist on the old laptop.
+- [ ] A normal Explorer drag-copy can miss hidden files. Prefer `robocopy`, or enable “Show hidden items” and verify the list in Step 2.
+- [ ] Recommended new path: `C:\Users\<your-user>\AndroidStudioProjects\ask_iman`. Avoid OneDrive/sync folders and paths with spaces if possible.
+- [ ] OpenCode should run all later commands from the copied project root.
+
+## Step 2 — Confirm OpenCode is in the copied project root
+
+```powershell
+$root = (Get-Location).Path
+"root=$root"
+
+@(
+  'pubspec.yaml',
+  'pubspec.lock',
+  'lib\changes.txt',
+  'lib\main.dart',
+  '.gitignore',
+  '.metadata',
+  '.firebaserc',
+  'android\gradlew',
+  'android\gradlew.bat',
+  'android\gradle\wrapper\gradle-wrapper.jar',
+  'workers\askiman_model.js',
+  'workers\wrangler.toml',
+  'functions\index.js',
+  'android\app\google-services.json',
+  'android\key.properties',
+  'askiman_upload.keystore'
+) | ForEach-Object {
+  [pscustomobject]@{ Path = $_; Exists = (Test-Path $_) }
+}
+```
+
+- [ ] All source/config paths must exist.
+- [ ] `android\app\google-services.json`, `android\key.properties`, and `askiman_upload.keystore` must exist in a full-folder copy. If they do not, the copy missed hidden/ignored files; recopy or transfer them securely.
+- [ ] If `.git` is missing, recopy hidden files or clone from GitHub and then transfer secrets separately.
+- [ ] Do not print file contents here. Existence booleans are enough.
+
+## Step 3 — Verify the copied source version and Ask AI grounding markers
+
+```powershell
+Get-Content .\pubspec.yaml | Select-String -Pattern '^version:'
+
+Select-String -Path lib\core\services\ask_iman_ai_service.dart `
+  -SimpleMatch 'https://askiman-model.askiman.workers.dev' |
+  Select-Object -First 1 |
+  ForEach-Object { "worker_endpoint_present_line=$($_.LineNumber)" }
+
+Select-String -Path lib\core\services\ask_iman_ai_service.dart `
+  -SimpleMatch 'I cannot verify this from the available sources. Please consult a reliable source or a qualified scholar.' |
+  Select-Object -First 1 |
+  ForEach-Object { "exact_refusal_present_line=$($_.LineNumber)" }
+
+Test-Path lib\features\quran\widgets\quran_search_bar.dart
+Test-Path test\quran_search_bar_test.dart
+```
+
+- [ ] Expected version: `1.0.22+22`.
+- [ ] Expected Worker default endpoint: `https://askiman-model.askiman.workers.dev`.
+- [ ] The exact English refusal must be present in the source.
+- [ ] The Section 37 Quran search widget and its regression test must be present.
+- [ ] If any check fails, the copy is stale; copy the latest full folder again.
+
+## Step 4 — Install/verify the new laptop toolchain
+
+```powershell
+flutter --version
+dart --version
+java -version
+node --version
+adb version
+flutter doctor
+```
+
+- [ ] Install Flutter, Android Studio, Android SDK/platform tools, JDK 17-compatible Java, Node.js 18+, and Android platform-tools/ADB as needed.
+- [ ] `flutter doctor` must have no blocking issues before continuing.
+- [ ] If Android licenses are not accepted:
+
+```powershell
+flutter doctor --android-licenses
+```
+
+- [ ] If the Android SDK is not detected, configure it to the **new laptop's** SDK path, for example:
+
+```powershell
+flutter config --android-sdk "$env:LOCALAPPDATA\Android\Sdk"
+flutter doctor
+```
+
+## Step 5 — Delete stale generated files copied from the old laptop
+
+This is mandatory. Stale absolute paths and old caches cause Gradle/Flutter failures after a folder move.
+
+```powershell
+$generated = @(
+  '.dart_tool',
+  'build',
+  '.flutter-plugins-dependencies',
+  'android\.gradle',
+  'functions\node_modules',
+  '.wrangler',
+  'android\local.properties',
+  '.idea',
+  'linux\flutter\ephemeral',
+  '*.log'
+)
+
+foreach ($p in $generated) {
+  Get-Item $p -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+}
+
+"generated_cleanup_done=True"
+```
+
+- [ ] Do **not** delete `.git`.
+- [ ] Do **not** delete `android\app\google-services.json`.
+- [ ] Do **not** delete `android\key.properties`.
+- [ ] Do **not** delete `.env` or `.env.local` if they were copied.
+- [ ] Do **not** delete keystores.
+- [ ] Do **not** use `git clean -fdx`.
+
+## Step 6 — Repair `android/local.properties`
+
+`android/local.properties` was deleted in Step 5 because it contains the old laptop's SDK path.
+
+```powershell
+flutter pub get
+```
+
+- [ ] Confirm Flutter/Android Studio recreates `android\local.properties` with the **new laptop's** SDK path:
+
+```powershell
+Test-Path android\local.properties
+```
+
+- [ ] If it is still missing, open Android Studio once on the copied project, or create it manually with the new SDK path, for example:
+
+```properties
+sdk.dir=C:/Users/<your-user>/AppData/Local/Android/Sdk
+```
+
+- [ ] Never copy the old laptop's `local.properties`.
+
+## Step 7 — Verify secret/signing files without printing their contents
+
+```powershell
+$requiredSecure = @(
+  'android\app\google-services.json',
+  'android\key.properties',
+  'askiman_upload.keystore'
+)
+
+foreach ($p in $requiredSecure) {
+  [pscustomobject]@{ Path = $p; Exists = (Test-Path $p) }
+}
+```
+
+- [ ] `android/app/google-services.json` must exist and belong to package `com.askiman.ask_iman`. Check without printing the file:
+
+```powershell
+$gs = '.\android\app\google-services.json'
+if (-not (Test-Path $gs)) { throw 'Missing android/app/google-services.json' }
+$raw = Get-Content $gs -Raw
+if ($raw -notmatch '"package_name"\s*:\s*"com\.askiman\.ask_iman"') {
+  throw 'google-services.json package is not com.askiman.ask_iman'
+}
+'google_services_package_ok=True'
+```
+
+- [ ] `android/key.properties` must point `storeFile` to a keystore that exists on the new laptop. The copied file usually still contains the old absolute path. Update only `storeFile`; do not print passwords.
+
+```powershell
+# Default copied keystore. If you use android\app\upload-keystore.jks instead,
+# change this line before running the script.
+$keystorePath = (Resolve-Path '.\askiman_upload.keystore').Path
+
+$prop = '.\android\key.properties'
+if (-not (Test-Path $prop)) { throw 'Missing android/key.properties' }
+
+$lines = Get-Content $prop
+$updated = $false
+for ($i = 0; $i -lt $lines.Count; $i++) {
+  if ($lines[$i] -match '^storeFile\s*=') {
+    $lines[$i] = 'storeFile=' + ($keystorePath -replace '\\','/')
+    $updated = $true
+  }
+}
+if (-not $updated) { throw 'storeFile= line missing from android/key.properties' }
+Set-Content -Path $prop -Value $lines
+
+$storeLine = (Select-String -Path $prop -Pattern '^storeFile\s*=' | Select-Object -First 1).Line
+$store = ($storeLine -split '=',2)[1].Trim()
+if (-not (Test-Path $store)) { throw 'storeFile path does not exist' }
+'storeFile_path_exists=True'
+```
+
+- [ ] If `askiman_upload.keystore` was moved, set `$keystorePath` to its new absolute location.
+- [ ] Do not create a new keystore just to make the build pass; that changes signing identity.
+- [ ] Debug builds may not need signing, but a complete restored project must keep release signing working.
+
+## Step 8 — Verify secrets are not tracked by Git
+
+```powershell
+$secretPattern = '(google-services\.json|(^|/)key\.properties$|\.keystore$|\.jks$|(^|/)\.env$|local\.properties$|assets/secrets/.+\.(key|pem)$)'
+
+$trackedSecrets = git ls-files | Where-Object { $_ -match $secretPattern }
+if ($trackedSecrets) { throw 'Stop: secret-like paths are tracked by Git. Do not commit.' }
+'tracked_secret_paths=0'
+
+$stagedSecrets = git diff --cached --name-only | Where-Object { $_ -match $secretPattern }
+if ($stagedSecrets) {
+  git reset
+  throw 'Stop: secret-like paths were staged. They were unstaged; do not commit them.'
+}
+'staged_secret_paths=0'
+```
+
+- [ ] `.env.example` is allowed; it is tracked and non-secret.
+- [ ] If secret-like paths are tracked, stop and report. Do not continue committing.
+- [ ] If commits are requested later, stage explicit files only and repeat this staged-secret check before `git commit`.
+
+## Step 9 — Fetch dependencies and verify backend source tests
+
+```powershell
+flutter pub get
+```
+
+```powershell
+node --version
+
+Push-Location workers
+npm test
+Pop-Location
+```
+
+- [ ] `npm test` in `workers/` runs the deterministic Worker test (`node --test askiman_model.test.mjs`).
+- [ ] Do **not** run `npm run test:live*` unless the user explicitly asks and provides `ASKIMAN_MODEL_URL`.
+- [ ] Do **not** run `wrangler deploy` or `firebase deploy`.
+- [ ] Optional Cloud Functions validation:
+
+```powershell
+Push-Location functions
+npm install
+npm test
+Pop-Location
+```
+
+## Step 10 — Static and test verification
+
+```powershell
+flutter analyze
+flutter test
+```
+
+- [ ] `flutter analyze` must be clean. If it reports issues, record them and fix only migration-caused problems; do not start unrelated feature work.
+- [ ] `flutter test` must pass **219/219** for version `1.0.22+22`.
+- [ ] If the count is not 219, the source/dependencies are stale or the copied folder is incomplete.
+
+## Step 11 — Build debug APK and release AAB
+
+```powershell
+flutter build apk --debug
+flutter build appbundle
+```
+
+Expected outputs:
+
+```powershell
+Get-Item build\app\outputs\flutter-apk\app-debug.apk
+Get-Item build\app\outputs\bundle\release\app-release.aab
+```
+
+Validate the AAB is complete, not a partial/truncated file:
+
+```powershell
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$aab = (Resolve-Path 'build\app\outputs\bundle\release\app-release.aab').Path
+$zip = [System.IO.Compression.ZipFile]::OpenRead($aab)
+"aab_entries=$($zip.Entries.Count)"
+$zip.Dispose()
+```
+
+- [ ] Both builds must complete successfully.
+- [ ] If `bundleRelease` fails with signing errors, repair `android/key.properties` `storeFile` in Step 7. Do not create a new keystore unless explicitly approved.
+- [ ] If an AAB exists but fails to open as a ZIP, delete it and rebuild.
+
+## Step 12 — Device smoke test
+
+Skip this step only if no Android device is connected; in that case report **“device smoke not verified”** and do not claim device-proven status.
+
+```powershell
+adb devices -l
+```
+
+Install the debug APK:
+
+```powershell
+adb push build\app\outputs\flutter-apk\app-debug.apk /data/local/tmp/askiman-debug.apk
+adb shell pm install -r -d /data/local/tmp/askiman-debug.apk
+```
+
+Launch and clear logcat:
+
+```powershell
+adb logcat -c
+adb shell am force-stop com.askiman.ask_iman
+adb shell monkey -p com.askiman.ask_iman -c android.intent.category.LAUNCHER 1
+```
+
+### Required smoke flows
+
+- [ ] Home screen renders without a crash.
+- [ ] Bottom navigation shows Home/Quran/Ibadah/Streaks/Profile.
+- [ ] Quran → `START READING` → top search field is visible and accepts text.
+- [ ] Type `abc`; the field shows readable white text on the dark-green pill, not white-on-white.
+- [ ] Ask AI opens for a guest without signup/login.
+- [ ] Ask a normal Islamic question; the response must either be grounded or refuse. No provider API key setup should be required.
+- [ ] If a fiqh/ruling answer is given where madhhabs differ, it must be madhhab-aware and include qualified scholar/imam guidance.
+- [ ] For unavailable-source cases, the exact refusal is: `I cannot verify this from the available sources. Please consult a reliable source or a qualified scholar.` The Urdu/Pashto equivalent is: `میں اسے دستیاب ذرائع سے تصدیق نہیں کر سکتا۔ براہِ کرم کسی مستند ذریعے یا اہلِ علم سے مشورہ کریں۔`
+- [ ] Check filtered logcat for fatal/render/semantics errors:
+
+```powershell
+$appPid = (adb shell pidof com.askiman.ask_iman).Trim()
+"app_pid=$appPid"
+$errors = adb logcat -d --pid=$appPid -t 1200 |
+  Select-String -Pattern 'FATAL|Zone mismatch|FlutterError|E/Flutter|E/flutter|E/RenderEditable|semantics assertion|AssertionError|E/AndroidRuntime'
+"error_lines=$($errors.Count)"
+$errors | ForEach-Object { $_.Line }
+```
+
+- [ ] Expected: `error_lines=0`.
+
+## Step 13 — Acceptance criteria
+
+The migration is complete only when all of these are true:
+
+- [ ] Project root is the copied folder and `pubspec.yaml` is `1.0.22+22`.
+- [ ] Hidden files were copied; `.git`, `.gitignore`, `.firebaserc`, `.metadata`, and wrapper files exist.
+- [ ] Stale generated files were deleted and regenerated locally.
+- [ ] `android/local.properties` points to the new laptop's SDK path or was regenerated by Flutter.
+- [ ] `android/app/google-services.json`, `android/key.properties`, and the referenced keystore exist and were not printed.
+- [ ] `android/key.properties` `storeFile` points to an existing keystore on the new laptop.
+- [ ] No secret-like paths are tracked or staged by Git.
+- [ ] `flutter doctor` has no blocking issues.
+- [ ] `flutter pub get` succeeds.
+- [ ] Worker deterministic tests pass; no live tests or deploys were run.
+- [ ] `flutter analyze` reports no issues.
+- [ ] `flutter test` passes 219/219.
+- [ ] Debug APK and release AAB build successfully.
+- [ ] Device smoke flows pass, or device verification is explicitly reported as skipped.
+- [ ] No Firebase rules/config, production config, Worker deployment, or feature code was changed during migration.
+- [ ] No secrets were committed or pushed.
+
+## Step 14 — Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| Missing `.git`, `.firebaserc`, `.gitignore`, or secret files | Hidden files were not copied. Recopy using `robocopy`, or clone source and securely transfer secrets. |
+| Gradle says `sdk.dir` missing/wrong | Recreate `android/local.properties` on the new laptop. Do not copy the old one. |
+| Firebase init/auth/Firestore fails | Verify `android/app/google-services.json` exists and contains package `com.askiman.ask_iman` without printing the file. |
+| Release build signing fails | Update only `storeFile=` in `android/key.properties` to the copied keystore's new absolute path. Do not create a new keystore unless approved. |
+| `flutter test` count is not 219 | Wrong/stale source or dependencies. Recopy latest folder and run `flutter pub get`. |
+| Quran search text is invisible | Confirm `lib/features/quran/widgets/quran_search_bar.dart` exists, `quran_screen.dart` uses it, and version is `1.0.22+22`. |
+| Ask AI appears unconfigured/no endpoint | Check there is no `--dart-define=ASKIMAN_MODEL_URL=...` overriding the default. Expected default endpoint is `https://askiman-model.askiman.workers.dev`. Do not add provider keys. |
+| Ask AI answer is not grounded | Verify the exact refusal string is present and Worker source is copied. Do not redeploy unless explicitly asked. |
+| Worker tests fail | Verify `workers/askiman_model.js` and `workers/askiman_model.test.mjs` were copied and Node 18+ is installed. Do not run live tests/deploys. |
+| AAB is corrupt or cannot be opened as ZIP | Delete `build\app\outputs\bundle\release\app-release.aab` and rerun `flutter build appbundle`. |
+| Git shows secret-like tracked/staged files | Stop. Unstage with `git reset`; never commit them. Report the paths without printing contents. |
+| No device is connected | Report build/test verification only; explicitly say device smoke was skipped. |
+
+## Step 15 — Final report OpenCode must give the user
+
+After execution, report:
+
+- [ ] New project root path.
+- [ ] `pubspec.yaml` version.
+- [ ] Which generated folders were deleted/regenerated.
+- [ ] Whether secret/signing paths exist, without showing contents.
+- [ ] `flutter doctor` result.
+- [ ] `flutter pub get` result.
+- [ ] `flutter analyze` result.
+- [ ] `flutter test` pass count.
+- [ ] Worker test result.
+- [ ] Debug APK and release AAB paths/sizes.
+- [ ] Connected device ID and smoke-flow result, or explicit “device smoke not verified”.
+- [ ] Confirmation that no secrets were committed/unprinted and no deploy/config changes were made.
+- [ ] Any blocker with the exact command and error.
+
+**End condition:** Only report “fully functional on the new laptop” when Step 13 is fully satisfied. Otherwise report exactly what remains blocked.
