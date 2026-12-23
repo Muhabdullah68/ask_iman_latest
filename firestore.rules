@@ -45,15 +45,30 @@ service cloud.firestore {
     // ── Charity Donations ────────────────────────────────────────────────
     match /charity_donations/{docId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      // Donors may only file a pending donation under their own uid;
+      // only an admin can record one directly (e.g. an approved offline gift).
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.status == 'pending');
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     // ── Charity Requests ─────────────────────────────────────────────────
     match /charity_requests/{docId} {
-      allow read: if true;
-      allow create: if true;
+      // Requests hold CNIC images, addresses and bank details: only the
+      // applicant and admins may read them. Public "active" requests (posted
+      // by admins) stay visible to everyone, including guests.
+      allow read: if isAdmin()
+        || resource.data.status == 'active'
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      // Applicants must be signed in, file under their own uid, and start
+      // as pending; admins may post requests directly.
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.status == 'pending');
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
