@@ -1587,6 +1587,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 15,
@@ -1596,6 +1598,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
                 ),
                 Text(
                   subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 11,
@@ -1662,14 +1666,6 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 6),
-          _fontBtn('−', () {
-            if (_fontSize > 20) setState(() => _fontSize -= 2);
-          }),
-          const SizedBox(width: 6),
-          _fontBtn('+', () {
-            if (_fontSize < 48) setState(() => _fontSize += 2);
-          }),
         ],
       ),
     );
@@ -1689,16 +1685,60 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
           color: AppColors.bgWhite,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Text Size',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                _sheetSizeBtn(Icons.remove, () {
+                  if (_fontSize > 20) {
+                    setState(() => _fontSize -= 2);
+                    setSheetState(() {});
+                  }
+                }),
+                SizedBox(
+                  width: 48,
+                  child: Text(
+                    '${_fontSize.round()}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                _sheetSizeBtn(Icons.add, () {
+                  if (_fontSize < 48) {
+                    setState(() => _fontSize += 2);
+                    setSheetState(() {});
+                  }
+                }),
+              ],
+            ),
+            const SizedBox(height: 20),
             const Text(
               'Choose Arabic Font',
               style: TextStyle(
@@ -1795,9 +1835,26 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
             const SizedBox(height: 20),
           ],
         ),
+          ),
+        ),
+      ),
       ),
     );
   }
+
+  Widget _sheetSizeBtn(IconData icon, VoidCallback onTap) => Material(
+    color: AppColors.primaryDark.withValues(alpha: 0.08),
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(icon, color: AppColors.primaryDark, size: 20),
+      ),
+    ),
+  );
 
   Widget _langBtn(String label, bool active) => GestureDetector(
     onTap: () => setState(() => _showUrdu = (label == 'اردو')),
@@ -1814,30 +1871,6 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
           fontSize: 10,
           fontWeight: FontWeight.w800,
           color: active ? AppColors.primaryDarkest : AppColors.textGreenMuted,
-        ),
-      ),
-    ),
-  );
-
-  Widget _fontBtn(String label, VoidCallback fn) => GestureDetector(
-    onTap: fn,
-    child: Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: AppColors.primaryMid,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: AppColors.gold,
-            height: 1.0,
-          ),
         ),
       ),
     ),

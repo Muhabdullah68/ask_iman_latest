@@ -98,7 +98,7 @@ class QuranPrefetcher {
   /// Hook for surah tiles: fire on hover and on pointer-down.
   static void onIntent(int num) {
     if (num < 1 || num > 114) return;
-    // Deliberately not awaited â€” this must never delay the tap.
+    // Deliberately not awaited — this must never delay the tap.
     // Deliberately not awaited — this must never delay the tap.
   }
 

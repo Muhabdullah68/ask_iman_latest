@@ -1,23 +1,23 @@
 // lib/features/ibadah/ibadah_screen.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────────────────────
 // IBADAH SCREEN
 //
 // Sections:
-//   1. Next Prayer hero banner  â€” live countdown
-//   2. All 5 prayers list       â€” highlights next prayer
-//   3. Hijri Calendar           â€” replaces old "Ibadah Tools" grid
-//        â€¢ Today's Hijri date (large display)
-//        â€¢ Current Hijri month mini-calendar
-//        â€¢ Upcoming Islamic occasions
-//   4. Quick Tools              â€” Qiblah & Tasbeeh (2-item row)
-//   5. Sunnah Times             â€” Midnight, Last Third
-//   6. Prayer Settings          â€” Madhab only (4 options), Notifications
+//   1. Next Prayer hero banner  — live countdown
+//   2. All 5 prayers list       — highlights next prayer
+//   3. Hijri Calendar           — replaces old "Ibadah Tools" grid
+//        • Today's Hijri date (large display)
+//        • Current Hijri month mini-calendar
+//        • Upcoming Islamic occasions
+//   4. Quick Tools              — Qiblah & Tasbeeh (2-item row)
+//   5. Sunnah Times             — Midnight, Last Third
+//   6. Prayer Settings          — Madhab only (4 options), Notifications
 //
 // Changes from previous version:
-//   â€¢ "Ibadah Tools" 4-item grid replaced by full Hijri calendar section
-//   â€¢ "Calculation Method" removed from settings (fixed to Umm Al-Qura)
-//   â€¢ Madhab now shows all 4: Hanafi, Maliki, Shafi'i, Hanbali
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+//   • "Ibadah Tools" 4-item grid replaced by full Hijri calendar section
+//   • "Calculation Method" removed from settings (fixed to Umm Al-Qura)
+//   • Madhab now shows all 4: Hanafi, Maliki, Shafi'i, Hanbali
+// ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -104,9 +104,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   // 1. Next Prayer Banner
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildNextPrayerBanner(BuildContext context) {
     final sw = MediaQuery.of(context).size.width;
     final next = _svc.nextPrayerInfo;
@@ -290,9 +290,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   // 2. Prayers List
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildPrayersList() {
     final prayers = _svc.todayPrayers;
     final hijri = HijriDate.today;
@@ -419,7 +419,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
             CircularProgressIndicator(color: AppColors.gold),
             SizedBox(height: 12),
             Text(
-              'Calculating prayer timesâ€¦',
+              'Calculating prayer times…',
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 13,
@@ -473,9 +473,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // 3. Hijri Calendar â€” classy interactive redesign
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
+  // 3. Hijri Calendar — classy interactive redesign
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildHijriCalendar() {
     final today = HijriDate.today;
 
@@ -496,7 +496,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // â”€â”€ Section heading row â”€â”€
+          // ── Section heading row ──
           Row(
             children: [
               const Text(
@@ -532,7 +532,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
           ),
           const SizedBox(height: 14),
 
-          // â”€â”€ Unified dark calendar card â”€â”€
+          // ── Unified dark calendar card ──
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -551,7 +551,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
             ),
             child: Column(
               children: [
-                // â”€â”€ Top hero: today's date â”€â”€
+                // ── Top hero: today's date ──
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: Row(
@@ -626,7 +626,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
                   ),
                 ),
 
-                // â”€â”€ Thin gold divider â”€â”€
+                // ── Thin gold divider ──
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -646,7 +646,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
                   ),
                 ),
 
-                // â”€â”€ Month navigation â”€â”€
+                // ── Month navigation ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
@@ -706,7 +706,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
 
                 const SizedBox(height: 14),
 
-                // â”€â”€ Day-of-week headers â”€â”€
+                // ── Day-of-week headers ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
@@ -738,13 +738,13 @@ class _IbadahScreenState extends State<IbadahScreen> {
 
                 const SizedBox(height: 6),
 
-                // â”€â”€ Day grid â”€â”€
+                // ── Day grid ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: _buildMonthGrid(today),
                 ),
 
-                // â”€â”€ Selected-day tooltip (animates in below the grid) â”€â”€
+                // ── Selected-day tooltip (animates in below the grid) ──
                 AnimatedSize(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
@@ -764,14 +764,14 @@ class _IbadahScreenState extends State<IbadahScreen> {
 
           const SizedBox(height: 20),
 
-          // â”€â”€ Upcoming Islamic occasions â”€â”€
+          // ── Upcoming Islamic occasions ──
           _buildIslamicOccasions(today),
         ],
       ),
     );
   }
 
-  // â”€â”€ Small nav button helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Small nav button helper ──────────────────────────────────────────────
   Widget _calNavBtn(IconData icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
@@ -788,7 +788,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â”€â”€ Day tooltip that appears below the grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Day tooltip that appears below the grid ──────────────────────────────
   Widget _buildDayTooltip(int day, HijriDate today, String? occasionName) {
     final isToday =
         day == today.day &&
@@ -1209,7 +1209,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${hDate.formatted}  Â·  $gregFormatted',
+                          '${hDate.formatted}  ·  $gregFormatted',
                           style: TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 11,
@@ -1277,7 +1277,7 @@ class _IbadahScreenState extends State<IbadahScreen> {
           );
         }),
 
-        // â”€â”€ Show more / show less button â”€â”€
+        // ── Show more / show less button ──
         if (sorted.length > 2)
           GestureDetector(
             onTap: () => setState(() => _showAllOccasions = !_showAllOccasions),
@@ -1377,9 +1377,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     return DateTime(yy, mm, dd);
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   // 4. Quick Tools (Qiblah + Tasbeeh only)
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildQuickTools(BuildContext context) {
     final loc = AppLocalizations.of(context);
     return Padding(
@@ -1514,9 +1514,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   // 5. Sunnah Times
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildSunnahTimes() {
     if (_svc.sunnahTimes == null) return const SizedBox.shrink();
     final midnight = DateFormat(
@@ -1614,9 +1614,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
     );
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // 6. Settings Strip â€” Madhab + Notifications only
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════════════════════
+  // 6. Settings Strip — Madhab + Notifications only
+  // ══════════════════════════════════════════════════════════════════════════
   Widget _buildSettingsStrip(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1750,9 +1750,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
   }
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════════════════════
 // PRAYER ROW
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════════════════════
 class _PrayerRow extends StatelessWidget {
   final PrayerInfo prayer;
   final bool showDivider;
@@ -1867,9 +1867,9 @@ class _PrayerRow extends StatelessWidget {
   }
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// MADHAB PICKER SHEET  â€” 4 schools with descriptions
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════════════════════
+// MADHAB PICKER SHEET  — 4 schools with descriptions
+// ══════════════════════════════════════════════════════════════════════════════
 class _MadhabPickerSheet extends StatelessWidget {
   final String selected;
   final void Function(String) onSelect;
@@ -1877,13 +1877,13 @@ class _MadhabPickerSheet extends StatelessWidget {
 
   static const _descriptions = {
     'Hanafi':
-        "Asr begins when shadow = 2Ã— object length. Named after Imam Abu Hanifa.",
+        "Asr begins when shadow = 2× object length. Named after Imam Abu Hanifa.",
     'Maliki':
-        "Asr begins when shadow = 1Ã— object length. Named after Imam Malik.",
+        "Asr begins when shadow = 1× object length. Named after Imam Malik.",
     "Shafi'i":
-        "Asr begins when shadow = 1Ã— object length. Named after Imam al-Shafi'i.",
+        "Asr begins when shadow = 1× object length. Named after Imam al-Shafi'i.",
     'Hanbali':
-        "Asr begins when shadow = 1Ã— object length. Named after Imam Ahmad ibn Hanbal.",
+        "Asr begins when shadow = 1× object length. Named after Imam Ahmad ibn Hanbal.",
   };
 
   @override

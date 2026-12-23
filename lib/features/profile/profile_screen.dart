@@ -19,7 +19,7 @@ import '../charity/my_charity_screen.dart';
 import '../ask_iman_ai/ai_chat_screen.dart';
 import '../ask_iman_ai/my_questions_screen.dart';
 
-// â”€â”€â”€ PROFILE SCREEN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── PROFILE SCREEN ──────────────────────────────────────────────────────────
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -233,7 +233,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            user.bio.isEmpty ? 'Stay consistent in your Deen ðŸŒ™' : user.bio,
+            user.bio.isEmpty ? 'Stay consistent in your Deen 🌙' : user.bio,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: 'Cairo',
@@ -245,11 +245,11 @@ class ProfileScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _headerStat('ðŸ”¥', '${user.streakCount}', 'STREAK'),
+              _headerStat('🔥', '${user.streakCount}', 'STREAK'),
               _verticalDivider(),
-              _headerStat('ðŸ“–', '75%', 'QURAN'),
+              _headerStat('📖', '75%', 'QURAN'),
               _verticalDivider(),
-              _headerStat('ðŸ•Œ', '92%', 'NAMAZ'),
+              _headerStat('🕌', '92%', 'NAMAZ'),
             ],
           ),
           const SizedBox(height: 24),
@@ -410,7 +410,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'No sign-in needed â€” progress is saved on this device. '
+                  'No sign-in needed — progress is saved on this device. '
                   'Sign in anytime to keep it in the cloud.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -550,7 +550,7 @@ class ProfileScreen extends StatelessWidget {
       _actionRow(
         Icons.language_rounded,
         loc.translate('appLanguage'),
-        'English / Ø§Ø±Ø¯Ùˆ / Ù¾ÚšØªÙˆ',
+        'English / اردو / پښتو',
         onTap: () => _showLanguageDialog(context),
       ),
       _actionRow(
@@ -1096,7 +1096,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Made with â¤ï¸ for the Ummah',
+              'Made with ❤️ for the Ummah',
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 11,
@@ -1153,19 +1153,19 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 _languageTile(
                   loc.translate('english'),
-                  'ðŸ‡¬ðŸ‡§',
+                  '🇬🇧',
                   const Locale('en'),
                   ctx,
                 ),
                 _languageTile(
                   loc.translate('urdu'),
-                  'ðŸ‡µðŸ‡°',
+                  '🇵🇰',
                   const Locale('ur'),
                   ctx,
                 ),
                 _languageTile(
                   loc.translate('pashto'),
-                  'ðŸ‡¦ðŸ‡«',
+                  '🇦🇫',
                   const Locale('ps'),
                   ctx,
                 ),
@@ -1290,7 +1290,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-// â”€â”€â”€ EDIT PROFILE SCREEN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── EDIT PROFILE SCREEN ─────────────────────────────────────────────────────
 class EditProfileScreen extends StatefulWidget {
   final AppUser user;
   const EditProfileScreen({super.key, required this.user});

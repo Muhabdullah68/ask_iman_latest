@@ -4064,8 +4064,10 @@ class _TafsirVerseCard extends StatelessWidget {
       children: [
         _PlayAudioButton(onTap: () => QuranAudioService().playAyah(surah, ayahNum)),
         const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 10,
           children: [
             _VerseActionIcon(
               icon: Icons.copy_rounded,
@@ -4076,13 +4078,11 @@ class _TafsirVerseCard extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(width: 16),
             _VerseActionIcon(
               icon: Icons.share_rounded,
               label: 'Share',
               onTap: () {},
             ),
-            const SizedBox(width: 16),
             _VerseActionIcon(
               icon: Icons.bookmark_border_rounded,
               label: 'Bookmark',
@@ -5126,27 +5126,26 @@ class _ActionCirclesColumn extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 10,
           children: [
             _CircularActionIcon(
               icon: Icons.play_arrow_rounded,
               label: 'Play',
               onTap: () => QuranAudioService().playAyah(surah, ayahNum),
             ),
-            const SizedBox(width: 14),
             _CircularActionIcon(
               icon: Icons.copy_rounded,
               label: 'Copy',
               onTap: () {},
             ),
-            const SizedBox(width: 14),
             _CircularActionIcon(
               icon: Icons.bookmark_border_rounded,
               label: 'Save',
               onTap: () {},
             ),
-            const SizedBox(width: 14),
             _CircularActionIcon(
               icon: Icons.share_rounded,
               label: 'Share',

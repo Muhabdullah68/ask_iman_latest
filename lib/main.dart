@@ -30,7 +30,7 @@ void main() async {
   debugPrint('MAIN: Starting...');
   WidgetsFlutterBinding.ensureInitialized();
   // Report (and contain) any framework error so a bug never hard-crashes the
-  // app into the "app has stopped" dialog â€” it's logged for diagnosis instead.
+  // app into the "app has stopped" dialog — it's logged for diagnosis instead.
   FlutterError.onError = (details) {
     debugPrint('MAIN: FlutterError: ${details.exception}\n${details.stack}');
   };
@@ -275,15 +275,15 @@ class AskImanApp extends StatelessWidget {
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// ðŸ”’ HIDDEN ADMIN ROUTE GUARD â€” /secret-admin-dashboard
+// ──────────────────────────────────────────────────────────────
+// 🔒 HIDDEN ADMIN ROUTE GUARD — /secret-admin-dashboard
 // NEVER link to this route from any UI. Admin must memorize URL.
 // Protection layers:
 //   1. Signed in check
 //   2. Firestore user doc `role == admin` check (double-check with auth UID)
 //   3. Fallback: redirect to home with silent snackbar on fail
 // Firestore Security Rules must ALSO enforce the role check.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ──────────────────────────────────────────────────────────────
 const String _kHiddenAdminRouteName = '/secret-admin-dashboard';
 
 Route<dynamic>? _adminSecretRouteGuard(RouteSettings settings) {

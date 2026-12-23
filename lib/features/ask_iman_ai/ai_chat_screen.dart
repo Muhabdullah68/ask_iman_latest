@@ -2102,13 +2102,13 @@ class _AiBubble extends StatelessWidget {
                   ),
                   icon: Icon(
                     isSaved ? Icons.bookmark : Icons.bookmark_outline,
-                    size: 16,
+                    size: 18,
                     color: isSaved ? AppColors.goldDark : AppColors.textGrey,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                    width: 36,
+                    height: 36,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -2117,13 +2117,13 @@ class _AiBubble extends StatelessWidget {
                   tooltip: loc.translate('aiShareAnswer'),
                   icon: const Icon(
                     Icons.share_outlined,
-                    size: 16,
+                    size: 18,
                     color: AppColors.textGrey,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                    width: 36,
+                    height: 36,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -2136,13 +2136,13 @@ class _AiBubble extends StatelessWidget {
                     isSpeaking
                         ? Icons.stop_circle_outlined
                         : Icons.volume_up_outlined,
-                    size: 16,
+                    size: 18,
                     color: isSpeaking ? AppColors.goldDark : AppColors.textGrey,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                    width: 36,
+                    height: 36,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -2151,13 +2151,13 @@ class _AiBubble extends StatelessWidget {
                   tooltip: loc.translate('aiCopyAnswer'),
                   icon: const Icon(
                     Icons.copy_rounded,
-                    size: 16,
+                    size: 18,
                     color: AppColors.textGrey,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                    width: 36,
+                    height: 36,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),

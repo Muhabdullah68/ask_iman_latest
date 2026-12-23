@@ -573,8 +573,8 @@ class _DonationsTab extends StatelessWidget {
                       ],
                     ),
                     const Divider(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    Wrap(
+                      alignment: WrapAlignment.end,
                       children: [
                         _iconBtn(Icons.copy, AppColors.textGrey, () {
                           Clipboard.setData(ClipboardData(text: docId));
@@ -967,8 +967,8 @@ class _CausesTab extends StatelessWidget {
                       ),
                     ],
                     const Divider(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
                       children: [
                         _iconBtn(
                           Icons.visibility,
@@ -1461,7 +1461,10 @@ class _RequestsTab extends StatelessWidget {
                 side: BorderSide(color: AppColors.borderLight),
               ),
               margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              ListTile(
                 leading: Icon(statusIcon, color: statusColor, size: 28),
                 title: Text(
                   d['title'] ?? '',
@@ -1474,9 +1477,11 @@ class _RequestsTab extends StatelessWidget {
                   'Status: $status | $proofCount images',
                 ),
                 isThreeLine: true,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: _actionWrap(
+                  [
                     _iconBtn(Icons.visibility, AppColors.primaryMid, () {
                       _showRequestDetail(context, d, docId);
                     }, 'View Details'),
@@ -1501,6 +1506,8 @@ class _RequestsTab extends StatelessWidget {
                     }, 'Copy ID'),
                   ],
                 ),
+              ),
+                ],
               ),
             );
           },
@@ -2286,8 +2293,8 @@ class _ClassesTabState extends State<_ClassesTab> {
                             ),
                           ],
                           const Divider(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          Wrap(
+                            alignment: WrapAlignment.spaceEvenly,
                             children: [
                               _iconBtn(
                                 Icons.visibility,
@@ -2655,7 +2662,10 @@ class _UsersTabState extends State<_UsersTab> {
                         side: BorderSide(color: AppColors.borderLight),
                       ),
                       margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                      ListTile(
                         leading: CircleAvatar(
                           backgroundColor: isBlocked
                               ? AppColors.error.withValues(alpha: 0.2)
@@ -2681,9 +2691,11 @@ class _UsersTabState extends State<_UsersTab> {
                           'ID: $docId',
                         ),
                         isThreeLine: true,
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                        child: _actionWrap(
+                          [
                             _iconBtn(
                               Icons.visibility,
                               AppColors.primaryMid,
@@ -2722,6 +2734,8 @@ class _UsersTabState extends State<_UsersTab> {
                             ),
                           ],
                         ),
+                      ),
+                        ],
                       ),
                     );
                   },
@@ -3134,8 +3148,8 @@ class _EnrollmentCard extends StatelessWidget {
             ),
             if (status == 'pending') ...[
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
                 children: [
                   _iconBtn(
                     Icons.check_circle,
@@ -3542,8 +3556,8 @@ class _TeacherAppCard extends StatelessWidget {
             ],
             if (status == 'pending') ...[
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
                 children: [
                   _iconBtn(
                     Icons.check_circle,
@@ -3727,8 +3741,17 @@ Widget _iconBtn(
     color: color,
     onPressed: onPressed,
     tooltip: tooltip,
-    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-    padding: const EdgeInsets.all(4),
+    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+    padding: const EdgeInsets.all(8),
+  );
+}
+
+/// Action icons laid out below a list tile so they never squeeze the title
+/// and wrap onto a second line on narrow phones.
+Widget _actionWrap(List<Widget> children) {
+  return Wrap(
+    alignment: WrapAlignment.end,
+    children: children,
   );
 }
 

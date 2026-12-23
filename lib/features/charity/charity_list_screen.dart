@@ -203,8 +203,10 @@ class _CharityListScreenState extends State<CharityListScreen>
     required String label,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return Expanded(
+      child: GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Column(
         children: [
           Container(
@@ -218,6 +220,9 @@ class _CharityListScreenState extends State<CharityListScreen>
           const SizedBox(height: 6),
           Text(
             label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Cairo',
               fontSize: 11,
@@ -226,6 +231,7 @@ class _CharityListScreenState extends State<CharityListScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }
