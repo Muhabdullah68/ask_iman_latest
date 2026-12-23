@@ -28,7 +28,7 @@ class CommunityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Community - Classes, Groups & Charity Ask Iman');
+    setPageTitle('Community — Classes, Groups & Charity · Ask Iman');
     return StreamBuilder<User?>(
       stream: webAuthStateChanges(),
       builder: (context, snapshot) {

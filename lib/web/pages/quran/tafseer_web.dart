@@ -184,7 +184,7 @@ class _TafseerWebState extends State<TafseerWeb> {
             children: [
               Text(
                 _byJuzz
-                    ? 'Juz ${arabicNumeral(_selectedJuz)} — ${meta['name']}'
+                    ? 'Juz $_selectedJuz — ${meta['name']}'
                     : 'Surah ${meta['name']}',
                 style: TextStyle(
                   fontFamily: FigmaTokens.fontFamilyDisplaySerif,
@@ -368,7 +368,7 @@ class _TafseerList extends StatelessWidget {
             _RowListItem(
               key: ValueKey('juz-$n'),
               leading: arabicNumeral(n),
-              title: 'Juz ${arabicNumeral(n)}',
+              title: 'Juz $n',
               subtitle: _juzLabel(n),
               subtitleMaxLines: 2,
               selected: n == selectedJuz,

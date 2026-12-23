@@ -236,5 +236,12 @@
   "aiMadhhabShafi": "Shafi'i",
   "aiMadhhabMaliki": "Maliki",
   "aiMadhhabHanbali": "Hanbali",
-  "aiMadhhabHelp": "Optional: lean AI answers toward one school of thought where classical scholarship differs. 'None' keeps the balanced default."
+  "aiMadhhabHelp": "Optional: lean AI answers toward one school of thought where classical scholarship differs. 'None' keeps the balanced default.",
+  "charity": "Charity",
+  "causes": "Causes",
+  "requests": "Requests",
+  "donate": "Donate",
+  "askHelp": "Ask for Help",
+  "myCharity": "My Charity",
+  "familyGroups": "Family Groups"
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'figma_tokens.dart';
+import 'lazy_fonts.dart';
 
 class AppTheme {
   AppTheme._();
@@ -9,6 +10,7 @@ class AppTheme {
     String fontFamily = 'Cairo';
     if (locale.languageCode == 'ur') {
       fontFamily = 'Jameel';
+      LazyFonts.ensureJameel();
     }
 
     final isDark = brightness == Brightness.dark;

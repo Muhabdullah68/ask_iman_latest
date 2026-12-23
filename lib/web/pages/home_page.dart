@@ -296,7 +296,8 @@ class _HeroSection extends StatelessWidget {
       '"And We have not sent you, [O Muhammad],\nexcept as a mercy to the worlds."';
   static const _anbiyaRef = '(Al-Anbiya 21:107)';
 
-  static const _heroDecorArabic = 'ونصفي من تتلى';
+  // Bismillah: the opening line, in place of earlier placeholder Arabic.
+  static const _heroDecorArabic = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
   @override
   Widget build(BuildContext context) {
@@ -616,11 +617,13 @@ class _HeroSection extends StatelessWidget {
         gradient: RadialGradient(
           radius: 0.95,
           colors: [
-            _E.emeraldDeep.withValues(alpha: 0.52),
-            _E.emeraldDeep.withValues(alpha: 0.34),
+            // Deep enough that the gold Arabic stays legible over the
+            // bright minaret behind it.
+            _E.emeraldDeep.withValues(alpha: 0.86),
+            _E.emeraldDeep.withValues(alpha: 0.72),
             _E.emeraldDeep.withValues(alpha: 0.0),
           ],
-          stops: const [0.0, 0.62, 1.0],
+          stops: const [0.0, 0.7, 1.0],
         ),
       ),
       child: Column(

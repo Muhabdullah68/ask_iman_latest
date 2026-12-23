@@ -74,6 +74,10 @@ flutter:
     - lib/core/l10n/
     - assets/category_images/
     - assets/corpus/
+    # Jameel (Urdu Nastaliq, 13 MB) is loaded on demand by LazyFonts, not
+    # declared under fonts:, so web visitors don't download it before the
+    # first frame unless they use Urdu.
+    - fonts/Jameel.ttf
 
   fonts:
     - family: Cairo
@@ -116,9 +120,6 @@ flutter:
     - family: NotoNastaliq
       fonts:
         - asset: fonts/NotoNastaliqUrdu-Regular.ttf
-    - family: Jameel
-      fonts:
-        - asset: fonts/Jameel.ttf
     - family: AlQalam
       fonts:
         - asset: fonts/Al Qalam Quran Majeed.ttf

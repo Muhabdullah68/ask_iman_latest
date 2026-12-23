@@ -85,7 +85,7 @@ class _QuranPageState extends State<QuranPage> {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Quran Explorer - Talawat, Tarjuma, Tafseer � Ask Iman');
+    setPageTitle('Quran Explorer — Talawat, Tarjuma, Tafseer · Ask Iman');
     return Stack(
       children: [
         SafeArea(

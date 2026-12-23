@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
@@ -75,7 +77,9 @@ class _SignInScreenState extends State<SignInScreen> {
   void _showUnavailable() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Authentication is not configured yet. Please try again later.'),
+        content: Text(
+          'Authentication is not configured yet. Please try again later.',
+        ),
         backgroundColor: AppColors.error,
       ),
     );
@@ -87,7 +91,15 @@ class _SignInScreenState extends State<SignInScreen> {
       backgroundColor: AppColors.bgCream,
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          // Keeps the form a comfortable width on desktop browsers; phones
+          // keep the original 24px padding.
+          padding: EdgeInsets.symmetric(
+            horizontal: math.max(
+              24,
+              (MediaQuery.sizeOf(context).width - 480) / 2,
+            ),
+            vertical: 24,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

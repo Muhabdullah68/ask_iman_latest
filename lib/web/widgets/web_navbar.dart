@@ -32,6 +32,20 @@ class WebNavbar extends StatelessWidget {
   }
 }
 
+/// Whether the nav link for [route] should show as active on [path].
+///
+/// "/" matches only the home page, a route matches itself and its
+/// sub-pages, and the most specific link wins, so "/quran/hadith" lights up
+/// Hadith but not Quran.
+bool navLinkActive(String route, String path) {
+  bool matches(String r) =>
+      r == '/' ? path == '/' : (path == r || path.startsWith('$r/'));
+  if (!matches(route)) return false;
+  return !_NavbarInner._links.any(
+    (l) => l.route.length > route.length && matches(l.route),
+  );
+}
+
 class _NavbarInner extends StatelessWidget {
   const _NavbarInner();
 
@@ -307,9 +321,7 @@ class _NavLinkState extends State<_NavLink> {
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.route == '/'
-        ? widget.currentPath == '/'
-        : widget.currentPath.startsWith(widget.route);
+    final active = navLinkActive(widget.route, widget.currentPath);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: widget.compact ? 2 : 4),
       child: MouseRegion(
@@ -623,10 +635,10 @@ class WebNavDrawer extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: _E.fontUiSans,
                         fontSize: 15,
-                        fontWeight: path.startsWith(l.route)
+                        fontWeight: navLinkActive(l.route, path)
                             ? FontWeight.w800
                             : FontWeight.w600,
-                        color: path.startsWith(l.route)
+                        color: navLinkActive(l.route, path)
                             ? _E.primaryGreen
                             : _E.ink,
                       ),

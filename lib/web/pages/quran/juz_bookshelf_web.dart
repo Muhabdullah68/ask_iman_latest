@@ -257,7 +257,7 @@ class _JuzBook extends StatelessWidget {
                         const SizedBox(height: 2),
                         Center(
                           child: Text(
-                            'Juz ${arabicNumeral(juzNum)}',
+                            'Juz $juzNum',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: FigmaTokens.fontFamilyUiSans,

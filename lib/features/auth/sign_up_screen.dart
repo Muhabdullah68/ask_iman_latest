@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
@@ -116,7 +118,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              // Keeps the form a comfortable width on desktop browsers; phones
+              // keep the original 24px padding.
+              padding: EdgeInsets.symmetric(
+                horizontal: math.max(
+                  24,
+                  (MediaQuery.sizeOf(context).width - 480) / 2,
+                ),
+                vertical: 24,
+              ),
               child: Column(
                 children: [
                   const Icon(Icons.person_add, size: 56, color: AppColors.gold),
@@ -142,7 +152,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   const SizedBox(height: 28),
                   _field('Full Name', _nameCtrl, false, TextInputType.name),
                   const SizedBox(height: 14),
-                  _field('Email', _emailCtrl, false, TextInputType.emailAddress),
+                  _field(
+                    'Email',
+                    _emailCtrl,
+                    false,
+                    TextInputType.emailAddress,
+                  ),
                   const SizedBox(height: 14),
                   _field(
                     'Password',
