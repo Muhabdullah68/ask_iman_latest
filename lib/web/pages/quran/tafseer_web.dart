@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:async';
+import '../../data/kfgqpc_text.dart';
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/figma_tokens.dart';
@@ -64,7 +65,9 @@ class _TafseerWebState extends State<TafseerWeb> {
     final chapterFuture = QuranApiService.loadChapterTafseer(_surah, _source);
     final ayahFuture = QuranApiService.loadSurah(
       _surah,
-    ).then((d) async => d ?? await QuranApiService.getLocalAyahs(_surah));
+    )
+        .then((d) async => d ?? await QuranApiService.getLocalAyahs(_surah))
+        .then((d) async => d == null ? null : KfgqpcText.apply(_surah, d));
     final chapter = await chapterFuture;
     final ayahData = await ayahFuture;
     if (!mounted) return;

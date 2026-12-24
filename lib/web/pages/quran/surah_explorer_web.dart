@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import '../../data/kfgqpc_text.dart';
 import '../../../core/services/quran_audio_service.dart';
 import '../../../core/theme/figma_tokens.dart';
 import '../../../core/theme/web_editorial_tokens.dart';
@@ -77,6 +78,7 @@ class _SurahReadingPaneState extends State<SurahReadingPane> {
     });
     var data = await QuranApiService.fetchSurah(widget.surahNum);
     data ??= await QuranApiService.getLocalAyahs(widget.surahNum);
+    if (data != null) data = await KfgqpcText.apply(widget.surahNum, data);
     if (!mounted) return;
     setState(() {
       _loading = false;

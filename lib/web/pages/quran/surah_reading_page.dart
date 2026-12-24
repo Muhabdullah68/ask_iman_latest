@@ -30,9 +30,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:async';
+import '../../data/kfgqpc_text.dart';
+import '../../data/quran_reader_prefs.dart';
+import '../../widgets/translation_text.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -154,6 +158,15 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
   final ScrollController _scroll = ScrollController();
   final ScrollController _sideScroll = ScrollController();
 
+  /// Marks the top of the reading area (first thing under the controls).
+  final GlobalKey _readingTopKey = GlobalKey(debugLabel: 'reading-top');
+
+  /// One key per ayah card in the paginated modes, so navigation can scroll
+  /// the exact card to the top instead of guessing card heights.
+  final Map<int, GlobalKey> _ayahKeys = {};
+  GlobalKey _ayahKey(int n) =>
+      _ayahKeys.putIfAbsent(n, () => GlobalKey(debugLabel: 'ayah-$n'));
+
   /// How many ayah cards exist in the tree at once. Growing this on demand
   /// keeps long surahs responsive without removing any of their content.
   static const int _ayahChunk = 24;
@@ -211,9 +224,14 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
   Map<String, dynamic> get _meta => SurahsData.surahs[_surah - 1];
   bool get _showBasmala => _surah != 1 && _surah != 9;
 
+  void _onReaderPrefs() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    QuranReaderPrefs.instance.addListener(_onReaderPrefs);
     _surah = widget.surahNum.clamp(1, SurahsData.surahs.length);
     _currentAyah = widget.initialAyah;
     // Tarjuma opens at index 2; every other entry point opens Tilawat at 0.
@@ -226,6 +244,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
 
   @override
   void dispose() {
+    QuranReaderPrefs.instance.removeListener(_onReaderPrefs);
     _scroll.dispose();
     _sideScroll.dispose();
     super.dispose();
@@ -302,6 +321,8 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     // Cache-first, then network, then the small bundled fallback.
     var data = await QuranApiService.loadSurah(_surah);
     data ??= await QuranApiService.getLocalAyahs(_surah);
+    // Show the official KFGQPC text, which the Quran font renders exactly.
+    if (data != null) data = await KfgqpcText.apply(_surah, data);
     if (!mounted) return;
     // Remember where the reader was so the next visit can pre-warm it.
     unawaited(QuranDataCache.writeLastRead(_surah));
@@ -340,12 +361,48 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
         _revealedAyahs = ((visibleIndex ~/ _ayahChunk) + 1) * _ayahChunk;
       });
     }
+    if (visibleIndex < 0 || visibleIndex >= (_ayahs?.length ?? 0)) return;
+    _scrollToReading(ayah: target, animate: false);
+  }
+
+  /// After the next frame, scrolls so the start of [ayah] sits just below
+  /// the site navbar. In the paginated modes the page's first ayah is used
+  /// (so the reader starts at the top of the new page); the surah's first
+  /// page, and the single-ayah modes, align to the top of the reading area
+  /// so the Basmala or juz notice stays visible.
+  void _scrollToReading({int? ayah, bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      if (visibleIndex < 0 || visibleIndex >= (_ayahs?.length ?? 0)) return;
-      final index = _showBasmala ? visibleIndex + 1 : visibleIndex;
-      final offset = index * 210.0;
-      _scroll.jumpTo(offset.clamp(0.0, _scroll.position.maxScrollExtent));
+      BuildContext? ctx;
+      if (_useWindowedMode && ayah != null) {
+        final pageStart = _windowStartAyah;
+        final anchor = ayah == pageStart || _ayahKeys[ayah] == null
+            ? pageStart
+            : ayah;
+        if (anchor != _firstVisibleAyah) {
+          ctx = _ayahKeys[anchor]?.currentContext;
+        }
+      }
+      ctx ??= _readingTopKey.currentContext;
+      final ro = ctx?.findRenderObject();
+      if (ro == null || !ro.attached) return;
+      final viewport = RenderAbstractViewport.maybeOf(ro);
+      if (viewport == null) return;
+      final position = _scroll.position;
+      final target = (viewport.getOffsetToReveal(ro, 0).offset - 12).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if ((target - position.pixels).abs() < 1) return;
+      if (animate) {
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        _scroll.jumpTo(target);
+      }
     });
   }
 
@@ -441,6 +498,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
       if (cur < last) {
         final target = (cur + step).clamp(cur, last);
         setState(() => _currentAyah = target);
+        _scrollToReading(ayah: _windowStartAyah);
         return;
       }
       // Stepping off the end of a clamped range moves into the next surah of
@@ -458,6 +516,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     if (cur < total) {
       final target = (cur + step).clamp(cur, total);
       setState(() => _currentAyah = target);
+      _scrollToReading(ayah: _windowStartAyah);
     } else if (_surah < SurahsData.surahs.length) {
       _selectSurahFrom(_surah + 1);
     }
@@ -471,6 +530,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
       if (cur > first) {
         final target = (cur - step).clamp(first, cur);
         setState(() => _currentAyah = target);
+        _scrollToReading(ayah: _windowStartAyah);
         return;
       }
       final r = _activeRange!;
@@ -489,6 +549,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     if (cur > 1) {
       final target = (cur - step).clamp(1, cur);
       setState(() => _currentAyah = target);
+      _scrollToReading(ayah: _windowStartAyah);
     } else if (_surah > 1) {
       final prevTotal = SurahsData.surahs[_surah - 2]['ayahs'] as int;
       _selectSurahFrom(_surah - 1, ayah: prevTotal);
@@ -554,8 +615,10 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                                     _firstVisibleAyah,
                                 onPrevAyah: _prevAyah,
                                 onNextAyah: _nextAyah,
-                                onAyahChanged: (v) =>
-                                    setState(() => _currentAyah = v),
+                                onAyahChanged: (v) {
+                                  setState(() => _currentAyah = v);
+                                  _scrollToReading(ayah: v);
+                                },
                                 urdu: _urdu,
                                 urduLoading: _urduLoading,
                                 onUrduToggle: _toggleUrdu,
@@ -579,12 +642,21 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                             LayoutBuilder(
                               builder: (context, c) {
                                 if (!wide) {
-                                  return _mainColumn();
+                                  return KeyedSubtree(
+                                    key: _readingTopKey,
+                                    child: _mainColumn(),
+                                  );
                                 }
                                 return Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(flex: 8, child: _mainColumn()),
+                                    Expanded(
+                                      flex: 8,
+                                      child: KeyedSubtree(
+                                        key: _readingTopKey,
+                                        child: _mainColumn(),
+                                      ),
+                                    ),
                                     const SizedBox(width: 24),
                                     SizedBox(
                                       width: 320,
@@ -680,20 +752,23 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                         final ayahNum = int.parse(a['num']!);
                         final staggerOffset =
                             (_showBasmala && pageStart == _firstVisibleAyah)
-                                ? 1
-                                : 0;
-                        return StaggeredReveal(
-                          index: (staggerOffset + i) * 2,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: _EditorialAyahCard(
-                              surah: _surah,
-                              ayahNum: ayahNum,
-                              arabic: a['a']!,
-                              translation: _urdu
-                                  ? (a['tu'] ?? a['t']!)
-                                  : a['t']!,
-                              odd: ayahNum.isOdd,
+                            ? 1
+                            : 0;
+                        return KeyedSubtree(
+                          key: _ayahKey(ayahNum),
+                          child: StaggeredReveal(
+                            index: (staggerOffset + i) * 2,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _EditorialAyahCard(
+                                surah: _surah,
+                                ayahNum: ayahNum,
+                                arabic: a['a']!,
+                                translation: _urdu
+                                    ? (a['tu'] ?? a['t']!)
+                                    : a['t']!,
+                                odd: ayahNum.isOdd,
+                              ),
                             ),
                           ),
                         );
@@ -765,20 +840,23 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                         final ayahNum = int.parse(a['num']!);
                         final staggerOffset =
                             (_showBasmala && pageStart == _firstVisibleAyah)
-                                ? 1
-                                : 0;
-                        return StaggeredReveal(
-                          index: (staggerOffset + i) * 2,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: _TarjumaVerseCard(
-                              surah: _surah,
-                              ayahNum: ayahNum,
-                              arabic: a['a']!,
-                              translation: _urdu
-                                  ? (a['tu'] ?? a['t']!)
-                                  : a['t']!,
-                              tinted: ayahNum.isOdd,
+                            ? 1
+                            : 0;
+                        return KeyedSubtree(
+                          key: _ayahKey(ayahNum),
+                          child: StaggeredReveal(
+                            index: (staggerOffset + i) * 2,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _TarjumaVerseCard(
+                                surah: _surah,
+                                ayahNum: ayahNum,
+                                arabic: a['a']!,
+                                translation: _urdu
+                                    ? (a['tu'] ?? a['t']!)
+                                    : a['t']!,
+                                tinted: ayahNum.isOdd,
+                              ),
                             ),
                           ),
                         );
@@ -865,10 +943,16 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
           current: current,
           total: ayahs.length,
           onPrev: current > first
-              ? () => setState(() => _currentAyah = current - 1)
+              ? () {
+                  setState(() => _currentAyah = current - 1);
+                  _scrollToReading();
+                }
               : () {},
           onNext: current < last
-              ? () => setState(() => _currentAyah = current + 1)
+              ? () {
+                  setState(() => _currentAyah = current + 1);
+                  _scrollToReading();
+                }
               : () {},
           labelBuilder: (c, t) => 'Ayah $c of $t',
           disablePrev: current <= first,
@@ -2638,117 +2722,273 @@ class _FontDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const options = [
-      ('Kfgqpc Hafs (Uthmani)', FigmaTokens.fontFamilyArabicMushaf),
-      ('Amiri (Naskh)', FigmaTokens.fontFamilyArabicSerif),
-    ];
+    final prefs = QuranReaderPrefs.instance;
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(26, 26, 26, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Arabic Font',
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: FigmaTokens.textHeading,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Choose how the Quranic script renders',
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyUiSans,
-                fontSize: 13,
-                color: FigmaTokens.textBody,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Text Size',
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyUiSans,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: FigmaTokens.textHeading,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(height: 10),
-            _TextScalePresets(),
-            const SizedBox(height: 22),
-            for (final o in options) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(26, 26, 26, 22),
+          child: ListenableBuilder(
+            listenable: prefs,
+            builder: (context, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Reading Settings',
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: FigmaTokens.textHeading,
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: FigmaTokens.surfaceCream,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: FigmaTokens.borderHairline),
+                const SizedBox(height: 8),
+                Text(
+                  'Adjust the Quran text and translation sizes. Changes apply '
+                  'instantly and are remembered on this device.',
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontSize: 13,
+                    color: FigmaTokens.textBody,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Text(
-                      'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-                      style: TextStyle(
-                        fontFamily: o.$2,
-                        fontSize: 22,
+                const SizedBox(height: 20),
+                const _SettingLabel('Arabic text size'),
+                const SizedBox(height: 10),
+                _StepPicker(
+                  selected: prefs.arabicStep,
+                  onSelect: prefs.setArabicStep,
+                ),
+                const SizedBox(height: 12),
+                _PreviewBox(
+                  child: Text(
+                    // Al-Fatihah 1:2 in the KFGQPC encoding used by the reader.
+                    'ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ',
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: FigmaTokens.fontFamilyArabicMushaf,
+                      fontSize: 26 * prefs.arabicScale,
+                      height: 2.0,
+                      color: FigmaTokens.textHeading,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const _SettingLabel('Translation size'),
+                const SizedBox(height: 10),
+                _StepPicker(
+                  selected: prefs.translationStep,
+                  onSelect: prefs.setTranslationStep,
+                ),
+                const SizedBox(height: 12),
+                _PreviewBox(
+                  child: Column(
+                    children: [
+                      TranslationText(
+                        '[All] praise is [due] to Allah, Lord of the worlds.',
+                        textAlign: TextAlign.center,
+                        scale: prefs.translationScale,
+                        style: const TextStyle(
+                          fontFamily: FigmaTokens.fontFamilyUiSans,
+                          fontSize: 15,
+                          height: 1.7,
+                          color: FigmaTokens.textHeading,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TranslationText(
+                        'اردو ترجمے کا نمونہ',
+                        textAlign: TextAlign.center,
+                        scale: prefs.translationScale,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: FigmaTokens.textHeading,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const _SettingLabel('Page text size'),
+                const SizedBox(height: 10),
+                _TextScalePresets(),
+                const SizedBox(height: 22),
+                const _SettingLabel('Quran font'),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: FigmaTokens.surfaceCream,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: FigmaTokens.accentEmerald),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
                         color: FigmaTokens.accentEmerald,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'KFGQPC Hafs · Uthmani script (Madinah Mushaf), '
+                          'by the King Fahd Quran Complex',
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyUiSans,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: FigmaTokens.textHeading,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Urdu translations use Jameel Noori Nastaleeq.',
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontSize: 12,
+                    color: FigmaTokens.textBody,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Material(
+                    color: FigmaTokens.accentEmerald,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => Navigator.pop(context),
+                      mouseCursor: SystemMouseCursors.click,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          'Done',
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyUiSans,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      o.$1,
-                      style: const TextStyle(
-                        fontFamily: FigmaTokens.fontFamilyUiSans,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: FigmaTokens.textBody,
-                      ),
-                    ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingLabel extends StatelessWidget {
+  const _SettingLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontFamily: FigmaTokens.fontFamilyUiSans,
+      fontSize: 13,
+      fontWeight: FontWeight.w800,
+      color: FigmaTokens.textHeading,
+      letterSpacing: 0.3,
+    ),
+  );
+}
+
+class _PreviewBox extends StatelessWidget {
+  const _PreviewBox({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      color: FigmaTokens.surfaceCream,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: FigmaTokens.borderHairline),
+    ),
+    child: child,
+  );
+}
+
+/// Segmented S … XXL picker for one reader size preference.
+class _StepPicker extends StatelessWidget {
+  const _StepPicker({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < QuranReaderPrefs.steps.length; i++)
+          Semantics(
+            button: true,
+            selected: i == selected,
+            label: 'Size ${QuranReaderPrefs.stepLabels[i]}',
+            child: Material(
+              color: i == selected
+                  ? FigmaTokens.accentEmerald
+                  : FigmaTokens.surfaceCream,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+                side: BorderSide(
+                  color: i == selected
+                      ? FigmaTokens.accentEmerald
+                      : FigmaTokens.borderHairline,
                 ),
               ),
-            ],
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Material(
-                color: FigmaTokens.accentEmerald,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => Navigator.pop(context),
-                  mouseCursor: SystemMouseCursors.click,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                mouseCursor: SystemMouseCursors.click,
+                onTap: () => onSelect(i),
+                child: SizedBox(
+                  width: 52,
+                  height: 36,
+                  child: Center(
                     child: Text(
-                      'Done',
+                      QuranReaderPrefs.stepLabels[i],
                       style: TextStyle(
                         fontFamily: FigmaTokens.fontFamilyUiSans,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: i == selected
+                            ? Colors.white
+                            : FigmaTokens.textHeading,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
@@ -2767,7 +3007,8 @@ class _BasmalaTiled extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+            // KFGQPC encoding: U+06E1 is the Uthmani sukun in this font.
+            'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -2891,8 +3132,9 @@ class _EditorialAyahCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
+              TranslationText(
                 translation,
+                scale: QuranReaderPrefs.instance.translationScale,
                 style: const TextStyle(
                   fontFamily: FigmaTokens.fontFamilyUiSans,
                   fontSize: 15,
@@ -2919,7 +3161,7 @@ class _EditorialAyahCard extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: TextStyle(
             fontFamily: FigmaTokens.fontFamilyArabicMushaf,
-            fontSize: 24,
+            fontSize: 24 * QuranReaderPrefs.instance.arabicScale,
             height: 2.3,
             color: FigmaTokens.textHeading,
           ),
@@ -3959,7 +4201,7 @@ class _TafsirVerseCard extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: TextStyle(
             fontFamily: FigmaTokens.fontFamilyArabicMushaf,
-            fontSize: 36,
+            fontSize: 36 * QuranReaderPrefs.instance.arabicScale,
             height: 2.4,
             color: FigmaTokens.accentEmerald,
           ),
@@ -3984,9 +4226,10 @@ class _TafsirVerseCard extends StatelessWidget {
         ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
+          child: TranslationText(
             translation,
             textAlign: TextAlign.center,
+            scale: QuranReaderPrefs.instance.translationScale,
             style: TextStyle(
               fontFamily: FigmaTokens.fontFamilyUiSans,
               fontSize: 16,
@@ -4062,7 +4305,9 @@ class _TafsirVerseCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _PlayAudioButton(onTap: () => QuranAudioService().playAyah(surah, ayahNum)),
+        _PlayAudioButton(
+          onTap: () => QuranAudioService().playAyah(surah, ayahNum),
+        ),
         const SizedBox(height: 18),
         Wrap(
           alignment: WrapAlignment.center,
@@ -4755,9 +5000,10 @@ class _TarjumaVerseCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.only(left: 80),
-                  child: Text(
+                  child: TranslationText(
                     translation,
                     textAlign: TextAlign.left,
+                    scale: QuranReaderPrefs.instance.translationScale,
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
                       fontSize: 16,
@@ -4824,9 +5070,10 @@ class _TarjumaVerseCard extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(
+                  child: TranslationText(
                     translation,
                     textAlign: TextAlign.left,
+                    scale: QuranReaderPrefs.instance.translationScale,
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
                       fontSize: 16,
@@ -5013,7 +5260,9 @@ class _ArabicRightColumn extends StatelessWidget {
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: FigmaTokens.fontFamilyArabicMushaf,
-              fontSize: smallBadge ? 28 : 32,
+              fontSize:
+                  (smallBadge ? 28 : 32) *
+                  QuranReaderPrefs.instance.arabicScale,
               height: 2.4,
               color: FigmaTokens.textHeading,
             ),

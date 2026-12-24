@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import '../../widgets/translation_text.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../widgets/web_animations.dart';
 import 'package:flutter/services.dart';
@@ -172,7 +173,7 @@ class AyahCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
+                  TranslationText(
                     translation,
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,

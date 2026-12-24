@@ -74,6 +74,9 @@ flutter:
     - lib/core/l10n/
     - assets/category_images/
     - assets/corpus/
+    # Official King Fahd Complex (KFGQPC) Hafs text, one file per surah,
+    # matched to fonts/KFGQPC-Hafs-V3.ttf. Loaded only when a surah is read.
+    - assets/quran/kfgqpc/
     # Jameel (Urdu Nastaliq, 13 MB) is loaded on demand by LazyFonts, not
     # declared under fonts:, so web visitors don't download it before the
     # first frame unless they use Urdu.
@@ -128,7 +131,7 @@ flutter:
         - asset: fonts/_PDMS_Saleem_QuranFont Regular.ttf
     - family: KfgqpcHafs
       fonts:
-        - asset: fonts/KfgqpcHafsUthmanicScriptRegular-nARZ1.ttf
+        - asset: fonts/KFGQPC-Hafs-V3.ttf
     - family: AlMushaf
       fonts:
         - asset: fonts/Al Mushaf Quran.ttf
