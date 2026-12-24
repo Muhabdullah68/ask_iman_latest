@@ -50,6 +50,8 @@ import '../../../core/theme/web_editorial_tokens.dart';
 import '../../../core/utils/seo_meta.dart';
 import '../../../features/quran/data/quran_api_service.dart';
 import '../../../features/quran/data/surahs_data.dart';
+import '../../../features/quran/data/tafseer_service.dart';
+import 'tafseer_web.dart' show TafseerParagraphs;
 import '../../web_router.dart' show WebRoutes;
 import '../../widgets/web_animations.dart';
 import '../../widgets/web_footer.dart';
@@ -148,9 +150,9 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
   }
 
   // Tafsir-specific state
-  int _selectedTafsirScholar = 0; // 0=Ibn Kathir 1=At-Tabari 2=Al-Qurtubi
+  int _selectedTafsirScholar = 0; // index into TafseerService.books
   int _expandedTafsirCard = 0; // Which scholar card is expanded
-  int _selectedTafsirSource = 0; // 0=Ibn Kathir 1=Ma'ariful Quran 2=Al-Jalalayn
+  int _selectedTafsirSource = 0; // index into TafseerService.books
 
   List<Map<String, String>>? _ayahs;
   bool _loading = false;
@@ -625,8 +627,11 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                                 onSurahSelected: _selectSurah,
                                 tabIndex: _tabIndex,
                                 tafsirSource: _selectedTafsirSource,
-                                onTafsirSourceChanged: (v) =>
-                                    setState(() => _selectedTafsirSource = v),
+                                onTafsirSourceChanged: (v) => setState(() {
+                                  _selectedTafsirSource = v;
+                                  _selectedTafsirScholar = v;
+                                  _expandedTafsirCard = v;
+                                }),
                                 onFontDecrease: () => context
                                     .read<TextScaleController>()
                                     .step(-1),
@@ -1009,26 +1014,18 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                     const SizedBox(height: 32),
                     _TafsirSectionHeader(),
                     const SizedBox(height: 18),
-                    _buildScholarCard(
-                      index: 0,
-                      number: 1,
-                      name: 'Tafsir Ibn Kathir',
-                      byline: 'by Imam Ibn Kathir (700–774 AH)',
-                    ),
-                    const SizedBox(height: 14),
-                    _buildScholarCard(
-                      index: 1,
-                      number: 2,
-                      name: 'Tafsir At-Tabari',
-                      byline: 'by Imam At-Tabari (224–310 AH)',
-                    ),
-                    const SizedBox(height: 14),
-                    _buildScholarCard(
-                      index: 2,
-                      number: 3,
-                      name: 'Tafsir Al-Qurtubi',
-                      byline: 'by Imam Al-Qurtubi (600–671 AH)',
-                    ),
+                    for (var i = 0; i < TafseerService.books.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      _buildScholarCard(
+                        index: i,
+                        number: i + 1,
+                        name: TafseerService.books[i].name,
+                        byline:
+                            'by ${TafseerService.books[i].author} '
+                            '(${TafseerService.books[i].lifespan}) · '
+                            '${TafseerService.books[i].languageCodes}',
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -1080,6 +1077,7 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
       },
       surah: _surah,
       ayahNum: _currentAyah ?? widget.initialAyah ?? 1,
+      urdu: _urdu,
     );
   }
 }
@@ -2357,7 +2355,9 @@ class _TafsirSourceDropdown extends StatelessWidget {
   final ValueChanged<int> onChanged;
   const _TafsirSourceDropdown({required this.source, required this.onChanged});
 
-  static const _sources = ['Ibn Kathir', "Ma'ariful Quran", 'Al-Jalalayn'];
+  static final _sources = [
+    for (final b in TafseerService.books) b.shortName,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -4592,7 +4592,10 @@ class _TafsirScholarCard extends StatelessWidget {
     required this.onToggle,
     required this.surah,
     required this.ayahNum,
+    this.urdu = false,
   });
+
+  final bool urdu;
 
   @override
   Widget build(BuildContext context) {
@@ -4679,6 +4682,7 @@ class _TafsirScholarCard extends StatelessWidget {
                     scholarIndex: number - 1,
                     surah: surah,
                     ayahNum: ayahNum,
+                    urdu: urdu,
                   ),
                 ],
               ],
@@ -4772,22 +4776,57 @@ class _SelectedPill extends StatelessWidget {
   }
 }
 
-class _ExplanationBody extends StatelessWidget {
+/// The selected scholar's real commentary for this ayah, loaded from the
+/// shared tafseer service (no placeholder text).
+class _ExplanationBody extends StatefulWidget {
   final int scholarIndex;
   final int surah;
   final int ayahNum;
+  final bool urdu;
   const _ExplanationBody({
     required this.scholarIndex,
     required this.surah,
     required this.ayahNum,
+    this.urdu = false,
   });
 
   @override
+  State<_ExplanationBody> createState() => _ExplanationBodyState();
+}
+
+class _ExplanationBodyState extends State<_ExplanationBody> {
+  late Future<(TafseerEntry, TafseerEntry)?> _future;
+
+  TafseerBook get _book => TafseerService
+      .books[widget.scholarIndex.clamp(0, TafseerService.books.length - 1)];
+  TafseerEdition get _edition => _book.editionFor(preferUrdu: widget.urdu);
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _fetch();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExplanationBody old) {
+    super.didUpdateWidget(old);
+    if (old.scholarIndex != widget.scholarIndex ||
+        old.surah != widget.surah ||
+        old.ayahNum != widget.ayahNum ||
+        old.urdu != widget.urdu) {
+      _future = _fetch();
+    }
+  }
+
+  Future<(TafseerEntry, TafseerEntry)?> _fetch() =>
+      TafseerService.forAyah(_edition, widget.surah, widget.ayahNum);
+
+  @override
   Widget build(BuildContext context) {
-    final data = _tafsirContentFor(surah, ayahNum, scholarIndex);
+    final note = _book.fallbackNote(preferUrdu: widget.urdu);
     return Container(
       margin: const EdgeInsets.only(left: 68),
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
       decoration: BoxDecoration(
         color: FigmaTokens.surfaceCream.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(20),
@@ -4795,147 +4834,106 @@ class _ExplanationBody extends StatelessWidget {
           color: FigmaTokens.accentGoldAmber.withValues(alpha: 0.12),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < data.paragraphs.length; i++) ...[
-            Text(
-              data.paragraphs[i],
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyUiSans,
-                fontSize: 15,
-                height: 1.85,
-                color: FigmaTokens.textHeading.withValues(alpha: 0.88),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            if (i < data.paragraphs.length - 1) const SizedBox(height: 16),
-          ],
-          const SizedBox(height: 20),
-          _KeyLessonBox(text: data.keyLesson),
-        ],
-      ),
-    );
-  }
-
-  _TafsirContent _tafsirContentFor(int surah, int ayahNum, int scholarIdx) {
-    final genericKursi = _TafsirContent(
-      paragraphs: [
-        'This is among the greatest verses in the Qurʾān, known as Āyat al-Kursī. It describes the perfection of Allāh’s attributes and His absolute authority over all creation. Allāh is the only true God, the Ever-Living, Who never dies, and the Self-Sustaining, Who sustains everything in existence.',
-        'Neither drowsiness nor sleep can overtake Him, indicating His perfect knowledge and constant care. Whatever is in the heavens and whatever is on the earth belongs to Him. This includes all of creation — visible and unseen — and all are under His control.',
-        'This verse establishes the foundations of Tawḥīd and reminds us of Allāh’s unlimited power, knowledge, and sovereignty over everything. It encourages believers to place their full trust in Him and to seek His protection and guidance at all times.',
-      ],
-      keyLesson:
-          'Allāh is the Ever-Living, the Sustainer of all. His knowledge, power, and care encompass everything, and no one can intercede except by His permission. This verse strengthens our faith and reliance on Him.',
-    );
-    final tabari = _TafsirContent(
-      paragraphs: [
-        'Imam Aṭ-Ṭabarī records that the early generations differed regarding the name of this verse, yet all agreed upon its exalted status in the sight of Allāh and His Messenger ﷺ. The reports from the ṣaḥābah affirm that whoever recites it after every prayer is guaranteed protection by Allāh.',
-        'The meaning of al-Ḥayyu al-Qayyūm — the Ever-Living, the Self-Subsisting — establishes that Allāh alone grants life to all things and maintains them without need of any helper or partner. He is awake over His creation while creation sleeps, and no affair escapes Him.',
-        'The throne (al-Kursī) extends over the heavens and the earth, and its guardians are noble angels who never tire of remembering and glorifying Him. To believe in this verse is to affirm both Allāh’s transcendence above creation and His immediate knowledge of every secret.',
-      ],
-      keyLesson:
-          'A sound heart is built upon certainty of Allāh’s names and attributes. Memorizing and reflecting upon Āyat al-Kursī shields the believer from doubt and opens a door to tranquility in this world and the next.',
-    );
-    final qurtubi = _TafsirContent(
-      paragraphs: [
-        'Imam al-Qurṭubī opens his commentary with the legal and spiritual benefits of this verse. The jurists mention that it is recited for protection from the evil eye, jinn, and every manner of harm, and the Prophet ﷺ taught it as a means of entrusting one’s household to Allāh at bedtime.',
-        'His words “lā taʾkhudhuhū sinatun wa lā nawm” — neither drowsiness overtakes Him nor sleep — is a decisive answer to every sect that attributes change or weakness to the Creator. The fact that sleep never approaches Him proves that His knowledge never ceases, His gaze never blinks, and His kingdom never passes away.',
-        'The last portion of the verse establishes the scope of intercession (shafāʿah): no one speaks before Him except by His leave, and on the Day of Judgment none shall advocate except those whom He permits. This is why the people of the Sunnī community rely upon Him alone and ask Him directly in every need.',
-      ],
-      keyLesson:
-          'Turn to Āyat al-Kursī in every hour of fear, anxiety, or difficulty, and you will find, by Allāh’s leave, a calmness that settles the heart and a protection that nothing can penetrate.',
-    );
-    final generic = _TafsirContent(
-      paragraphs: [
-        'This verse is one of the building blocks of the Sūrah, tying together its theme of guidance for the God-fearing. The scholars of tafsīr connect its wording to the larger context of the surah, showing how it flows naturally from what precedes it and anticipates what follows.',
-        'The early generations would reflect on every phrase carefully, comparing parallel verses across the Qurʾān to arrive at a layered understanding that nourished both the mind and the heart.',
-        'Contemporary readers are encouraged to approach the verse with three lenses: its immediate occasion, its universal principle, and its personal application — so that the Book of Allāh becomes not merely a text to be read, but a companion to be lived.',
-      ],
-      keyLesson:
-          'Every ayah of the Qurʾān invites you to a conversation with your Lord. Pause, ask Him for understanding, and act upon what you learn — that is the sunnah of the people of knowledge.',
-    );
-    if (surah == 2 && ayahNum == 255) {
-      return [genericKursi, tabari, qurtubi][scholarIdx.clamp(0, 2)];
-    }
-    return generic;
-  }
-}
-
-class _KeyLessonBox extends StatelessWidget {
-  final String text;
-  const _KeyLessonBox({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        color: FigmaTokens.surfacePanelMint.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: FigmaTokens.accentEmerald.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: FigmaTokens.cardShadowSm,
-            ),
-            child: Icon(
-              Icons.menu_book_rounded,
-              size: 22,
-              color: FigmaTokens.accentEmerald,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: FutureBuilder<(TafseerEntry, TafseerEntry)?>(
+        future: _future,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          final data = snap.data;
+          if (data == null) {
+            return Column(
               children: [
-                const SizedBox(height: 4),
-                Text(
-                  'Key Lesson',
+                const Text(
+                  'The commentary could not be loaded. Check your connection.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: FigmaTokens.textHeading,
+                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontSize: 14,
+                    color: FigmaTokens.textMuted,
                   ),
                 ),
-                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => setState(() => _future = _fetch()),
+                  child: const Text('Try again'),
+                ),
+              ],
+            );
+          }
+          final (own, carrier) = data;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (note != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    text,
+                    note,
+                    textDirection: widget.urdu
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                     style: TextStyle(
-                      fontFamily: FigmaTokens.fontFamilyUiSans,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w500,
-                      height: 1.8,
-                      color: FigmaTokens.textBody,
+                      fontFamily: widget.urdu
+                          ? 'Jameel'
+                          : FigmaTokens.fontFamilyUiSans,
+                      fontSize: widget.urdu ? 14 : 12.5,
+                      fontStyle: widget.urdu
+                          ? FontStyle.normal
+                          : FontStyle.italic,
+                      color: FigmaTokens.textMuted,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ],
+              if (!identical(own, carrier))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'The scholar explains this ayah together with ayah '
+                    '${carrier.ayah}:',
+                    style: const TextStyle(
+                      fontFamily: FigmaTokens.fontFamilyUiSans,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: FigmaTokens.accentEmerald,
+                    ),
+                  ),
+                ),
+              if (carrier.text.isEmpty)
+                const Text(
+                  'No commentary is given for this ayah in this tafseer.',
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontSize: 14,
+                    color: FigmaTokens.textMuted,
+                  ),
+                )
+              else
+                TafseerParagraphs(
+                  entry: carrier,
+                  edition: _edition,
+                  color: FigmaTokens.textHeading.withValues(alpha: 0.88),
+                  headingColor: FigmaTokens.accentEmerald,
+                ),
+              const SizedBox(height: 6),
+              Text(
+                'Source: ${_book.name}, ${_book.author} · '
+                '${_edition.languageName}',
+                style: const TextStyle(
+                  fontFamily: FigmaTokens.fontFamilyUiSans,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: FigmaTokens.textMuted,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
-}
-
-class _TafsirContent {
-  final List<String> paragraphs;
-  final String keyLesson;
-  const _TafsirContent({required this.paragraphs, required this.keyLesson});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -5,12 +5,14 @@
 //   • Renders correctly with ScheherazadeNew and Amiri fonts (Mushaf style)
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'kfgqpc_text.dart';
+import 'tafseer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Two-tier cache for surah text and tafseer.
@@ -28,11 +30,18 @@ class QuranDataCache {
 
   // Kept small: SharedPreferences loads every row into memory at launch.
   static const int _maxSurahs = 8;
-  static const int _maxTafseer = 8;
+  static const int _maxTafseer = 4;
   static const int _maxUrdu = 6;
 
   static const String _surahKey = 'quran_cache_surahs';
-  static const String _tafseerKey = 'quran_cache_tafseer';
+  // v2: rows are "key<TAB>json" (keys contain '|', which broke the old
+  // split) and the old store could hold Quran text in place of tafseer.
+  static const String _tafseerKey = 'quran_cache_tafseer_v2';
+  static const String _legacyTafseerKey = 'quran_cache_tafseer';
+
+  /// Chapters larger than this stay in memory only, so a single long surah
+  /// cannot bloat the preferences loaded at every launch.
+  static const int _maxTafseerRowChars = 300000;
   static const String _urduKey = 'quran_cache_urdu';
   static const String _lastReadKey = 'quran_cache_last_read';
 
@@ -50,9 +59,12 @@ class QuranDataCache {
       final prefs = await SharedPreferences.getInstance();
       _readIndex(prefs, _surahKey, _surahs);
       _readIndex(prefs, _urduKey, _urdu);
+      if (prefs.containsKey(_legacyTafseerKey)) {
+        unawaited(prefs.remove(_legacyTafseerKey));
+      }
       final rawTafseer = prefs.getStringList(_tafseerKey) ?? const [];
       for (final entry in rawTafseer) {
-        final split = entry.indexOf('|');
+        final split = entry.indexOf('\t');
         if (split <= 0) continue;
         try {
           final decoded = jsonDecode(entry.substring(split + 1));
@@ -106,11 +118,14 @@ class QuranDataCache {
   static Future<void> _writeTafseerDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final rows = _tafseer.entries
-          .take(_maxTafseer)
-          .map((e) => '${e.key}|${jsonEncode(e.value)}')
-          .toList();
-      await prefs.setStringList(_tafseerKey, rows);
+      // Newest entries are at the end of the LinkedHashMap; keep those.
+      final rows = <String>[];
+      for (final e in _tafseer.entries.toList().reversed) {
+        if (rows.length >= _maxTafseer) break;
+        final row = '${e.key}\t${jsonEncode(e.value)}';
+        if (row.length <= _maxTafseerRowChars) rows.add(row);
+      }
+      await prefs.setStringList(_tafseerKey, rows.reversed.toList());
     } catch (e) {
       debugPrint('QuranDataCache: tafseer disk write failed ($e)');
     }
@@ -684,148 +699,13 @@ class QuranApiService {
     return _LocalData.tafseer[surahNum]?[source];
   }
 
-  static Future<String?> fetchTafseer(
-    int surahNum,
-    int ayahNum,
-    String source, {
-    bool isUrdu = false,
-  }) async {
-    final Map<String, int> ids = isUrdu
-        ? {'Ibn Kathir': 159, "Ma'ariful Quran": 161, 'Al-Jalalayn': 74}
-        : {'Ibn Kathir': 169, "Ma'ariful Quran": 168, 'Al-Jalalayn': 74};
-
-    final id = isUrdu
-        ? (source == 'Ibn Kathir'
-              ? 159
-              : (source == "Ma'ariful Quran" ? 161 : 158))
-        : (ids[source] ?? 169);
-
-    try {
-      final r = await http
-          .get(
-            Uri.parse(
-              'https://api.quran.com/api/v4/tafsirs/$id/by_ayah?verse_key=$surahNum:$ayahNum',
-            ),
-            headers: {'Accept': 'application/json'},
-          )
-          .timeout(const Duration(seconds: 10));
-      if (r.statusCode != 200) return null;
-      final text = jsonDecode(r.body)['tafsir']?['text'] as String?;
-      return text
-          ?.replaceAll(RegExp(r'<[^>]*>'), ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// alquran.cloud whole-surah tafsir edition. This endpoint returns EVERY ayah
-  /// of a surah in a single request, which is what makes the tafseer tab feel
-  /// instant: the quran.com fallback below is paginated at 10 records per page,
-  /// so Al-Baqarah needs 29 round trips there.
-  static const String _tafseerWholeSurah = 'en-tafsir-muyassar';
-
-  /// Fetches the entire Tafseer for a chapter.
-  ///
-  /// Primary path is one request for the complete surah. The quran.com path is
-  /// kept only as a fallback and now walks every page — the previous
-  /// implementation read a single page and silently returned tafseer for the
-  /// first 10 ayahs only, leaving the rest of long surahs blank.
+  /// Whole-chapter tafseer as {ayah_key, text} rows, for older callers.
+  /// [source] is a book name or id from [TafseerService.books].
   static Future<List<Map<String, dynamic>>?> fetchChapterTafseer(
     int surahNum,
     String source, {
     bool isUrdu = false,
-  }) async {
-    if (!isUrdu) {
-      final primary = await _fetchWholeSurahTafseer(surahNum);
-      if (primary != null && primary.isNotEmpty) return primary;
-      debugPrint(
-        'fetchChapterTafseer: falling back to quran.com for $surahNum',
-      );
-    }
-    return _fetchPagedTafseer(surahNum, source, isUrdu: isUrdu);
-  }
-
-  static Future<List<Map<String, dynamic>>?> _fetchWholeSurahTafseer(
-    int surahNum,
-  ) async {
-    try {
-      final r = await http
-          .get(Uri.parse('$_base/surah/$surahNum/$_tafseerWholeSurah'))
-          .timeout(const Duration(seconds: 20));
-      if (r.statusCode != 200) return null;
-
-      final ayahs = jsonDecode(r.body)['data']?['ayahs'] as List?;
-      if (ayahs == null || ayahs.isEmpty) return null;
-
-      return ayahs.map((a) {
-        final raw = (a['text'] as String? ?? '').trim();
-        return {
-          'ayah_key': '$surahNum:${a['numberInSurah']}',
-          'text': raw.replaceAll(RegExp(r'\s+'), ' ').trim(),
-        };
-      }).toList();
-    } catch (e) {
-      debugPrint('_fetchWholeSurahTafseer error: $e');
-      return null;
-    }
-  }
-
-  static Future<List<Map<String, dynamic>>?> _fetchPagedTafseer(
-    int surahNum,
-    String source, {
-    required bool isUrdu,
-  }) async {
-    final Map<String, int> ids = isUrdu
-        ? {'Ibn Kathir': 159, "Ma'ariful Quran": 161, 'Al-Jalalayn': 74}
-        : {'Ibn Kathir': 169, "Ma'ariful Quran": 168, 'Al-Jalalayn': 74};
-
-    final id = isUrdu
-        ? (source == 'Ibn Kathir'
-              ? 159
-              : (source == "Ma'ariful Quran" ? 161 : 158))
-        : (ids[source] ?? 169);
-
-    try {
-      final collected = <Map<String, dynamic>>[];
-      // Hard ceiling so a malformed `total_pages` can never spin forever.
-      for (var page = 1; page <= 40; page++) {
-        final r = await http
-            .get(
-              Uri.parse(
-                'https://api.quran.com/api/v4/tafsirs/$id/by_chapter/$surahNum?page=$page',
-              ),
-              headers: {'Accept': 'application/json'},
-            )
-            .timeout(const Duration(seconds: 20));
-        if (r.statusCode != 200) break;
-
-        final data = jsonDecode(r.body);
-        final tafsirs = data['tafsirs'] as List?;
-        if (tafsirs == null || tafsirs.isEmpty) break;
-
-        for (final t in tafsirs) {
-          collected.add({
-            'ayah_key': t['verse_key'],
-            'text': (t['text'] as String)
-                .replaceAll(RegExp(r'<[^>]*>'), ' ')
-                .replaceAll(RegExp(r'\s+'), ' ')
-                .trim(),
-          });
-        }
-
-        final pagination = data['pagination'] as Map<String, dynamic>?;
-        final totalPages = (pagination?['total_pages'] as num?)?.toInt() ?? 1;
-        if (page >= totalPages) break;
-      }
-
-      return collected.isEmpty ? null : collected;
-    } catch (e) {
-      debugPrint('_fetchPagedTafseer error: $e');
-      return null;
-    }
-  }
+  }) => loadChapterTafseer(surahNum, source, isUrdu: isUrdu);
 
   /// Reads a surah's ayahs from cache first, falling back to the network.
   ///
@@ -868,27 +748,25 @@ class QuranApiService {
         .toList();
   }
 
-  /// Reads a chapter's tafseer from cache first, falling back to the network.
+  /// Reads a chapter's tafseer (cache first, then network).
   static Future<List<Map<String, dynamic>>?> loadChapterTafseer(
     int surahNum,
     String source, {
     bool isUrdu = false,
   }) async {
-    if (!isUrdu) {
-      final cached = await QuranDataCache.readTafseer(surahNum, source);
-      if (cached != null) {
-        final list = (cached['entries'] as List?)
-            ?.map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        if (list != null && list.isNotEmpty) return list;
-      }
-    }
-
-    final fresh = await fetchChapterTafseer(surahNum, source, isUrdu: isUrdu);
-    if (fresh != null && !isUrdu) {
-      await QuranDataCache.writeTafseer(surahNum, source, {'entries': fresh});
-    }
-    return fresh;
+    final edition = TafseerService.byName(
+      source,
+    ).editionFor(preferUrdu: isUrdu);
+    final list = await TafseerService.chapter(edition, surahNum);
+    return list
+        ?.map(
+          (e) => <String, dynamic>{
+            'ayah_key': '$surahNum:${e.ayah}',
+            'text': e.text,
+            if (e.sharedWith != null) 'shared_with': e.sharedWith,
+          },
+        )
+        .toList();
   }
 
   static Future<QuranSurahDetail?> getSurah(int surahNumber) async {

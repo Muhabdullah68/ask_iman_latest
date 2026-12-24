@@ -25,6 +25,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../features/quran/data/quran_api_service.dart';
+import '../../../features/quran/data/tafseer_service.dart';
 
 class QuranPrefetcher {
   QuranPrefetcher._();
@@ -54,8 +55,7 @@ class QuranPrefetcher {
 
   static Future<void> _prime() async {
     final lastRead = await QuranDataCache.readLastRead();
-    final targets = <int>{1, if (lastRead != null) lastRead};
-    if (lastRead != null) targets.add(lastRead);
+    final targets = <int>{1, ?lastRead};
     for (final num in targets) {
       await warmSurah(num);
     }
@@ -80,7 +80,10 @@ class QuranPrefetcher {
   static Future<void> warmTafseer(int num) async {
     if (num < 1 || num > 114) return;
     try {
-      await QuranApiService.loadChapterTafseer(num, 'Ibn Kathir');
+      await TafseerService.chapter(
+        TafseerService.defaultBook.editionFor(),
+        num,
+      );
     } catch (e) {
       debugPrint('QuranPrefetcher: warmTafseer($num) failed ($e)');
     }
@@ -99,7 +102,7 @@ class QuranPrefetcher {
   static void onIntent(int num) {
     if (num < 1 || num > 114) return;
     // Deliberately not awaited — this must never delay the tap.
-    // Deliberately not awaited — this must never delay the tap.
+    unawaited(warmSurah(num));
   }
 
   @visibleForTesting

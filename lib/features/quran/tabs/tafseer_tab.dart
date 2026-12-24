@@ -3,7 +3,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/ask_iman_app_bar.dart';
 import '../data/curated_data.dart';
 import '../data/surahs_data.dart';
-import '../data/quran_api_service.dart';
+import '../data/kfgqpc_text.dart';
+import '../data/tafseer_service.dart';
 
 class TafseerTab extends StatefulWidget {
   final String searchQuery;
@@ -25,13 +26,8 @@ class _TafseerTabState extends State<TafseerTab>
   late TabController _sub;
   bool _isUrdu = false;
   final _sources = [
-    {'id': 'ibn-kathir', 'name': 'Ibn Kathir', 'arabic': 'تفسیر ابنِ کثیر'},
-    {
-      'id': 'maariful-quran',
-      'name': "Ma'ariful Quran",
-      'arabic': 'معارف القرآن',
-    },
-    {'id': 'al-jalalayn', 'name': 'Al-Jalalayn', 'arabic': 'تفسیر جلالین'},
+    for (final b in TafseerService.books)
+      {'id': b.id, 'name': b.shortName, 'arabic': b.arabicTitle},
   ];
   final String _selectedTopic = 'Character';
 
@@ -176,17 +172,23 @@ class _TafseerTabState extends State<TafseerTab>
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.85,
-              ),
-              itemCount: _sources.length,
-              itemBuilder: (ctx, i) => _buildBookCard(_sources[i]),
+            child: Column(
+              children: [
+                for (var i = 0; i < _sources.length; i++)
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Duration(milliseconds: 320 + i * 90),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, child) => Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, 14 * (1 - t)),
+                        child: child,
+                      ),
+                    ),
+                    child: _buildBookCard(_sources[i]),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 32),
@@ -196,69 +198,167 @@ class _TafseerTabState extends State<TafseerTab>
   }
 
   Widget _buildBookCard(Map<String, String> book) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => TafseerVolumePicker(
-              book: book,
-              isUrdu: _isUrdu,
-              arabicFont: widget.arabicFont,
+    final info = TafseerService.byName(book['id']);
+    final isNew = info.id == 'as-saadi';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TafseerVolumePicker(
+                  book: book,
+                  isUrdu: _isUrdu,
+                  arabicFont: widget.arabicFont,
+                ),
+              ),
+            );
+          },
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.primaryDark, AppColors.primaryDarkest],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.3)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryDark.withValues(alpha: 0.16),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: _isUrdu
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              _isUrdu ? info.urduTitle : info.name,
+                              textDirection: _isUrdu
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              style: TextStyle(
+                                fontFamily: _isUrdu ? 'Jameel' : 'Cairo',
+                                fontSize: _isUrdu ? 19 : 16,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          if (isNew) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.gold,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'NEW',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.primaryDarkest,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${info.author} · ${info.lifespan}',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.gold.withValues(alpha: 0.85),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _isUrdu ? info.urduSummary : info.summary,
+                        textDirection: _isUrdu
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: _isUrdu ? 'Jameel' : 'Cairo',
+                          fontSize: _isUrdu ? 13.5 : 12,
+                          height: _isUrdu ? 1.9 : 1.45,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.gold.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          info.languageCodes,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.gold,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  children: [
+                    Text(
+                      info.arabicTitle,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontFamily: 'Amiri', // book title, not Quran text
+                        fontSize: 20,
+                        color: AppColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.gold,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.primaryDark,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.gold.withValues(alpha: 0.3)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.menu_book_rounded,
-              color: AppColors.gold,
-              size: 32,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              book['arabic']!,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: 'Amiri', // book title, not Quran text
-                fontSize: 18,
-                color: AppColors.gold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isUrdu && book['name'] == 'Ibn Kathir'
-                  ? 'تفسیر ابنِ کثیر'
-                  : _isUrdu && book['name'] == 'Ma\'ariful Quran'
-                  ? 'معارف القرآن'
-                  : _isUrdu && book['name'] == 'Al-Jalalayn'
-                  ? 'تفسیر جلالین'
-                  : book['name']!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -267,7 +367,19 @@ class _TafseerTabState extends State<TafseerTab>
   Widget _buildDailyBanner() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: ClipRRect(
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TafseerReaderScreen(
+              surah: SurahsData.surahs[67],
+              book: _sources.first,
+              isUrdu: _isUrdu,
+              arabicFont: widget.arabicFont,
+            ),
+          ),
+        ),
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: Container(
           height: 180,
@@ -334,8 +446,8 @@ class _TafseerTabState extends State<TafseerTab>
                         const SizedBox(width: 6),
                         Text(
                           _isUrdu
-                              ? 'ابنِ کثیر • القلم 68:4'
-                              : 'Ibn Kathir • Al-Qalam 68:4',
+                              ? 'ابنِ کثیر • القلم 68:4 — تفسیر پڑھیں'
+                              : 'Ibn Kathir • Al-Qalam 68:4 — read commentary',
                           style: TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 11,
@@ -351,6 +463,7 @@ class _TafseerTabState extends State<TafseerTab>
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -521,12 +634,7 @@ class TafseerVolumePicker extends StatelessWidget {
     );
   }
 
-  String _urduBookName(String name) {
-    if (name == 'Ibn Kathir') return 'تفسیر ابنِ کثیر';
-    if (name == "Ma'ariful Quran") return 'معارف القرآن';
-    if (name == 'Al-Jalalayn') return 'تفسیر جلالین';
-    return name;
-  }
+  String _urduBookName(String name) => TafseerService.byName(name).urduTitle;
 
   List<Map<String, dynamic>> _getVolumes(String bookName, bool isUrdu) {
     if (bookName.contains('Kathir')) {
@@ -609,11 +717,19 @@ class TafseerVolumeReader extends StatefulWidget {
 
 class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
   final List<Map<String, dynamic>> _loadedSurahs = [];
+  final Map<int, GlobalKey> _surahKeys = {};
   bool _isLoading = true;
   String? _error;
   late List<Map<String, dynamic>> _surahsInVolume;
   final ScrollController _scrollController = ScrollController();
   int _currentSurahIndex = 0;
+
+  late final TafseerBook _book = TafseerService.byName(
+    widget.book['id'] ?? widget.book['name'],
+  );
+  late final TafseerEdition _edition = _book.editionFor(
+    preferUrdu: widget.isUrdu,
+  );
 
   @override
   void initState() {
@@ -644,28 +760,37 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
   Future<void> _loadNextSurah() async {
     if (_currentSurahIndex >= _surahsInVolume.length) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     final surah = _surahsInVolume[_currentSurahIndex];
     final num = surah['num'] as int;
 
     try {
-      final content = await QuranApiService.fetchChapterTafseer(
-        num,
-        widget.book['name'] ?? '',
-        isUrdu: widget.isUrdu,
-      );
-
-      if (mounted) {
-        setState(() {
-          if (content != null) {
-            _loadedSurahs.add({'info': surah, 'content': content});
-            _currentSurahIndex++;
-          } else {
-            _error = 'Failed to load content for ${surah['name']}';
-          }
-          _isLoading = false;
-        });
-      }
+      final results = await Future.wait<Object?>([
+        TafseerService.chapter(_edition, num),
+        KfgqpcText.surah(num),
+      ]);
+      final entries = results[0] as List<TafseerEntry>?;
+      final arabic = results[1] as List<String>?;
+      if (!mounted) return;
+      setState(() {
+        if (entries != null) {
+          _loadedSurahs.add({
+            'info': surah,
+            'entries': entries,
+            'arabic': arabic ?? const <String>[],
+          });
+          _currentSurahIndex++;
+        } else {
+          _error = widget.isUrdu
+              ? 'تفسیر لوڈ نہیں ہو سکی۔ انٹرنیٹ کنکشن چیک کریں۔'
+              : 'Could not load the tafseer for ${surah['name']}. '
+                    'Check your connection and try again.';
+        }
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -678,8 +803,10 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 500) {
-      if (!_isLoading && _currentSurahIndex < _surahsInVolume.length) {
+        _scrollController.position.maxScrollExtent - 800) {
+      if (!_isLoading &&
+          _error == null &&
+          _currentSurahIndex < _surahsInVolume.length) {
         _loadNextSurah();
       }
     }
@@ -691,26 +818,19 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
       backgroundColor: AppColors.bgCream,
       appBar: AskImanAppBar(
         showBackButton: true,
-        title: widget.volume['name'],
+        title: widget.isUrdu ? _book.urduTitle : _book.shortName,
         actions: [
           IconButton(
             icon: const Icon(Icons.list_alt_rounded, color: AppColors.gold),
+            tooltip: widget.isUrdu ? 'فہرست' : 'Contents',
             onPressed: _showTableOfContents,
           ),
         ],
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/mosque interior.png'),
-            fit: BoxFit.cover,
-            opacity: 0.03,
-          ),
-        ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
         child: _loadedSurahs.isEmpty && _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.gold),
-              )
+            ? const _ReaderSkeleton(key: ValueKey('loading'))
             : _error != null && _loadedSurahs.isEmpty
             ? _buildError()
             : _buildReaderList(),
@@ -720,30 +840,40 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
 
   Widget _buildError() {
     return Center(
+      key: const ValueKey('error'),
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
-              Icons.error_outline_rounded,
-              color: AppColors.error,
-              size: 48,
+              Icons.wifi_off_rounded,
+              color: AppColors.textGrey,
+              size: 44,
             ),
             const SizedBox(height: 16),
             Text(
               _error ?? 'An error occurred',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: 'Cairo'),
+              textDirection: widget.isUrdu
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+              style: TextStyle(
+                fontFamily: widget.isUrdu ? 'Jameel' : 'Cairo',
+                fontSize: 14,
+                height: 1.6,
+                color: AppColors.textDark,
+              ),
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: _loadNextSurah,
+              icon: const Icon(Icons.refresh_rounded),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryDark,
                 foregroundColor: AppColors.gold,
               ),
-              child: const Text('Retry'),
+              label: Text(widget.isUrdu ? 'دوبارہ کوشش کریں' : 'Retry'),
             ),
           ],
         ),
@@ -752,15 +882,30 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
   }
 
   Widget _buildReaderList() {
+    final note = _book.fallbackNote(preferUrdu: widget.isUrdu);
+    final more = _currentSurahIndex < _surahsInVolume.length;
     return ListView.builder(
+      key: const ValueKey('list'),
       controller: _scrollController,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      itemCount:
-          _loadedSurahs.length +
-          (_currentSurahIndex < _surahsInVolume.length ? 1 : 0),
+      padding: const EdgeInsets.only(top: 16, bottom: 32),
+      itemCount: _loadedSurahs.length + 1 + (more ? 1 : 0),
       itemBuilder: (ctx, index) {
-        if (index == _loadedSurahs.length) {
+        if (index == 0) return _buildBookIntro(note);
+        final i = index - 1;
+        if (i == _loadedSurahs.length) {
+          if (_error != null) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: TextButton.icon(
+                  onPressed: _loadNextSurah,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(widget.isUrdu ? 'دوبارہ کوشش کریں' : 'Retry'),
+                ),
+              ),
+            );
+          }
           return const Padding(
             padding: EdgeInsets.all(32),
             child: Center(
@@ -769,34 +914,134 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
           );
         }
 
-        final surahData = _loadedSurahs[index];
+        final surahData = _loadedSurahs[i];
+        final info = surahData['info'] as Map<String, dynamic>;
+        final entries = surahData['entries'] as List<TafseerEntry>;
+        final arabic = surahData['arabic'] as List<String>;
+        final surahNum = info['num'] as int;
         return Column(
+          key: _surahKeys.putIfAbsent(surahNum, GlobalKey.new),
           children: [
-            _buildSurahHeader(surahData['info']),
-            ...(surahData['content'] as List).map(
-              (ayah) => _buildAyahTafseerCard(ayah),
-            ),
-            const SizedBox(height: 40),
+            _buildSurahHeader(info),
+            for (final e in entries)
+              _TafseerAyahCard(
+                surah: surahNum,
+                entry: e,
+                arabic: e.ayah - 1 < arabic.length ? arabic[e.ayah - 1] : '',
+                edition: _edition,
+                isUrdu: widget.isUrdu,
+              ),
+            const SizedBox(height: 28),
           ],
         );
       },
     );
   }
 
+  Widget _buildBookIntro(String? note) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.gold,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _book.name,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    Text(
+                      '${_book.author} · ${_book.lifespan} · '
+                      '${_edition.languageName}',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                _book.arabicTitle,
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 18,
+                  color: AppColors.goldDark,
+                ),
+              ),
+            ],
+          ),
+          if (note != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.bgCream,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                note,
+                textDirection: widget.isUrdu
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                style: TextStyle(
+                  fontFamily: widget.isUrdu ? 'Jameel' : 'Cairo',
+                  fontSize: widget.isUrdu ? 14 : 12,
+                  height: widget.isUrdu ? 1.9 : 1.4,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildSurahHeader(Map<String, dynamic> surah) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-      padding: const EdgeInsets.all(24),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
       decoration: BoxDecoration(
-        color: AppColors.primaryDark,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primaryDark, AppColors.primaryDarkest],
+        ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.3)),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColors.primaryDark.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -804,34 +1049,34 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
         children: [
           Text(
             surah['arabic'],
-            style: TextStyle(
+            textDirection: TextDirection.rtl,
+            style: const TextStyle(
               fontFamily: 'Amiri', // surah name, not Quran text
-              fontSize: 32,
+              fontSize: 30,
               color: AppColors.gold,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            widget.isUrdu
-                ? surah['name']
-                : surah['name'].toString().toUpperCase(),
+            '${surah['num']}. ${surah['name']}',
             style: const TextStyle(
               fontFamily: 'Cairo',
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
               color: Colors.white,
-              letterSpacing: 1.5,
+              letterSpacing: 0.6,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            '${surah['type']} • ${surah['ayahs']} AYATA',
+            '${surah['meaning'] ?? ''} · ${surah['type']} · '
+            '${surah['ayahs']} ${widget.isUrdu ? 'آیات' : 'ayahs'}',
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Cairo',
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: AppColors.gold.withValues(alpha: 0.7),
-              letterSpacing: 1,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.gold.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -839,135 +1084,429 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
     );
   }
 
-  Widget _buildAyahTafseerCard(Map<String, dynamic> ayah) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.15)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: widget.isUrdu
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: widget.isUrdu
-                ? MainAxisAlignment.end
-                : MainAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryDark,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryDark.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Text(
-                  ayah['ayah_key'],
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.gold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          _renderMixedText(
-            ayah['text'],
-            widget.isUrdu,
-            arabicFont: widget.arabicFont,
-          ),
-        ],
-      ),
-    );
+  Future<void> _jumpToSurah(int index) async {
+    while (mounted && _currentSurahIndex <= index && _error == null) {
+      await _loadNextSurah();
+    }
+    final num = _surahsInVolume[index]['num'] as int;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _surahKeys[num]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   void _showTableOfContents() {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.bgCream,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'TABLE OF CONTENTS',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                color: AppColors.primaryDark,
-                letterSpacing: 1.5,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (ctx, controller) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderLight,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _surahsInVolume.length,
-                itemBuilder: (ctx, i) {
-                  final surah = _surahsInVolume[i];
-                  final isLoaded = i < _currentSurahIndex;
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      surah['name'],
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontWeight: isLoaded
-                            ? FontWeight.w700
-                            : FontWeight.w400,
-                        color: isLoaded
+              const SizedBox(height: 16),
+              Text(
+                widget.isUrdu ? 'فہرستِ سورہ' : 'Surahs in this volume',
+                style: TextStyle(
+                  fontFamily: widget.isUrdu ? 'Jameel' : 'Cairo',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  controller: controller,
+                  itemCount: _surahsInVolume.length,
+                  itemBuilder: (ctx, i) {
+                    final surah = _surahsInVolume[i];
+                    final isLoaded = i < _currentSurahIndex;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: isLoaded
                             ? AppColors.primaryDark
-                            : AppColors.textGrey,
+                            : AppColors.borderLight,
+                        child: Text(
+                          '${surah['num']}',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isLoaded ? AppColors.gold : AppColors.textGrey,
+                          ),
+                        ),
                       ),
-                    ),
-                    trailing: isLoaded
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: AppColors.success,
-                            size: 20,
-                          )
-                        : null,
-                    onTap: () {
-                      Navigator.pop(context);
-                      // If already loaded, scroll to it
-                      // If not loaded, we might need a jump-to logic (complex for infinite scroll)
-                      // For now, just scroll if loaded
-                    },
-                  );
-                },
+                      title: Text(
+                        surah['name'],
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                      trailing: Text(
+                        surah['arabic'],
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 16,
+                          color: AppColors.goldDark,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _jumpToSurah(i);
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// One ayah: its Quran text, then the scholar's commentary.
+class _TafseerAyahCard extends StatelessWidget {
+  const _TafseerAyahCard({
+    required this.surah,
+    required this.entry,
+    required this.arabic,
+    required this.edition,
+    required this.isUrdu,
+  });
+
+  final int surah;
+  final TafseerEntry entry;
+  final String arabic;
+  final TafseerEdition edition;
+  final bool isUrdu;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = edition.isRtl;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Quran text panel
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+            decoration: BoxDecoration(
+              color: AppColors.quranBgLightGreen.withValues(alpha: 0.45),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(22),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryDark,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$surah:${entry.ayah}',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.gold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (arabic.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    arabic,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontFamily: 'KfgqpcHafs',
+                      fontSize: 23,
+                      height: 1.9,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            child: entry.isShared
+                ? _sharedNote()
+                : entry.text.isEmpty
+                ? Text(
+                    isUrdu
+                        ? 'اس تفسیر میں اس آیت کی الگ وضاحت نہیں دی گئی۔'
+                        : 'No separate commentary is given for this ayah.',
+                    textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    style: TextStyle(
+                      fontFamily: isUrdu ? 'Jameel' : 'Cairo',
+                      fontSize: isUrdu ? 15 : 13,
+                      color: AppColors.textGrey,
+                    ),
+                  )
+                : _CollapsibleParagraphs(
+                    paragraphs: entry.paragraphs,
+                    rtl: rtl,
+                    isUrdu: isUrdu,
+                    build: (p) => TafseerService.isHeading(p)
+                        ? _heading(TafseerService.headingText(p), rtl)
+                        : _paragraph(p, rtl),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sharedNote() {
+    final text = isUrdu
+        ? 'اس آیت کی تفسیر اوپر آیت ${entry.sharedWith} کے ساتھ بیان کی گئی ہے۔'
+        : 'Explained together with ayah ${entry.sharedWith} above.';
+    return Row(
+      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+      children: [
+        const Icon(Icons.north_rounded, size: 16, color: AppColors.goldDark),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            style: TextStyle(
+              fontFamily: isUrdu ? 'Jameel' : 'Cairo',
+              fontSize: isUrdu ? 15 : 13,
+              height: isUrdu ? 2 : 1.5,
+              fontStyle: isUrdu ? FontStyle.normal : FontStyle.italic,
+              color: AppColors.textGrey,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _heading(String text, bool rtl) => Text(
+    text,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    textAlign: rtl ? TextAlign.right : TextAlign.left,
+    style: TextStyle(
+      fontFamily: _family,
+      fontSize: edition.lang == TafseerLang.english ? 15 : 17,
+      fontWeight: FontWeight.w800,
+      height: edition.lang == TafseerLang.urdu ? 2 : 1.5,
+      color: AppColors.primaryDark,
+    ),
+  );
+
+  String get _family => switch (edition.lang) {
+    TafseerLang.urdu => 'Jameel',
+    TafseerLang.arabic => 'Amiri',
+    TafseerLang.english => 'Cairo',
+  };
+
+  Widget _paragraph(String text, bool rtl) {
+    if (edition.lang == TafseerLang.english) {
+      // English commentary quotes hadith and ayahs in Arabic: set those runs
+      // in Amiri so the harakat render cleanly.
+      return _renderMixedText(
+        text,
+        false,
+        fontSize: 15,
+        height: 1.75,
+        color: AppColors.textDark,
+        arabicFont: 'Amiri',
+      );
+    }
+    final urdu = edition.lang == TafseerLang.urdu;
+    return Text(
+      text,
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.right,
+      style: TextStyle(
+        fontFamily: urdu ? 'Jameel' : 'Amiri',
+        fontFamilyFallback: urdu ? const ['NotoNastaliq'] : null,
+        fontSize: urdu ? 18 : 18,
+        height: urdu ? 2.25 : 1.95,
+        color: AppColors.textDark,
+      ),
+    );
+  }
+}
+
+class _CollapsibleParagraphs extends StatefulWidget {
+  const _CollapsibleParagraphs({
+    required this.paragraphs,
+    required this.rtl,
+    required this.isUrdu,
+    required this.build,
+  });
+
+  final List<String> paragraphs;
+  final bool rtl;
+  final bool isUrdu;
+  final Widget Function(String) build;
+
+  @override
+  State<_CollapsibleParagraphs> createState() => _CollapsibleParagraphsState();
+}
+
+class _CollapsibleParagraphsState extends State<_CollapsibleParagraphs> {
+  static const _collapsed = 4;
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hidden = widget.paragraphs.length - _collapsed;
+    final shown = _open || hidden <= 1
+        ? widget.paragraphs
+        : widget.paragraphs.take(_collapsed);
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
+        crossAxisAlignment: widget.rtl
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          for (final p in shown)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: widget.build(p),
+            ),
+          if (hidden > 1)
+            TextButton.icon(
+              onPressed: () => setState(() => _open = !_open),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primaryDark,
+                padding: EdgeInsets.zero,
+              ),
+              icon: Icon(
+                _open
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+              ),
+              label: Text(
+                widget.isUrdu
+                    ? (_open ? 'کم دکھائیں' : 'مکمل تفسیر پڑھیں')
+                    : (_open
+                          ? 'Show less'
+                          : 'Show full commentary ($hidden more)'),
+                style: TextStyle(
+                  fontFamily: widget.isUrdu ? 'Jameel' : 'Cairo',
+                  fontWeight: FontWeight.w700,
+                  fontSize: widget.isUrdu ? 15 : 13,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReaderSkeleton extends StatelessWidget {
+  const _ReaderSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.borderLight.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        Container(
+          height: 120,
+          margin: const EdgeInsets.only(bottom: 20),
+          decoration: BoxDecoration(
+            color: AppColors.primaryDark.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+        for (var i = 0; i < 3; i++)
+          Container(
+            padding: const EdgeInsets.all(18),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(54, 18),
+                bar(double.infinity, 22),
+                bar(double.infinity, 12),
+                bar(220, 12),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
