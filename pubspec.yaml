@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   adhan: ^2.0.0+1
   audio_session: ^0.1.25
   cached_network_image: ^3.4.1

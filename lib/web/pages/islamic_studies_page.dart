@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/figma_tokens.dart';
 import '../../core/utils/seo_meta.dart';
+import '../data/islamic_articles.dart';
 import '../web_router.dart' show WebRoutes;
+import 'article_page.dart' show articlePath, articlesPath;
 import '../widgets/web_animations.dart';
 import '../widgets/web_footer.dart';
 import '../widgets/web_widgets.dart';
@@ -50,211 +52,223 @@ class _Hero extends StatelessWidget {
           final heroHeight = hw >= 1240
               ? 660.0
               : hw >= 900
-                  ? 560.0
-                  : hw >= 560
-                      ? 560.0
-                      : 680.0;
+              ? 560.0
+              : hw >= 560
+              ? 560.0
+              : 680.0;
           return Stack(
             children: [
-          Positioned.fill(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.06,
-                    child: Image.asset(
-                      'assets/web_assets/home_page/arabic_dacoration.png',
-                      fit: BoxFit.cover,
-                      repeat: ImageRepeat.repeat,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                Row(
+              Positioned.fill(
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Expanded(
-                      flex: 11,
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              Color(0xFFFFFBF2),
-                              Color(0xFFFAF4E4),
-                              Color(0xF2F3ECDA),
-                              Color(0xDDEBDFCB),
-                              Color(0xB3DDEFC7),
-                              Color(0x80D1E1C3),
-                              Color(0x33E0E9D4),
-                              Color(0x00FBF7EB),
-                            ],
-                            stops: [0.0, 0.35, 0.5, 0.6, 0.68, 0.75, 0.88, 1.0],
-                          ),
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: 0.06,
+                        child: Image.asset(
+                          'assets/web_assets/home_page/arabic_dacoration.png',
+                          fit: BoxFit.cover,
+                          repeat: ImageRepeat.repeat,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
                     ),
-                    Expanded(
-                      flex: 9,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            'assets/web_assets/home_page/mosque.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, err, stack) => Image.asset(
-                              'assets/web_assets/home_page/arabic_Entrance.png',
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                            ),
-                          ),
-                          Container(
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 11,
+                          child: Container(
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                                 colors: [
-                                  Color(0xEBFBF7EB),
-                                  Color(0x88FBF7EB),
-                                  Color(0x22FBF7EB),
+                                  Color(0xFFFFFBF2),
+                                  Color(0xFFFAF4E4),
+                                  Color(0xF2F3ECDA),
+                                  Color(0xDDEBDFCB),
+                                  Color(0xB3DDEFC7),
+                                  Color(0x80D1E1C3),
+                                  Color(0x33E0E9D4),
                                   Color(0x00FBF7EB),
                                 ],
-                                stops: [0.0, 0.25, 0.6, 1.0],
+                                stops: [
+                                  0.0,
+                                  0.35,
+                                  0.5,
+                                  0.6,
+                                  0.68,
+                                  0.75,
+                                  0.88,
+                                  1.0,
+                                ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        Expanded(
+                          flex: 9,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.asset(
+                                'assets/web_assets/home_page/mosque.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, err, stack) => Image.asset(
+                                  'assets/web_assets/home_page/arabic_Entrance.png',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                              Container(
+                                decoration: const BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Color(0xEBFBF7EB),
+                                      Color(0x88FBF7EB),
+                                      Color(0x22FBF7EB),
+                                      Color(0x00FBF7EB),
+                                    ],
+                                    stops: [0.0, 0.25, 0.6, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          Align(
-            alignment: Alignment.center,
-            heightFactor: 1.0,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (heroHeight - 88).clamp(0.0, double.infinity),
-                  maxWidth: kWebContentMaxWidth,
-                ),
-                child: LayoutBuilder(
-                    builder: (context, heroBox) {
-                      final hw = heroBox.maxWidth;
-                      final headingSize = hw >= 1240
-                          ? 72.0
-                          : hw >= 900
-                              ? 60.0
-                              : hw >= 560
-                                  ? 44.0
-                                  : 34.0;
-                      final titleWidth = hw >= 760 ? 760.0 : hw;
-                      final subWidth = hw >= 700 ? 620.0 : hw;
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _Breadcrumb(),
-                          const SizedBox(height: 36),
-                          ScrollReveal(
-                            delay: const Duration(milliseconds: 60),
-                            slideOffset: const Offset(0, 18),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF0D0),
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: FigmaTokens.cardShadowSm,
-                              ),
-                              child: Text(
-                                'ISLAMIC STUDIES',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 2.2,
-                                  color: const Color(0xFFC68F2E),
-                                  height: 1,
+              ),
+              Align(
+                alignment: Alignment.center,
+                heightFactor: 1.0,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (heroHeight - 88).clamp(0.0, double.infinity),
+                      maxWidth: kWebContentMaxWidth,
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, heroBox) {
+                        final hw = heroBox.maxWidth;
+                        final headingSize = hw >= 1240
+                            ? 72.0
+                            : hw >= 900
+                            ? 60.0
+                            : hw >= 560
+                            ? 44.0
+                            : 34.0;
+                        final titleWidth = hw >= 760 ? 760.0 : hw;
+                        final subWidth = hw >= 700 ? 620.0 : hw;
+                        return Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _Breadcrumb(),
+                            const SizedBox(height: 36),
+                            ScrollReveal(
+                              delay: const Duration(milliseconds: 60),
+                              slideOffset: const Offset(0, 18),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0D0),
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: FigmaTokens.cardShadowSm,
+                                ),
+                                child: Text(
+                                  'ISLAMIC STUDIES',
+                                  style: TextStyle(
+                                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                                    fontFamilyFallback: ['Amiri'],
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 2.2,
+                                    color: const Color(0xFFC68F2E),
+                                    height: 1,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 18),
-                          ScrollReveal(
-                            delay: const Duration(milliseconds: 140),
-                            slideOffset: const Offset(0, 22),
-                            child: SizedBox(
-                              width: titleWidth,
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: 'Learn. Reflect. ',
-                                      style: TextStyle(
-                                        fontFamily:
-                                            FigmaTokens.fontFamilyDisplaySerif,
-                                        fontSize: headingSize,
-                                        height: 1.05,
-                                        fontWeight: FontWeight.w900,
-                                        color: const Color(0xFF0B3A28),
+                            const SizedBox(height: 18),
+                            ScrollReveal(
+                              delay: const Duration(milliseconds: 140),
+                              slideOffset: const Offset(0, 22),
+                              child: SizedBox(
+                                width: titleWidth,
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: 'Learn. Reflect. ',
+                                        style: TextStyle(
+                                          fontFamily: FigmaTokens
+                                              .fontFamilyDisplaySerif,
+                                          fontSize: headingSize,
+                                          height: 1.05,
+                                          fontWeight: FontWeight.w900,
+                                          color: const Color(0xFF0B3A28),
+                                        ),
                                       ),
-                                    ),
-                                    TextSpan(
-                                      text: 'Apply.',
-                                      style: TextStyle(
-                                        fontFamily:
-                                            FigmaTokens.fontFamilyDisplaySerif,
-                                        fontSize: headingSize,
-                                        height: 1.05,
-                                        fontWeight: FontWeight.w900,
-                                        color: const Color(0xFFC68F2E),
+                                      TextSpan(
+                                        text: 'Apply.',
+                                        style: TextStyle(
+                                          fontFamily: FigmaTokens
+                                              .fontFamilyDisplaySerif,
+                                          fontSize: headingSize,
+                                          height: 1.05,
+                                          fontWeight: FontWeight.w900,
+                                          color: const Color(0xFFC68F2E),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 18),
-                          ScrollReveal(
-                            delay: const Duration(milliseconds: 220),
-                            slideOffset: const Offset(0, 22),
-                            child: SizedBox(
-                              width: subWidth,
-                              child: Text(
-                                'Explore Islamic knowledge through articles, lessons and insights to strengthen your faith and live a better, more conscious Muslim life.',
-                                style: TextStyle(
-                                  fontFamily: FigmaTokens.fontFamilyUiSans,
-                                  fontSize: 16.5,
-                                  height: 1.6,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF354739),
+                            const SizedBox(height: 18),
+                            ScrollReveal(
+                              delay: const Duration(milliseconds: 220),
+                              slideOffset: const Offset(0, 22),
+                              child: SizedBox(
+                                width: subWidth,
+                                child: Text(
+                                  'Explore Islamic knowledge through articles, lessons and insights to strengthen your faith and live a better, more conscious Muslim life.',
+                                  style: TextStyle(
+                                    fontFamily: FigmaTokens.fontFamilyUiSans,
+                                    fontFamilyFallback: ['Amiri'],
+                                    fontSize: 16.5,
+                                    height: 1.6,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF354739),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 32),
-                          ScrollReveal(
-                            delay: const Duration(milliseconds: 300),
-                            slideOffset: const Offset(0, 22),
-                            child: const _SearchBar(),
-                          ),
-                        ],
-                      );
-                    },
+                            const SizedBox(height: 32),
+                            ScrollReveal(
+                              delay: const Duration(milliseconds: 300),
+                              slideOffset: const Offset(0, 22),
+                              child: const _SearchBar(),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
-            );
+            ],
+          );
         },
       ),
     );
@@ -291,6 +305,7 @@ class _Breadcrumb extends StatelessWidget {
                     'Home',
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
+                      fontFamilyFallback: ['Amiri'],
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: FigmaTokens.brandAccentSageEnd,
@@ -312,6 +327,7 @@ class _Breadcrumb extends StatelessWidget {
             'Islamic Studies',
             style: TextStyle(
               fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontFamilyFallback: ['Amiri'],
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: FigmaTokens.textMuted,
@@ -366,8 +382,8 @@ class _SearchBarState extends State<_SearchBar> {
               color: _focused
                   ? emerald.withValues(alpha: 0.55)
                   : _hovered
-                      ? emerald.withValues(alpha: 0.22)
-                      : const Color(0xFFE5DCC7),
+                  ? emerald.withValues(alpha: 0.22)
+                  : const Color(0xFFE5DCC7),
               width: _focused ? 1.6 : 1.2,
             ),
             boxShadow: const [
@@ -399,12 +415,13 @@ class _SearchBarState extends State<_SearchBar> {
                         onSubmitted: (q) {
                           if (q.trim().isNotEmpty) {
                             context.go(
-                              '/search?q=${Uri.encodeComponent(q.trim())}',
+                              '${articlesPath()}?q=${Uri.encodeComponent(q.trim())}',
                             );
                           }
                         },
                         onTap: () => setState(() => _focused = true),
-                        onEditingComplete: () => setState(() => _focused = false),
+                        onEditingComplete: () =>
+                            setState(() => _focused = false),
                         focusNode: _focusNode,
                         decoration: InputDecoration(
                           isDense: true,
@@ -412,6 +429,7 @@ class _SearchBarState extends State<_SearchBar> {
                           hintText: 'Search articles, topics, or keywords...',
                           hintStyle: TextStyle(
                             fontFamily: FigmaTokens.fontFamilyUiSans,
+                            fontFamilyFallback: ['Amiri'],
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                             color: FigmaTokens.textMuted,
@@ -419,6 +437,7 @@ class _SearchBarState extends State<_SearchBar> {
                         ),
                         style: TextStyle(
                           fontFamily: FigmaTokens.fontFamilyUiSans,
+                          fontFamilyFallback: ['Amiri'],
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: FigmaTokens.textHeading,
@@ -432,7 +451,7 @@ class _SearchBarState extends State<_SearchBar> {
                         final q = _controller.text.trim();
                         if (q.isNotEmpty) {
                           context.go(
-                            '/search?q=${Uri.encodeComponent(q)}',
+                            '${articlesPath()}?q=${Uri.encodeComponent(q)}',
                           );
                         }
                       },
@@ -444,7 +463,7 @@ class _SearchBarState extends State<_SearchBar> {
           ),
         ),
       ),
-      );
+    );
   }
 }
 
@@ -504,6 +523,7 @@ class _SearchPillButtonState extends State<_SearchPillButton> {
             'Search',
             style: TextStyle(
               fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontFamilyFallback: ['Amiri'],
               fontSize: 14.5,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.3,
@@ -566,6 +586,24 @@ class _BrowseCategories extends StatelessWidget {
       subtitle: null,
       selected: false,
     ),
+    _CatDef(
+      icon: Icons.auto_stories_outlined,
+      label: 'Quranic Reflections',
+      subtitle: null,
+      selected: false,
+    ),
+    _CatDef(
+      icon: Icons.public_rounded,
+      label: 'Contemporary Issues',
+      subtitle: null,
+      selected: false,
+    ),
+    _CatDef(
+      icon: Icons.menu_book_rounded,
+      label: 'Dr. Israr Ahmed',
+      subtitle: '(Books)',
+      selected: false,
+    ),
   ];
 
   @override
@@ -588,6 +626,7 @@ class _BrowseCategories extends StatelessWidget {
                     'Browse by Category',
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                      fontFamilyFallback: ['Amiri'],
                       fontSize: 32,
                       height: 1.15,
                       fontWeight: FontWeight.w900,
@@ -605,7 +644,7 @@ class _BrowseCategories extends StatelessWidget {
                 int cross;
                 double spacing;
                 if (w >= 1040) {
-                  cross = 7;
+                  cross = 5;
                   spacing = 16;
                 } else if (w >= 820) {
                   cross = 5;
@@ -650,8 +689,7 @@ class _ViewAllCategoriesLink extends StatefulWidget {
   const _ViewAllCategoriesLink();
 
   @override
-  State<_ViewAllCategoriesLink> createState() =>
-      _ViewAllCategoriesLinkState();
+  State<_ViewAllCategoriesLink> createState() => _ViewAllCategoriesLinkState();
 }
 
 class _ViewAllCategoriesLinkState extends State<_ViewAllCategoriesLink> {
@@ -665,9 +703,7 @@ class _ViewAllCategoriesLinkState extends State<_ViewAllCategoriesLink> {
       onExit: (_) => setState(() => _hovered = false),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => context.go(
-          '/search?q=${Uri.encodeComponent('Islamic Studies')}',
-        ),
+        onTap: () => context.go(articlesPath()),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: Row(
@@ -678,11 +714,13 @@ class _ViewAllCategoriesLinkState extends State<_ViewAllCategoriesLink> {
                   duration: const Duration(milliseconds: 160),
                   style: TextStyle(
                     fontFamily: FigmaTokens.fontFamilyUiSans,
+                    fontFamilyFallback: ['Amiri'],
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF0F5132),
-                    decoration:
-                        _hovered ? TextDecoration.underline : TextDecoration.none,
+                    decoration: _hovered
+                        ? TextDecoration.underline
+                        : TextDecoration.none,
                     decorationColor: const Color(0xFF0F5132),
                     decorationThickness: 1.5,
                   ),
@@ -736,15 +774,13 @@ class _CatCardState extends State<_CatCard> {
     final def = widget.def;
     final active = def.selected || _hovered;
     final borderColor = active
-        ? (def.selected
-            ? const Color(0xFFBFD5C4)
-            : const Color(0xFFD9E4DA))
+        ? (def.selected ? const Color(0xFFBFD5C4) : const Color(0xFFD9E4DA))
         : const Color(0xFFECE6D5);
     final bgColor = def.selected
         ? const Color(0xFFF3F7F3)
         : _hovered
-            ? const Color(0xFFFCFAF2)
-            : const Color(0xFFFFFFFF);
+        ? const Color(0xFFFCFAF2)
+        : const Color(0xFFFFFFFF);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -779,7 +815,9 @@ class _CatCardState extends State<_CatCard> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => context.go(
-              '/search?q=${Uri.encodeComponent(def.label)}',
+              def.label == 'All Articles'
+                  ? articlesPath()
+                  : articlesPath(def.label),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
@@ -826,6 +864,7 @@ class _CatCardState extends State<_CatCard> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: FigmaTokens.fontFamilyUiSans,
+                        fontFamilyFallback: ['Amiri'],
                         fontSize: 11.5,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
@@ -860,6 +899,7 @@ class _HoverUnderlineText extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         fontFamily: FigmaTokens.fontFamilyUiSans,
+        fontFamilyFallback: ['Amiri'],
         fontSize: 13.5,
         height: 1.25,
         fontWeight: FontWeight.w800,
@@ -880,40 +920,19 @@ class _HoverUnderlineText extends StatelessWidget {
 class _FeaturedArticles extends StatelessWidget {
   const _FeaturedArticles();
 
-  static const _articles = <_ArticleDef>[
-    _ArticleDef(
-      category: 'Aqeedah',
-      categoryColor: Color(0xFFF8EED8),
-      categoryText: Color(0xFF8A6A1C),
-      title: 'The Meaning and Importance of Tawhid',
-      excerpt:
-          'Discover the core belief of Islam and why Tawhid is the foundation.',
-      minRead: 5,
-      views: '12.4K',
-      imageAsset: 'assets/web_assets/home_page/mosque.png',
-    ),
-    _ArticleDef(
-      category: 'Quranic Reflections',
-      categoryColor: Color(0xFFE8F0E9),
-      categoryText: Color(0xFF205B37),
-      title: 'Lessons from Surah Al-Baqarah for Daily Life',
-      excerpt:
-          'Key lessons and practical guidance from the longest chapter of the Quran.',
-      minRead: 8,
-      views: '18.7K',
-      imageAsset: 'assets/web_assets/home_page/quran.png',
-    ),
-    _ArticleDef(
-      category: 'Seerah',
-      categoryColor: Color(0xFFFBE8D2),
-      categoryText: Color(0xFF915A1E),
-      title: 'The Early Life of Prophet Muhammad ﷺ',
-      excerpt:
-          'A look into the blessed early years of the Prophet and lessons today.',
-      minRead: 6,
-      views: '21.3K',
-      imageAsset: 'assets/web_assets/home_page/arabic_Entrance.png',
-    ),
+  // 'views' carries the article slug (the card shows "Read article").
+  static final _articles = <_ArticleDef>[
+    for (final a in IslamicArticles.featured)
+      _ArticleDef(
+        category: a.category,
+        categoryColor: _catBg(a.category),
+        categoryText: _catFg(a.category),
+        title: a.title,
+        excerpt: a.excerpt,
+        minRead: a.minutes,
+        views: a.slug,
+        imageAsset: a.image,
+      ),
   ];
 
   @override
@@ -940,6 +959,7 @@ class _FeaturedArticles extends StatelessWidget {
                         'Featured Articles',
                         style: TextStyle(
                           fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                          fontFamilyFallback: ['Amiri'],
                           fontSize: 32,
                           height: 1.15,
                           fontWeight: FontWeight.w900,
@@ -951,6 +971,7 @@ class _FeaturedArticles extends StatelessWidget {
                         'Handpicked articles to inspire, educate and strengthen your connection with Islam.',
                         style: TextStyle(
                           fontFamily: FigmaTokens.fontFamilyUiSans,
+                          fontFamilyFallback: ['Amiri'],
                           fontSize: 14.5,
                           height: 1.55,
                           fontWeight: FontWeight.w500,
@@ -963,9 +984,7 @@ class _FeaturedArticles extends StatelessWidget {
                     cursor: SystemMouseCursors.click,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => context.go(
-                        '/search?q=${Uri.encodeComponent('Islamic Articles')}',
-                      ),
+                      onTap: () => context.go(articlesPath()),
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
                         decoration: BoxDecoration(
@@ -984,6 +1003,7 @@ class _FeaturedArticles extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: FigmaTokens.fontFamilyUiSans,
+                                  fontFamilyFallback: ['Amiri'],
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFF0F5132),
@@ -1117,9 +1137,8 @@ class _FeaturedCardState extends State<_FeaturedCard> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
-            onTap: () => context.go(
-              '/search?q=${Uri.encodeComponent(def.title)}',
-            ),
+            onTap: () =>
+                context.go(articlePath(IslamicArticles.bySlug(def.views)!)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1168,6 +1187,7 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                               def.category,
                               style: TextStyle(
                                 fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontFamilyFallback: ['Amiri'],
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0.2,
@@ -1191,6 +1211,7 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                          fontFamilyFallback: ['Amiri'],
                           fontSize: 21,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
@@ -1204,6 +1225,7 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: FigmaTokens.fontFamilyUiSans,
+                          fontFamilyFallback: ['Amiri'],
                           fontSize: 13.5,
                           height: 1.55,
                           fontWeight: FontWeight.w500,
@@ -1227,6 +1249,7 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontFamilyFallback: ['Amiri'],
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: FigmaTokens.textMuted,
@@ -1235,7 +1258,7 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                           ),
                           const SizedBox(width: 16),
                           Icon(
-                            Icons.visibility_outlined,
+                            Icons.menu_book_outlined,
                             size: 16,
                             color: FigmaTokens.textMuted,
                           ),
@@ -1243,11 +1266,12 @@ class _FeaturedCardState extends State<_FeaturedCard> {
                           Flexible(
                             flex: 2,
                             child: Text(
-                              '${def.views} views',
+                              'Read article',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontFamilyFallback: ['Amiri'],
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: FigmaTokens.textMuted,
@@ -1294,43 +1318,17 @@ class _FeaturedCardState extends State<_FeaturedCard> {
 class _LatestArticles extends StatelessWidget {
   const _LatestArticles();
 
-  static const _rows = <_LatestDef>[
-    _LatestDef(
-      category: 'Akhlaq',
-      categoryColor: Color(0xFFF8EED8),
-      categoryText: Color(0xFF8A6A1C),
-      title: 'The Importance of Sincerity (Ikhlas) in Worship',
-      minRead: 4,
-      views: '9.2K',
-      imageAsset: 'assets/web_assets/home_page/flower.png',
-    ),
-    _LatestDef(
-      category: 'Family & Society',
-      categoryColor: Color(0xFFE8F0E9),
-      categoryText: Color(0xFF205B37),
-      title: 'Building a Blessed Muslim Family',
-      minRead: 7,
-      views: '11.6K',
-      imageAsset: 'assets/web_assets/home_page/mosque.png',
-    ),
-    _LatestDef(
-      category: 'Islamic History',
-      categoryColor: Color(0xFFFBE8D2),
-      categoryText: Color(0xFF915A1E),
-      title: 'Lessons from the Lives of the Prophets',
-      minRead: 6,
-      views: '14.1K',
-      imageAsset: 'assets/web_assets/home_page/arabic_Entrance.png',
-    ),
-    _LatestDef(
-      category: 'Contemporary Issues',
-      categoryColor: Color(0xFFEFE5F2),
-      categoryText: Color(0xFF5B3579),
-      title: 'Islam in the Modern World',
-      minRead: 5,
-      views: '10.8K',
-      imageAsset: 'assets/web_assets/home_page/quran.png',
-    ),
+  static final _rows = <_LatestDef>[
+    for (final a in IslamicArticles.latest.take(6))
+      _LatestDef(
+        category: a.category,
+        categoryColor: _catBg(a.category),
+        categoryText: _catFg(a.category),
+        title: a.title,
+        minRead: a.minutes,
+        views: a.slug,
+        imageAsset: a.image,
+      ),
   ];
 
   @override
@@ -1351,6 +1349,7 @@ class _LatestArticles extends StatelessWidget {
                     'Latest Articles',
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                      fontFamilyFallback: ['Amiri'],
                       fontSize: 32,
                       height: 1.15,
                       fontWeight: FontWeight.w900,
@@ -1362,6 +1361,7 @@ class _LatestArticles extends StatelessWidget {
                     'Stay updated with the latest Islamic knowledge and insights.',
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
+                      fontFamilyFallback: ['Amiri'],
                       fontSize: 14.5,
                       height: 1.55,
                       fontWeight: FontWeight.w500,
@@ -1448,9 +1448,8 @@ class _LatestRowState extends State<_LatestRow> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => context.go(
-            '/search?q=${Uri.encodeComponent(def.title)}',
-          ),
+          onTap: () =>
+              context.go(articlePath(IslamicArticles.bySlug(def.views)!)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             child: LayoutBuilder(
@@ -1493,6 +1492,7 @@ class _LatestRowState extends State<_LatestRow> {
                               def.category,
                               style: TextStyle(
                                 fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontFamilyFallback: ['Amiri'],
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0.2,
@@ -1507,6 +1507,7 @@ class _LatestRowState extends State<_LatestRow> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                              fontFamilyFallback: ['Amiri'],
                               fontSize: titleSize,
                               height: 1.25,
                               fontWeight: FontWeight.w900,
@@ -1530,6 +1531,7 @@ class _LatestRowState extends State<_LatestRow> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: FigmaTokens.fontFamilyUiSans,
+                                    fontFamilyFallback: ['Amiri'],
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: FigmaTokens.textMuted,
@@ -1538,7 +1540,7 @@ class _LatestRowState extends State<_LatestRow> {
                               ),
                               const SizedBox(width: 18),
                               Icon(
-                                Icons.visibility_outlined,
+                                Icons.menu_book_outlined,
                                 size: 15,
                                 color: FigmaTokens.textMuted,
                               ),
@@ -1546,11 +1548,12 @@ class _LatestRowState extends State<_LatestRow> {
                               Flexible(
                                 flex: 2,
                                 child: Text(
-                                  '${def.views} views',
+                                  'Read article',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: FigmaTokens.fontFamilyUiSans,
+                                    fontFamilyFallback: ['Amiri'],
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: FigmaTokens.textMuted,
@@ -1646,16 +1649,16 @@ class _DecorativeFooterBanner extends StatelessWidget {
                 ),
                 Expanded(
                   child: Opacity(
-                      opacity: 0.10,
-                      child: Image.asset(
-                        'assets/web_assets/home_page/mosque.png',
-                        fit: BoxFit.fitHeight,
-                        alignment: Alignment.bottomRight,
-                        color: Colors.black,
-                        colorBlendMode: BlendMode.srcIn,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+                    opacity: 0.10,
+                    child: Image.asset(
+                      'assets/web_assets/home_page/mosque.png',
+                      fit: BoxFit.fitHeight,
+                      alignment: Alignment.bottomRight,
+                      color: Colors.black,
+                      colorBlendMode: BlendMode.srcIn,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
+                  ),
                 ),
               ],
             ),
@@ -1665,3 +1668,17 @@ class _DecorativeFooterBanner extends StatelessWidget {
     );
   }
 }
+
+Color _catBg(String c) => switch (c) {
+  'Aqeedah' || 'Akhlaq' => const Color(0xFFF8EED8),
+  'Seerah' || 'Islamic History' => const Color(0xFFFBE8D2),
+  'Contemporary Issues' => const Color(0xFFEFE5F2),
+  _ => const Color(0xFFE8F0E9),
+};
+
+Color _catFg(String c) => switch (c) {
+  'Aqeedah' || 'Akhlaq' => const Color(0xFF8A6A1C),
+  'Seerah' || 'Islamic History' => const Color(0xFF915A1E),
+  'Contemporary Issues' => const Color(0xFF5B3579),
+  _ => const Color(0xFF205B37),
+};

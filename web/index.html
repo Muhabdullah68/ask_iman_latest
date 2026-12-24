@@ -15,6 +15,16 @@
     the `--base-href` argument provided to `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
+  <script>
+    // Older links used #/ routes; turn them into the clean path before the
+    // app starts so they keep working.
+    (function () {
+      var h = window.location.hash;
+      if (h && h.indexOf("#/") === 0) {
+        history.replaceState(null, "", h.slice(1));
+      }
+    })();
+  </script>
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">

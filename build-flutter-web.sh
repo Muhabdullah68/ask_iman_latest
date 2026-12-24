@@ -23,6 +23,9 @@ flutter pub get
 echo "Step 3: flutter build web --release"
 flutter build web --release
 
+echo "Step 4: split hadith corpus into small pages for the website"
+node tools/split_hadith.js build/web/hadith
+
 echo "=== Flutter Web build complete ==="
 echo "Output directory: $(pwd)/build/web"
 ls -la build/web/

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,7 +23,8 @@ class _DonateScreenState extends State<DonateScreen> {
   bool _loading = false;
   String? _selectedCauseId;
   String? _selectedCauseTitle;
-  File? _screenshotFile;
+  // XFile, not dart:io File, so picking and reading work on the website too.
+  XFile? _screenshotFile;
 
   final _presets = [5, 10, 25, 50, 100];
 
@@ -378,7 +378,7 @@ class _DonateScreenState extends State<DonateScreen> {
       maxWidth: 1024,
     );
     if (file != null) {
-      setState(() => _screenshotFile = File(file.path));
+      setState(() => _screenshotFile = file);
     }
   }
 

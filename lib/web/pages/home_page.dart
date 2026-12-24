@@ -223,57 +223,27 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 8),
           _ContentRails(
             maxWidth: _siteMax,
-            child: const ScrollReveal(
-              delay: Duration(milliseconds: 60),
-              duration: Duration(milliseconds: 600),
-              slideOffset: Offset(0, 24),
-              scrollTriggered: true,
-              child: _PlatformSection(),
-            ),
+            child: const ScrollScene(child: _PlatformSection()),
           ),
           const SizedBox(height: 24),
           _ContentRails(
             maxWidth: _siteMax,
-            child: const ScrollReveal(
-              delay: Duration(milliseconds: 120),
-              duration: Duration(milliseconds: 600),
-              slideOffset: Offset(0, 24),
-              scrollTriggered: true,
-              child: _QuranSpotlightSection(),
-            ),
+            child: const ScrollScene(child: _QuranSpotlightSection()),
           ),
           const SizedBox(height: 24),
           _ContentRails(
             maxWidth: _siteMax,
-            child: const ScrollReveal(
-              delay: Duration(milliseconds: 180),
-              duration: Duration(milliseconds: 600),
-              slideOffset: Offset(0, 24),
-              scrollTriggered: true,
-              child: _ToolsSection(),
-            ),
+            child: const ScrollScene(child: _ToolsSection()),
           ),
           const SizedBox(height: 24),
           _ContentRails(
             maxWidth: _siteMax,
-            child: const ScrollReveal(
-              delay: Duration(milliseconds: 200),
-              duration: Duration(milliseconds: 600),
-              slideOffset: Offset(0, 24),
-              scrollTriggered: true,
-              child: _AppBannerSection(),
-            ),
+            child: const ScrollScene(child: _AppBannerSection()),
           ),
           const SizedBox(height: 24),
           _ContentRails(
             maxWidth: _siteMax,
-            child: const ScrollReveal(
-              delay: Duration(milliseconds: 240),
-              duration: Duration(milliseconds: 600),
-              slideOffset: Offset(0, 24),
-              scrollTriggered: true,
-              child: _StatsSection(),
-            ),
+            child: const ScrollScene(child: _StatsSection()),
           ),
           const SizedBox(height: 24),
         ],
@@ -1412,11 +1382,25 @@ class _QuranSpotlightSection extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(flex: 42, child: _quranImage()),
+                    Expanded(
+                      flex: 42,
+                      child: ScrollScene(
+                        from: const Offset(-1, 0),
+                        distance: 70,
+                        child: _quranImage(),
+                      ),
+                    ),
                     const SizedBox(width: 32),
-                    Expanded(flex: 32, child: _quranCopy(context)),
+                    Expanded(
+                      flex: 32,
+                      child: ScrollScene(child: _quranCopy(context)),
+                    ),
                     const SizedBox(width: 22),
-                    _scallopedVerseCard(),
+                    ScrollScene(
+                      from: const Offset(1, 0),
+                      distance: 70,
+                      child: _scallopedVerseCard(),
+                    ),
                   ],
                 )
               else ...[

@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../core/theme/figma_tokens.dart';
+export '../../shared/widgets/scroll_scene.dart';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // SCROLL REVEAL — fades + slides up when scrolled into viewport
@@ -1104,7 +1105,8 @@ class _WaterPainter extends CustomPainter {
       for (var x = 0.0; x <= size.width + step; x += step) {
         // Two summed sines give an irregular, natural-looking crest.
         final k = 2 * math.pi * x / layer.wavelength;
-        final y = base +
+        final y =
+            base +
             layer.amplitude * math.sin(k + shift) +
             layer.amplitude * 0.35 * math.sin(k * 2.3 - shift * 0.5);
         if (x == 0) {
@@ -1610,14 +1612,17 @@ class _RosettePainter extends CustomPainter {
       canvas.drawPath(path, p);
     }
     canvas.drawCircle(c, r * 0.98, p);
-    canvas.drawCircle(c, r * 0.6, p..color = color.withValues(alpha: color.a * 0.7));
+    canvas.drawCircle(
+      c,
+      r * 0.6,
+      p..color = color.withValues(alpha: color.a * 0.7),
+    );
   }
 
   @override
   bool shouldRepaint(covariant _RosettePainter old) =>
       old.color != color || old.strokeWidth != strokeWidth;
 }
-
 
 /// A static tiled eight-point-star lattice, drawn once and cached. Keep the
 /// colour at 3–8% alpha so it never competes with text.

@@ -71,7 +71,7 @@ class AhadeesData {
         final ara = araByNumber[num];
         result.add({
           'number': num,
-          'arabic': cleanArabicText(ara?['text'] ?? ''),
+          'arabic': cleanHadithArabic(ara?['text'] ?? ''),
           'id': eng['text'] ?? '',
         });
       }
@@ -81,6 +81,16 @@ class AhadeesData {
       return getBookHadiths(slug);
     }
   }
+
+  /// Hadith that quote the Quran write the quote as {ayah * ayah}. Shows it
+  /// as the Quran tab does: in ﴿ ﴾ with ۝ between ayahs, never "*".
+  /// Kept in step with tools/split_hadith.js (website pages).
+  static String cleanHadithArabic(String t) => t
+      .replaceAll(RegExp(r'\{\s*\u200f?'), '﴿')
+      .replaceAll(RegExp(r'\u200f?\s*\}'), '﴾')
+      .replaceAll(RegExp(r'\s*\*+\s*'), ' ۝ ')
+      .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+      .trim();
 
   static List<Map<String, String>> _parseCorpus(String body) {
     final raw = jsonDecode(body) as Map<String, dynamic>;

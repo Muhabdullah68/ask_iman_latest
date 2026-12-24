@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -27,6 +28,9 @@ import 'shared/widgets/admin_gate.dart';
 
 void main() async {
   debugPrint('MAIN: Starting...');
+  // Clean website URLs (/charity rather than /#/charity). Old #/ links are
+  // rewritten to paths by a small script in web/index.html. No-op on mobile.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   // Report (and contain) any framework error so a bug never hard-crashes the
   // app into the "app has stopped" dialog — it's logged for diagnosis instead.

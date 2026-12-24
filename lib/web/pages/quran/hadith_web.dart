@@ -7,7 +7,10 @@
 // by AhadeesData (Bukhari, Muslim, Tirmidhi, Abu Dawud, Nasai, Ibn Majah).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/figma_tokens.dart';
 import '../../../core/utils/seo_meta.dart';
@@ -363,7 +366,19 @@ class HadithBookPage extends StatefulWidget {
 }
 
 class _HadithBookPageState extends State<HadithBookPage> {
-  List<Map<String, String>>? _hadiths;
+  /// Total hadith in the book, from /hadith/<book>/meta.json.
+  int? _count;
+  int _pageSize = 50;
+  bool _failed = false;
+
+  /// Loaded pages of 50; a page is fetched the first time a row in it is
+  /// built, so opening a book costs one small request, not the whole book.
+  final Map<int, List<Map<String, String>>> _pages = {};
+  final Set<int> _loading = {};
+
+  /// Fallback when the split pages are missing (e.g. a local debug run):
+  /// the whole bundled book, as before.
+  List<Map<String, String>>? _all;
 
   String get _resolved =>
       kHadithBookSlugs.contains(widget.slug) ? widget.slug : 'bukhari';
@@ -375,10 +390,84 @@ class _HadithBookPageState extends State<HadithBookPage> {
     _load();
   }
 
+  static const _assetName = {
+    'bukhari': 'bukhari',
+    'muslim': 'muslim',
+    'tirmidhi': 'tirmidhi',
+    'abu-dawud': 'abudawud',
+    'nasai': 'nasai',
+    'ibn-majah': 'ibnmajah',
+  };
+
+  Uri _url(String file) => Uri.base.resolve(
+    '/hadith/${_assetName[_resolved] ?? _resolved}/$file',
+  );
+
   Future<void> _load() async {
-    final hadiths = await AhadeesData.loadBookHadiths(widget.slug);
-    if (!mounted) return;
-    setState(() => _hadiths = hadiths);
+    try {
+      final res = await http
+          .get(_url('meta.json'))
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200 || !res.body.trimLeft().startsWith('{')) {
+        throw StateError('no split pages');
+      }
+      final meta = jsonDecode(res.body) as Map<String, dynamic>;
+      _pageSize = (meta['pageSize'] as num?)?.toInt() ?? 50;
+      final count = (meta['count'] as num).toInt();
+      await _loadPage(0);
+      if (!mounted) return;
+      setState(() => _count = count);
+    } catch (_) {
+      final all = await AhadeesData.loadBookHadiths(widget.slug);
+      if (!mounted) return;
+      setState(() {
+        _all = all;
+        _count = all.length;
+      });
+    }
+  }
+
+  Future<void> _loadPage(int page) async {
+    if (_pages.containsKey(page) || !_loading.add(page)) return;
+    try {
+      final res = await http
+          .get(_url('$page.json'))
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) throw StateError('page $page');
+      final rows = (jsonDecode(res.body) as List)
+          .map(
+            (r) => {
+              'number': '${r['n']}',
+              'arabic': '${r['a']}',
+              'id': '${r['e']}',
+            },
+          )
+          .toList();
+      if (!mounted) return;
+      setState(() => _pages[page] = rows);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _loading.remove(page);
+    }
+  }
+
+  /// The hadith at [index], or null while its page is still loading.
+  Map<String, String>? _at(int index) {
+    if (_all != null) return _all![index];
+    final page = index ~/ _pageSize;
+    final rows = _pages[page];
+    if (rows == null) {
+      // Built during layout: schedule the fetch after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadPage(page));
+      return null;
+    }
+    // Warm the next page a little before the reader reaches it.
+    if (index % _pageSize > _pageSize - 15) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadPage(page + 1));
+    }
+    final i = index % _pageSize;
+    return i < rows.length ? rows[i] : null;
   }
 
   @override
@@ -459,18 +548,21 @@ class _HadithBookPageState extends State<HadithBookPage> {
             ),
           ),
           Expanded(
-            child: _hadiths == null
+            child: _count == null
                 ? const Center(
                     child: CircularProgressIndicator(
                       color: FigmaTokens.accentGoldAmber,
                     ),
                   )
                 : _HadithList(
-                    hadiths: _hadiths!,
+                    count: _count!,
+                    hadithAt: _at,
+                    failed: _failed,
+                    onRetry: () => setState(() => _failed = false),
                     name: _name,
                     blurb: _bookBlurb(_resolved),
                     arabic: _bookArabic[_resolved] ?? '',
-                    last: _hadiths!.isNotEmpty ? _hadiths!.length - 1 : 0,
+                    last: _count! > 0 ? _count! - 1 : 0,
                   ),
           ),
         ],
@@ -480,13 +572,19 @@ class _HadithBookPageState extends State<HadithBookPage> {
 }
 
 class _HadithList extends StatelessWidget {
-  final List<Map<String, String>> hadiths;
+  final int count;
+  final Map<String, String>? Function(int index) hadithAt;
+  final bool failed;
+  final VoidCallback onRetry;
   final String name;
   final String blurb;
   final String arabic;
   final int last;
   const _HadithList({
-    required this.hadiths,
+    required this.count,
+    required this.hadithAt,
+    required this.failed,
+    required this.onRetry,
     required this.name,
     required this.blurb,
     required this.arabic,
@@ -497,7 +595,7 @@ class _HadithList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      itemCount: hadiths.length + 2,
+      itemCount: count + 2,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Center(
@@ -507,20 +605,39 @@ class _HadithList extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
                 child: _BookHero(
                   name: name,
-                  blurb: '${hadiths.length} hadiths \u00b7 $blurb',
+                  blurb: '$count hadiths \u00b7 $blurb',
                   arabic: arabic,
                 ),
               ),
             ),
           );
         }
-        if (i == hadiths.length + 1) {
+        if (i == count + 1) {
           return const Column(
             mainAxisSize: MainAxisSize.min,
             children: [WebFooter(), SizedBox(height: 72)],
           );
         }
-        final h = hadiths[i - 1];
+        final h = hadithAt(i - 1);
+        if (h == null) {
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: failed
+                    ? Center(
+                        child: TextButton.icon(
+                          onPressed: onRetry,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Could not load. Tap to retry'),
+                        ),
+                      )
+                    : const _HadithSkeleton(),
+              ),
+            ),
+          );
+        }
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
@@ -707,6 +824,43 @@ class _HadithCard extends StatelessWidget {
               color: figma.textBody,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder card while a page of hadith is on its way.
+class _HadithSkeleton extends StatelessWidget {
+  const _HadithSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDE7D8),
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFECE6D5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          bar(60, 18),
+          bar(double.infinity, 16),
+          bar(420, 16),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerLeft, child: bar(500, 12)),
+          Align(alignment: Alignment.centerLeft, child: bar(340, 12)),
         ],
       ),
     );

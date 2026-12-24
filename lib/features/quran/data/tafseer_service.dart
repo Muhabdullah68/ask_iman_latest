@@ -213,6 +213,23 @@ class TafseerService {
       arabic: TafseerEdition.alQuranCloud(TafseerLang.arabic, 'ar.jalalayn'),
       legacyNames: ['Al-Jalalayn', 'Jalalayn'],
     ),
+    TafseerBook(
+      id: 'bayan-ul-quran',
+      name: 'Bayan-ul-Quran',
+      shortName: 'Bayan-ul-Quran',
+      author: 'Dr. Israr Ahmed',
+      lifespan: '1932–2010 CE',
+      arabicTitle: 'بيان القرآن',
+      urduTitle: 'بیان القرآن',
+      summary:
+          'A modern Urdu commentary prepared from Dr. Israr Ahmed\'s complete '
+          'translation-and-explanation lectures, focused on the message of '
+          'the Quran for today.',
+      urduSummary:
+          'ڈاکٹر اسرار احمد کی اردو تفسیر، جو ان کے دورۂ ترجمۂ قرآن کے دروس سے مرتب کی گئی اور قرآن کے پیغام کو آج کے حالات سے جوڑتی ہے۔',
+      urdu: TafseerEdition.quranCom(TafseerLang.urdu, 159),
+      legacyNames: ['Bayan ul Quran', 'Dr Israr Ahmed', 'Israr Ahmed'],
+    ),
   ];
 
   static TafseerBook get defaultBook => books.first;

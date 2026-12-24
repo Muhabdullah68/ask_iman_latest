@@ -37,6 +37,8 @@ import 'pages/calendar_tools_page.dart';
 import 'pages/coming_soon_page.dart';
 import 'pages/community_page.dart';
 import 'pages/home_page.dart';
+import 'pages/article_page.dart';
+import 'pages/charity_web_page.dart';
 import 'pages/islamic_studies_page.dart';
 import 'pages/names_of_allah_page.dart';
 import 'pages/profile_page.dart';
@@ -282,6 +284,33 @@ final router = GoRouter(
       name: 'islamicStudies',
       pageBuilder: (context, state) =>
           _buildPage(const WebShell(child: IslamicStudiesPage()), state),
+      routes: [
+        GoRoute(
+          path: 'articles',
+          name: 'islamicArticles',
+          pageBuilder: (context, state) => _buildPage(
+            WebShell(
+              child: ArticlesIndexPage(
+                category: state.uri.queryParameters['category'],
+                query: state.uri.queryParameters['q'],
+              ),
+            ),
+            state,
+          ),
+          routes: [
+            GoRoute(
+              path: ':slug',
+              name: 'islamicArticle',
+              pageBuilder: (context, state) => _buildPage(
+                WebShell(
+                  child: ArticlePage(slug: state.pathParameters['slug'] ?? ''),
+                ),
+                state,
+              ),
+            ),
+          ],
+        ),
+      ],
     ),
 
     // ── Calendar & Tools ──────────────────────────────────────────────────
@@ -325,7 +354,7 @@ final router = GoRouter(
       path: WebRoutes.charity,
       name: 'charity',
       pageBuilder: (context, state) =>
-          _buildPage(const WebShell(child: CharityPage()), state),
+          _buildPage(const WebShell(child: CharityWebPage()), state),
     ),
 
     // ── About Us ──────────────────────────────────────────────────────────

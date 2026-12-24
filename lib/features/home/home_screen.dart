@@ -3,6 +3,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../shared/widgets/ask_iman_app_bar.dart';
+import '../../shared/widgets/scroll_scene.dart';
 import '../../shared/widgets/tooltip_overlay.dart';
 import '../../core/services/tutorial_service.dart';
 import '../ibadah/qiblah_screen.dart';
@@ -177,7 +178,9 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => AiChatScreen(
-            initialLang: loc.locale.languageCode == 'ur' || loc.locale.languageCode == 'ps'
+            initialLang:
+                loc.locale.languageCode == 'ur' ||
+                    loc.locale.languageCode == 'ps'
                 ? loc.locale.languageCode
                 : 'en',
           ),
@@ -248,15 +251,19 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-            _buildAyahOfDay(context),
+            ScrollScene(
+              distance: 24,
+              minScale: 0.98,
+              child: _buildAyahOfDay(context),
+            ),
             const SizedBox(height: 28),
-            _buildSacredJourney(context),
+            ScrollScene(distance: 40, child: _buildSacredJourney(context)),
             const SizedBox(height: 28),
-            _buildSoulProgress(context),
+            ScrollScene(distance: 40, child: _buildSoulProgress(context)),
             const SizedBox(height: 28),
-            _buildStreakSection(context),
+            ScrollScene(distance: 40, child: _buildStreakSection(context)),
             const SizedBox(height: 28),
-            _buildDailyInspiration(context),
+            ScrollScene(distance: 40, child: _buildDailyInspiration(context)),
             const SizedBox(height: 40),
           ],
         ),

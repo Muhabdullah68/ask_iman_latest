@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/utils/app_responsive.dart';
@@ -57,10 +57,12 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
 
   String _selectedCategory = 'General';
 
-  File? _cnicFront;
-  File? _cnicBack;
-  final List<File> _proofImages = [];
-  final List<File> _documents = [];
+  // XFile, not dart:io File, so picking, previewing and uploading work on
+  // the website as well as on phones.
+  XFile? _cnicFront;
+  XFile? _cnicBack;
+  final List<XFile> _proofImages = [];
+  final List<XFile> _documents = [];
 
   final _picker = ImagePicker();
 
@@ -87,7 +89,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
       maxWidth: 1024,
     );
     if (picked != null) {
-      setState(() => _proofImages.add(File(picked.path)));
+      setState(() => _proofImages.add(picked));
     }
   }
 
@@ -98,7 +100,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
       maxWidth: 1024,
     );
     if (picked != null) {
-      setState(() => _documents.add(File(picked.path)));
+      setState(() => _documents.add(picked));
     }
   }
 
@@ -345,7 +347,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
                         maxWidth: 1024,
                       );
                       if (f != null) {
-                        setState(() => _cnicFront = File(f.path));
+                        setState(() => _cnicFront = f);
                       }
                     }),
                   ),
@@ -358,7 +360,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
                         maxWidth: 1024,
                       );
                       if (f != null) {
-                        setState(() => _cnicBack = File(f.path));
+                        setState(() => _cnicBack = f);
                       }
                     }),
                   ),
@@ -483,7 +485,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
     );
   }
 
-  Widget _buildImageUpload(String label, File? image, VoidCallback onPick) {
+  Widget _buildImageUpload(String label, XFile? image, VoidCallback onPick) {
     return GestureDetector(
       onTap: onPick,
       child: Container(
@@ -498,7 +500,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.file(
+                    child: _PickedImage(
                       image,
                       width: double.infinity,
                       height: 130,
@@ -544,7 +546,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
   }
 
   Widget _buildFileList(
-    List<File> files,
+    List<XFile> files,
     String addLabel,
     VoidCallback onAdd,
     void Function(int) onRemove,
@@ -563,7 +565,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.file(
+                      child: _PickedImage(
                         files[i],
                         width: 80,
                         height: 80,
@@ -607,6 +609,31 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Preview of a picked image that works on web and mobile.
+class _PickedImage extends StatelessWidget {
+  const _PickedImage(
+    this.file, {
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+  });
+
+  final XFile file;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Uint8List>(
+      future: file.readAsBytes(),
+      builder: (context, snap) => snap.hasData
+          ? Image.memory(snap.data!, width: width, height: height, fit: fit)
+          : SizedBox(width: width, height: height),
     );
   }
 }

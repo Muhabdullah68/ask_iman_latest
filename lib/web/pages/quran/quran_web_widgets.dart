@@ -31,24 +31,33 @@ class QuranPaneContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: webScrollPhysics,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1180),
-                child: child,
+    // At least one viewport tall, so on a short tab the footer sits at the
+    // bottom of the window instead of floating mid-page.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: webScrollPhysics,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 44),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: child,
+                  ),
+                ),
               ),
-            ),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [WebFooter(), SizedBox(height: 72)],
+              ),
+            ],
           ),
-          const SizedBox(height: 44),
-          const WebFooter(),
-          const SizedBox(height: 72),
-        ],
+        ),
       ),
     );
   }
