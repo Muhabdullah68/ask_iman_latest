@@ -9,6 +9,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
+import 'kfgqpc_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Two-tier cache for surah text and tafseer.
@@ -24,8 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class QuranDataCache {
   QuranDataCache._();
 
-  static const int _maxSurahs = 15;
-  static const int _maxTafseer = 15;
+  // Kept small: SharedPreferences loads every row into memory at launch.
+  static const int _maxSurahs = 8;
+  static const int _maxTafseer = 8;
   static const int _maxUrdu = 6;
 
   static const String _surahKey = 'quran_cache_surahs';
@@ -489,12 +492,15 @@ class _LocalData {
   };
 }
 
-// Helper: Clean problematic Unicode characters to fix overlaps, keep important diacritics
-String cleanArabicText(String text) {
-  return text
-  // Only remove zero-width characters and problematic tatweel (kashida)
-  .replaceAll(RegExp(r'[\u0640\u06DD-\u06ED\u08F0-\u08FF]'), '');
-}
+/// Tidies Arabic text without removing anything meaningful: trims the
+/// trailing newline the API adds to every ayah. All diacritics, Uthmani marks
+/// (sukun, madda, small waw/yeh, iqlab, open tanween) and waqf signs are kept.
+///
+/// Quranic text is then replaced by the official KFGQPC text (see
+/// [KfgqpcText]), which the KFGQPC Hafs font renders without dotted circles.
+/// This used to strip U+0640, U+06DD–U+06ED and U+08F0–U+08FF, which removed
+/// real Quranic marks to hide font problems.
+String cleanArabicText(String text) => text.trim();
 
 class QuranApiService {
   QuranApiService._();
@@ -509,16 +515,19 @@ class QuranApiService {
   static Future<List<Map<String, String>>?> getLocalAyahs(int surahNum) async {
     final ayahs = _LocalData.ayahs[surahNum];
     if (ayahs == null) return null;
-    return ayahs
-        .map(
-          (ayah) => {
-            'a': cleanArabicText(ayah['a']!),
-            't': ayah['t']!,
-            'tu': ayah['tu'] ?? ayah['t']!,
-            'num': ayah['num']!,
-          },
-        )
-        .toList();
+    return KfgqpcText.apply(
+      surahNum,
+      ayahs
+          .map(
+            (ayah) => {
+              'a': cleanArabicText(ayah['a']!),
+              't': ayah['t']!,
+              'tu': ayah['tu'] ?? ayah['t']!,
+              'num': ayah['num']!,
+            },
+          )
+          .toList(),
+    );
   }
 
   /// In-flight de-duplication so the prefetcher and a real read never race to
@@ -554,7 +563,7 @@ class QuranApiService {
           return null;
         }
 
-        return List.generate(
+        return KfgqpcText.apply(num, List.generate(
           arAyahs.length,
           (i) => {
             'a': cleanArabicText(arAyahs[i]['text'] as String),
@@ -563,7 +572,7 @@ class QuranApiService {
             'num': '${arAyahs[i]['numberInSurah']}',
             'audio': arAyahs[i]['audio'] as String? ?? '',
           },
-        );
+        ));
       } catch (e) {
         debugPrint('fetchSurah error: $e');
         return null;
@@ -607,7 +616,7 @@ class QuranApiService {
       final enAyahs = jsonDecode(results[1].body)['data']['ayahs'] as List;
       final urAyahs = jsonDecode(results[2].body)['data']['ayahs'] as List;
 
-      return List.generate(
+      return KfgqpcText.apply(num, List.generate(
         arAyahs.length,
         (i) => {
           'a': cleanArabicText(arAyahs[i]['text'] as String),
@@ -616,7 +625,7 @@ class QuranApiService {
           'num': '${arAyahs[i]['numberInSurah']}',
           'audio': arAyahs[i]['audio'] as String? ?? '',
         },
-      );
+      ));
     } catch (e) {
       debugPrint('fetchSurahFull error: $e');
       return null;
@@ -655,16 +664,16 @@ class QuranApiService {
         });
       }
 
-      return buf.values
-          .map(
-            (b) => JuzSurahGroup(
-              surahNum: b.num,
-              surahName: b.name,
-              surahArabic: b.arabic,
-              ayahs: b.ayahs,
-            ),
-          )
-          .toList();
+      return Future.wait(
+        buf.values.map(
+          (b) async => JuzSurahGroup(
+            surahNum: b.num,
+            surahName: b.name,
+            surahArabic: b.arabic,
+            ayahs: await KfgqpcText.apply(b.num, b.ayahs),
+          ),
+        ),
+      );
     } catch (e) {
       debugPrint('fetchJuz error: $e');
       return null;
@@ -832,7 +841,8 @@ class QuranApiService {
         final list = (cached['ayahs'] as List?)
             ?.map((e) => Map<String, String>.from(e as Map))
             .toList();
-        if (list != null && list.isNotEmpty) return list;
+        // Older caches hold the stripped API text: swap in the official text.
+        if (list != null && list.isNotEmpty) return KfgqpcText.apply(num, list);
       }
     }
 
@@ -894,13 +904,23 @@ class QuranApiService {
       final transJson = jsonDecode(results[1].body)['data'];
       final arabicAyahs = arabicJson['ayahs'] as List;
       final transAyahs = transJson['ayahs'] as List;
-      final ayahs = List.generate(
-        arabicAyahs.length,
-        (i) => QuranAyah.fromJson(
+      final official = await KfgqpcText.surah(surahNumber);
+      final ayahs = List.generate(arabicAyahs.length, (i) {
+        final a = QuranAyah.fromJson(
           arabicAyahs[i] as Map<String, dynamic>,
           transAyahs[i] as Map<String, dynamic>,
-        ),
-      );
+        );
+        if (official == null || a.number < 1 || a.number > official.length) {
+          return a;
+        }
+        return QuranAyah(
+          number: a.number,
+          numberInQuran: a.numberInQuran,
+          arabic: official[a.number - 1],
+          translation: a.translation,
+          audioUrl: a.audioUrl,
+        );
+      });
       return QuranSurahDetail(
         number: arabicJson['number'] as int,
         name: arabicJson['name'] as String,
@@ -930,10 +950,14 @@ class QuranApiService {
       final ad = jsonDecode(results[0].body)['data'];
       final td = jsonDecode(results[1].body)['data'];
       final au = jsonDecode(results[2].body)['data'];
+      final inSurah = ad['numberInSurah'] as int;
+      final official = await KfgqpcText.surah(ad['surah']['number'] as int);
       return QuranAyah(
-        number: ad['numberInSurah'] as int,
+        number: inSurah,
         numberInQuran: ad['number'] as int,
-        arabic: cleanArabicText(ad['text'] as String),
+        arabic: official != null && inSurah >= 1 && inSurah <= official.length
+            ? official[inSurah - 1]
+            : cleanArabicText(ad['text'] as String),
         translation: td['text'] as String,
         audioUrl: au['audio'] as String? ?? '',
       );

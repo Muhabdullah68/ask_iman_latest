@@ -134,15 +134,21 @@ class AzanPlaybackController extends ChangeNotifier {
   }
 
   /// Records that an Azan is scheduled without starting playback.
+  ///
+  /// The pending notification is deliberately NOT recorded as owned: a Stop
+  /// press (or app resume) must only silence an Azan that is sounding, never
+  /// cancel the next one that has yet to fire. A session that is already
+  /// playing is left untouched.
   void markScheduled({
     required String eventId,
     required String prayerName,
     required DateTime fireAt,
     required int notificationId,
   }) {
+    if (isPlaying) return;
     _activeEventId = eventId;
     _prayerName = prayerName;
-    _notificationId = notificationId;
+    _notificationId = null;
     _state = AzanPlaybackState.scheduled;
     _lastError = null;
     notifyListeners();
@@ -211,6 +217,16 @@ class AzanPlaybackController extends ChangeNotifier {
 
     final ownedNotificationId = _notificationId;
     _watchdog?.cancel();
+
+    // Nothing is sounding: keep the scheduled state (and the pending
+    // notification) intact, only make sure the player is quiet.
+    if (!isPlaying && ownedNotificationId == null) {
+      try {
+        await _player?.stop();
+      } catch (_) {}
+      return;
+    }
+
     _setState(AzanPlaybackState.stopping);
 
     try {
@@ -242,6 +258,9 @@ class AzanPlaybackController extends ChangeNotifier {
 
   /// Handles both notification-body taps and Stop actions.
   Future<void> handleNotificationResponse(NotificationResponse response) async {
+    final isAzan = (response.payload ?? '').startsWith('azan|') ||
+        response.actionId == 'stop_azan';
+    if (!isAzan) return;
     await stop(cancelNotification: false);
     final responseId = response.id;
     if (responseId != null) {
@@ -284,10 +303,20 @@ class AzanPlaybackController extends ChangeNotifier {
 }
 
 /// Background isolate entry point for Stop actions.
+///
+/// Runs in a fresh isolate, so it must not touch the app's audio player (that
+/// would spin up a second player that owns nothing). Dismissing the shown
+/// notification is what silences the OS-played Azan sound.
 @pragma('vm:entry-point')
 Future<void> azanBackgroundNotificationResponse(
   NotificationResponse response,
 ) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await AzanPlaybackController.instance.handleNotificationResponse(response);
+  final id = response.id;
+  if (id == null) return;
+  try {
+    await FlutterLocalNotificationsPlugin().cancel(id);
+  } catch (_) {
+    // Already dismissed by the action itself.
+  }
 }

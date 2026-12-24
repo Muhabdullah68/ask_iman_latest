@@ -254,7 +254,16 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const _ContentRails(maxWidth: _siteMax, child: _AppBannerSection()),
+          _ContentRails(
+            maxWidth: _siteMax,
+            child: const ScrollReveal(
+              delay: Duration(milliseconds: 200),
+              duration: Duration(milliseconds: 600),
+              slideOffset: Offset(0, 24),
+              scrollTriggered: true,
+              child: _AppBannerSection(),
+            ),
+          ),
           const SizedBox(height: 24),
           _ContentRails(
             maxWidth: _siteMax,
@@ -317,17 +326,29 @@ class _HeroSection extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 // ── Layer 0: Mosque courtyard background (mosque.png) ────
-                Image.asset(
-                  _A.mosqueBacking,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.centerRight,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: _E.primaryGreen,
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.mosque_rounded,
-                      color: _E.softGold,
-                      size: 140,
+                // Laid out 60px taller and drifted down as the page scrolls,
+                // so the courtyard reads as sitting behind the copy.
+                Positioned(
+                  top: -60,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ScrollDepth(
+                    factor: 0.3,
+                    maxShift: 60,
+                    child: Image.asset(
+                      _A.mosqueBacking,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: _E.primaryGreen,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.mosque_rounded,
+                          color: _E.softGold,
+                          size: 140,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -470,6 +491,41 @@ class _HeroSection extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
+                ),
+
+                // ── Layer 9: Reflecting-pool ripples on the hero's edge ─
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 64,
+                  child: WaterSurface(
+                    layers: [
+                      WaterLayer(
+                        color: _E.gold.withValues(alpha: 0.30),
+                        amplitude: 3,
+                        wavelength: 340,
+                        baseline: 0.42,
+                        cycles: 1,
+                      ),
+                      WaterLayer(
+                        color: _E.emerald.withValues(alpha: 0.14),
+                        amplitude: 4,
+                        wavelength: 460,
+                        baseline: 0.62,
+                        cycles: -1,
+                        phase: 1.3,
+                      ),
+                      WaterLayer(
+                        color: _E.gold.withValues(alpha: 0.16),
+                        amplitude: 2.5,
+                        wavelength: 250,
+                        baseline: 0.82,
+                        cycles: 2,
+                        phase: 2.1,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1902,6 +1958,43 @@ class _AppBannerSection extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // Still water along the band's foot, drifting slowly behind the
+          // phone mockups like a courtyard pool.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 96,
+            child: WaterSurface(
+              period: const Duration(seconds: 20),
+              layers: [
+                WaterLayer(
+                  color: Colors.white.withValues(alpha: 0.035),
+                  amplitude: 5,
+                  wavelength: 520,
+                  baseline: 0.30,
+                  cycles: 1,
+                  fill: true,
+                ),
+                WaterLayer(
+                  color: _E.gold.withValues(alpha: 0.05),
+                  amplitude: 4,
+                  wavelength: 380,
+                  baseline: 0.52,
+                  cycles: -1,
+                  phase: 0.8,
+                  fill: true,
+                ),
+                WaterLayer(
+                  color: _E.gold.withValues(alpha: 0.22),
+                  amplitude: 5,
+                  wavelength: 520,
+                  baseline: 0.30,
+                  cycles: 1,
+                ),
+              ],
+            ),
+          ),
           Positioned(
             left: -40,
             top: -30,

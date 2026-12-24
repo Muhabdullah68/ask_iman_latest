@@ -1,5 +1,6 @@
 // lib/features/quran/quran_screen.dart
 import 'package:flutter/material.dart';
+import '../../core/theme/lazy_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/l10n/app_localizations.dart';
@@ -32,7 +33,7 @@ class QuranScreenState extends State<QuranScreen>
   final ValueNotifier<int> _subTabSync = ValueNotifier<int>(0);
   String _searchQuery = '';
   bool _useUrduTranslation = false;
-  String _selectedFont = 'Amiri';
+  String _selectedFont = 'KfgqpcHafs';
   bool _hasShownInitialPrefs = false;
 
   void showPreferencesAutomatically() {
@@ -49,11 +50,10 @@ class QuranScreenState extends State<QuranScreen>
   }
 
   static const List<Map<String, String>> _fontOptions = [
-    {'name': 'Al Mushaf', 'fontFamily': 'AlMushaf'},
-    {'name': 'Al Majeed', 'fontFamily': 'AlMajeed'},
-    {'name': 'Indo-Pak (Al Qalam)', 'fontFamily': 'AlQalam'},
-    {'name': 'Saleem (PDMS)', 'fontFamily': 'PDMS_Saleem'},
-    {'name': 'Hafs Uthmanic Script', 'fontFamily': 'KfgqpcHafs'},
+    // The only bundled font that renders the official KFGQPC Quran text
+    // with every mark (open tanween, small waw/yeh). The previous Indo-Pak
+    // and other fonts lacked those marks, which is why text was stripped.
+    {'name': 'KFGQPC Hafs · Uthmani (Madinah Mushaf)', 'fontFamily': 'KfgqpcHafs'},
   ];
 
   static const _tabs = ['talawat', 'tarjuma', 'tafseer', 'ayat', 'Ahadees'];
@@ -82,8 +82,9 @@ class QuranScreenState extends State<QuranScreen>
       final validFonts = _fontOptions.map((f) => f['fontFamily']).toList();
       _selectedFont = (savedFont != null && validFonts.contains(savedFont))
           ? savedFont
-          : 'AlMushaf'; // Default to Al Mushaf
+          : 'KfgqpcHafs'; // Earlier font choices are retired
       _useUrduTranslation = prefs.getBool('quran_urdu') ?? false;
+      if (_useUrduTranslation) LazyFonts.ensureJameel();
     });
   }
 
@@ -154,7 +155,9 @@ class QuranScreenState extends State<QuranScreen>
                 ),
                 child: Center(
                   child: Text(
-                    'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
+                    // KFGQPC encoding (U+06E1 sukun) for the Quran font.
+                    'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+                    textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: _selectedFont,
@@ -229,6 +232,7 @@ class QuranScreenState extends State<QuranScreen>
                       isSel: _useUrduTranslation,
                       onTap: () {
                         setDialogState(() => _useUrduTranslation = true);
+                        LazyFonts.ensureJameel();
                         setState(() {});
                         _savePreferences();
                       },

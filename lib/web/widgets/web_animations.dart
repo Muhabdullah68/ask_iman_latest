@@ -1012,3 +1012,198 @@ class SectionFadeIn extends StatelessWidget {
     );
   }
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// WATER SURFACE — slow, layered ripples, like a courtyard reflecting pool
+// ══════════════════════════════════════════════════════════════════════════════
+
+/// One ripple line or filled layer of a [WaterSurface].
+class WaterLayer {
+  const WaterLayer({
+    required this.color,
+    this.amplitude = 4,
+    this.wavelength = 280,
+    this.baseline = 0.5,
+    this.cycles = 1,
+    this.phase = 0,
+    this.fill = false,
+    this.strokeWidth = 1,
+  });
+
+  final Color color;
+
+  /// Wave height in logical pixels.
+  final double amplitude;
+
+  /// Distance between crests in logical pixels.
+  final double wavelength;
+
+  /// Vertical rest position as a fraction of the height (0 = top).
+  final double baseline;
+
+  /// Whole wave periods travelled per animation loop. Integers keep the loop
+  /// seamless; the sign sets the drift direction.
+  final int cycles;
+  final double phase;
+
+  /// Fill from the wave down to the bottom instead of stroking a line.
+  final bool fill;
+  final double strokeWidth;
+}
+
+/// Decorative animated water: a few sine layers drifting at different speeds
+/// so the surface reads as gently moving water rather than a looping pattern.
+/// Static under reduced motion; never takes pointer events.
+class WaterSurface extends StatefulWidget {
+  const WaterSurface({
+    super.key,
+    required this.layers,
+    this.period = const Duration(seconds: 16),
+  });
+
+  final List<WaterLayer> layers;
+  final Duration period;
+
+  @override
+  State<WaterSurface> createState() => _WaterSurfaceState();
+}
+
+class _WaterSurfaceState extends State<WaterSurface>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.period,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _WaterPainter(_controller, widget.layers),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+class _WaterPainter extends CustomPainter {
+  _WaterPainter(this.t, this.layers) : super(repaint: t);
+
+  final Animation<double> t;
+  final List<WaterLayer> layers;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    const step = 6.0;
+    for (final layer in layers) {
+      final shift = 2 * math.pi * (t.value * layer.cycles) + layer.phase;
+      final base = size.height * layer.baseline;
+      final path = Path();
+      for (var x = 0.0; x <= size.width + step; x += step) {
+        // Two summed sines give an irregular, natural-looking crest.
+        final k = 2 * math.pi * x / layer.wavelength;
+        final y = base +
+            layer.amplitude * math.sin(k + shift) +
+            layer.amplitude * 0.35 * math.sin(k * 2.3 - shift * 0.5);
+        if (x == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      final paint = Paint()
+        ..color = layer.color
+        ..isAntiAlias = true;
+      if (layer.fill) {
+        path
+          ..lineTo(size.width + step, size.height)
+          ..lineTo(0, size.height)
+          ..close();
+        canvas.drawPath(path, paint..style = PaintingStyle.fill);
+      } else {
+        canvas.drawPath(
+          path,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = layer.strokeWidth,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaterPainter oldDelegate) =>
+      oldDelegate.layers != layers;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SCROLL DEPTH — background that drifts slower than the page (true parallax)
+// ══════════════════════════════════════════════════════════════════════════════
+
+/// Moves [child] down by `scrollOffset * factor` (capped at [maxShift]) so it
+/// appears to sit deeper than the content above it. The child should be
+/// laid out [maxShift] taller than its slot so no gap ever shows.
+///
+/// Unlike a NotificationListener (which only hears scrollables *inside* it),
+/// this listens to the page's own scroll position.
+class ScrollDepth extends StatefulWidget {
+  const ScrollDepth({
+    super.key,
+    required this.child,
+    this.factor = 0.25,
+    this.maxShift = 60,
+  });
+
+  final Widget child;
+  final double factor;
+  final double maxShift;
+
+  @override
+  State<ScrollDepth> createState() => _ScrollDepthState();
+}
+
+class _ScrollDepthState extends State<ScrollDepth> {
+  ScrollPosition? _position;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _position = Scrollable.maybeOf(context)?.position;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final position = _position;
+    if (position == null || MediaQuery.of(context).disableAnimations) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: position,
+      builder: (context, child) {
+        final px = position.hasPixels ? position.pixels : 0.0;
+        final dy = (px * widget.factor).clamp(0.0, widget.maxShift);
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      },
+      child: widget.child,
+    );
+  }
+}

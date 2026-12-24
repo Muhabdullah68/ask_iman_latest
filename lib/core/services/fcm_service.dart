@@ -253,7 +253,9 @@ class FcmService {
 
   // ── Setters ────────────────────────────────────────────────────────────
 
-  int _notifCounter = 0;
+  // Starts well above the Azan notification ids (10–44) so a group message
+  // can never replace or be cancelled as a scheduled Azan.
+  int _notifCounter = 1000;
 
   void setLocalNotificationPlugin(FlutterLocalNotificationsPlugin plugin) {
     _localNotif = plugin;

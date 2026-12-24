@@ -306,7 +306,7 @@ class _AyahTafseerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actualArabicFont =
-        arabicFont ?? (useUrduFont ? 'NotoNastaliq' : 'AlQalam');
+        arabicFont ?? 'KfgqpcHafs'; // Quran text is never set in Nastaliq
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -484,7 +484,8 @@ Widget _renderMixedText(
         TextSpan(
           text: parts[i],
           style: TextStyle(
-            fontFamily: isUrdu ? 'NotoNastaliq' : 'Cairo',
+            fontFamily: isUrdu ? 'Jameel' : 'Cairo',
+            fontFamilyFallback: isUrdu ? const ['NotoNastaliq'] : null,
             fontSize: fontSize ?? (isUrdu ? 17 : 16),
             color: color ?? AppColors.primaryDarkest,
             height: height ?? 2.2,
@@ -497,7 +498,7 @@ Widget _renderMixedText(
         TextSpan(
           text: matches[i],
           style: TextStyle(
-            fontFamily: arabicFont ?? 'AlQalam',
+            fontFamily: arabicFont ?? 'KfgqpcHafs',
             fontSize: (fontSize ?? (isUrdu ? 17 : 16)) * 1.3,
             color: color ?? AppColors.primaryDarkest,
             height: height ?? 2.2,

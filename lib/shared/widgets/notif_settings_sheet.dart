@@ -75,7 +75,9 @@ class _NotifSettingsSheetState extends State<NotifSettingsSheet> {
             if (_enabled) ...[
               const SizedBox(height: 16),
               Text(
-                'Azan plays $_minutes minutes before',
+                _minutes == 0
+                    ? 'Azan plays at prayer time'
+                    : 'Azan plays $_minutes minutes before',
                 style: const TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 14,
@@ -84,12 +86,12 @@ class _NotifSettingsSheetState extends State<NotifSettingsSheet> {
               ),
               Slider(
                 value: _minutes.toDouble(),
-                min: 5,
+                min: 0,
                 max: 30,
-                divisions: 5,
+                divisions: 6,
                 activeColor: FigmaTokens.brandDeepGreen,
                 inactiveColor: FigmaTokens.borderHairline,
-                label: '$_minutes min',
+                label: _minutes == 0 ? 'On time' : '$_minutes min',
                 onChanged: (v) => setState(() => _minutes = v.round()),
               ),
               const SizedBox(height: 8),
@@ -118,24 +120,35 @@ class _NotifSettingsSheetState extends State<NotifSettingsSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => widget.service.testAzanPreview(),
-                      icon: const Icon(Icons.play_arrow, size: 18),
-                      label: const Text('Test Azan'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => playback.stop(),
-                      icon: const Icon(Icons.stop, size: 18),
-                      label: const Text('Stop Azan'),
-                    ),
-                  ),
-                ],
+              // Rebuilds with the playback state so Stop is only offered
+              // while something is actually sounding.
+              ListenableBuilder(
+                listenable: playback,
+                builder: (context, _) {
+                  final playing = playback.isPlaying;
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: playing
+                              ? null
+                              : () => widget.service.testAzanPreview(),
+                          icon: const Icon(Icons.play_arrow, size: 18),
+                          label: Text(playing ? 'Playing…' : 'Test Azan'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed:
+                              playing ? () => widget.service.stopAzan() : null,
+                          icon: const Icon(Icons.stop, size: 18),
+                          label: const Text('Stop Azan'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               if (next != null && nextName != null)
                 Padding(

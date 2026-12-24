@@ -28,6 +28,26 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
   AnimationController? _celebrationController;
   Animation<double>? _celebrationAnimation;
 
+  // Tabs are built the first time they are opened, then kept alive by the
+  // IndexedStack. Building all five at launch ran every tab's start-up work
+  // (Firestore reads, prayer/Quran loading) before the user needed it.
+  final Set<int> _builtTabs = {0};
+
+  // Short fade + rise played whenever the visible tab changes.
+  late final AnimationController _tabFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final Animation<double> _tabOpacity = CurvedAnimation(
+    parent: _tabFade,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _tabOffset = Tween<Offset>(
+    begin: const Offset(0, 0.015),
+    end: Offset.zero,
+  ).animate(_tabOpacity);
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +61,7 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
   void dispose() {
     TutorialService.instance.removeListener(_onTutorialChanged);
     _celebrationController?.dispose();
+    _tabFade.dispose();
     super.dispose();
   }
 
@@ -207,8 +228,10 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
     if (_currentIndex == index) return;
     setState(() {
       _currentIndex = index;
+      _builtTabs.add(index);
       _history.add(index);
     });
+    _playTabFade();
     if (index == 1 && !TutorialService.instance.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         QuranScreen.screenKey.currentState?.showPreferencesAutomatically();
@@ -225,10 +248,17 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
       setState(() {
         _history.removeLast();
         _currentIndex = _history.last;
+        _builtTabs.add(_currentIndex);
       });
+      _playTabFade();
       return false;
     }
     return true;
+  }
+
+  void _playTabFade() {
+    if (MediaQuery.of(context).disableAnimations) return;
+    _tabFade.forward(from: 0.35);
   }
 
   @override
@@ -253,7 +283,23 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
       child: Scaffold(
         body: Column(
           children: [
-            Expanded(child: IndexedStack(index: _currentIndex, children: screens)),
+            Expanded(
+              child: FadeTransition(
+                opacity: _tabOpacity,
+                child: SlideTransition(
+                  position: _tabOffset,
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: [
+                      for (var i = 0; i < screens.length; i++)
+                        _builtTabs.contains(i)
+                            ? screens[i]
+                            : const SizedBox.shrink(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             const _PoweredByFooter(),
           ],
         ),

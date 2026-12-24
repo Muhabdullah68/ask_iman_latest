@@ -236,7 +236,7 @@ class _TafseerTabState extends State<TafseerTab>
               book['arabic']!,
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                fontFamily: widget.arabicFont ?? 'AlQalam',
+                fontFamily: 'Amiri', // book title, not Quran text
                 fontSize: 18,
                 color: AppColors.gold,
               ),
@@ -310,7 +310,8 @@ class _TafseerTabState extends State<TafseerTab>
                           ? TextDirection.rtl
                           : TextDirection.ltr,
                       style: TextStyle(
-                        fontFamily: _isUrdu ? 'NotoNastaliq' : 'Cairo',
+                        fontFamily: _isUrdu ? 'Jameel' : 'Cairo',
+                        fontFamilyFallback: _isUrdu ? const ['NotoNastaliq'] : null,
                         fontSize: _isUrdu ? 14 : 15,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
@@ -804,7 +805,7 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
           Text(
             surah['arabic'],
             style: TextStyle(
-              fontFamily: widget.arabicFont ?? 'AlQalam',
+              fontFamily: 'Amiri', // surah name, not Quran text
               fontSize: 32,
               color: AppColors.gold,
             ),
@@ -1092,7 +1093,7 @@ class _AyahTafseerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final aFont = arabicFont ?? (useUrduFont ? 'NotoNastaliq' : 'AlQalam');
+    final aFont = arabicFont ?? 'KfgqpcHafs'; // Quran text, never Nastaliq
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -1289,7 +1290,8 @@ Widget _renderMixedText(
         TextSpan(
           text: parts[i],
           style: TextStyle(
-            fontFamily: isUrdu ? 'NotoNastaliq' : 'Cairo',
+            fontFamily: isUrdu ? 'Jameel' : 'Cairo',
+            fontFamilyFallback: isUrdu ? const ['NotoNastaliq'] : null,
             fontSize: fontSize ?? (isUrdu ? 17 : 16),
             color: color ?? AppColors.primaryDarkest,
             height: height ?? 2.2,
@@ -1302,7 +1304,7 @@ Widget _renderMixedText(
         TextSpan(
           text: matches[i],
           style: TextStyle(
-            fontFamily: arabicFont ?? 'AlQalam',
+            fontFamily: arabicFont ?? 'KfgqpcHafs',
             fontSize:
                 (fontSize ?? (isUrdu ? 17 : 16)) *
                 1.3, // Arabic usually needs to be slightly larger

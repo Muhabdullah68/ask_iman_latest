@@ -1662,7 +1662,9 @@ class _IbadahScreenState extends State<IbadahScreen> {
               icon: Icons.notifications_outlined,
               label: 'Prayer Reminders',
               value: _svc.notifEnabled
-                  ? '${_svc.reminderMinutes} min before'
+                  ? (_svc.reminderMinutes == 0
+                      ? 'At prayer time'
+                      : '${_svc.reminderMinutes} min before')
                   : 'Off',
               onTap: () => _showNotifSettings(context),
             ),

@@ -89,7 +89,7 @@ const kJuzList = [
 // ── Arabic font helper ────────────────────────────────────────────────────────
 // Uses ScheherazadeNew if available in assets, else falls back to Amiri.
 // To enable ScheherazadeNew: add font asset in pubspec.yaml (see header).
-const _kQuranicFont = 'AlMushaf'; // Default Quranic font (Al Mushaf)
+const _kQuranicFont = 'KfgqpcHafs'; // KFGQPC Hafs: renders the official text
 
 // ── Bismillah text (Uthmani script) ──────────────────────────────────────────
 const _kBismillah = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
@@ -112,6 +112,29 @@ bool _isBismillahText(String text) {
   final nText = norm(text);
   final nCore = norm(bCore);
   return nText.startsWith(nCore) || nText.contains(nCore);
+}
+
+/// Shows the Bismillah banner above a surah. Al-Fatihah's Bismillah is its
+/// own ayah 1 (shown as an ayah), and At-Tawbah has none.
+bool _showsBismillahBanner(int surahNum) => surahNum != 1 && surahNum != 9;
+
+/// Removes a Bismillah prefixed to ayah 1 by older API text, keeping the
+/// rest of the ayah (e.g. "الٓمٓ") and its number. The bundled KFGQPC text
+/// never has the prefix, so this only matters for cached/fallback data.
+List<Map<String, String>> _withoutBismillahPrefix(
+  int surahNum,
+  List<Map<String, String>> ayahs,
+) {
+  if (!_showsBismillahBanner(surahNum) || ayahs.isEmpty) return ayahs;
+  final first = ayahs.first;
+  final text = first['a'] ?? '';
+  if (first['num'] != '1' || !_isBismillahText(text)) return ayahs;
+  final words = text.trim().split(RegExp(r'\s+'));
+  if (words.length <= 4) return ayahs; // nothing but the Bismillah: keep
+  return [
+    {...first, 'a': words.skip(4).join(' ')},
+    ...ayahs.skip(1),
+  ];
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -535,10 +558,6 @@ class SharedSurahCard extends StatelessWidget {
     final isMakki = surah['type'] == 'MAKKI';
     // Use valid fonts only
     final validFonts = [
-      'AlMushaf',
-      'AlMajeed',
-      'AlQalam',
-      'PDMS_Saleem',
       'KfgqpcHafs',
     ];
     final actualArabicFont =
@@ -929,10 +948,6 @@ class SharedJuzCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Use valid fonts only
     final validFonts = [
-      'AlMushaf',
-      'AlMajeed',
-      'AlQalam',
-      'PDMS_Saleem',
       'KfgqpcHafs',
     ];
     final actualArabicFont =
@@ -1356,10 +1371,6 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   void initState() {
     super.initState();
     final validFonts = [
-      'AlMushaf',
-      'AlMajeed',
-      'AlQalam',
-      'PDMS_Saleem',
       'KfgqpcHafs',
     ];
     if (widget.arabicFont != null && validFonts.contains(widget.arabicFont)) {
@@ -1385,10 +1396,6 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
         widget.arabicFont != oldWidget.arabicFont) {
       setState(() {
         final validFonts = [
-          'AlMushaf',
-          'AlMajeed',
-          'AlQalam',
-          'PDMS_Saleem',
           'KfgqpcHafs',
         ];
         if (widget.arabicFont != null &&
@@ -1674,11 +1681,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   void _showFontPicker() async {
     final prefs = await SharedPreferences.getInstance();
     final fonts = [
-      {'name': 'Al Mushaf', 'id': 'AlMushaf'},
-      {'name': 'Al Majeed', 'id': 'AlMajeed'},
-      {'name': 'Indo-Pak (Al Qalam)', 'id': 'AlQalam'},
-      {'name': 'Saleem (PDMS)', 'id': 'PDMS_Saleem'},
-      {'name': 'Hafs Uthmanic Script', 'id': 'KfgqpcHafs'},
+      // Only font verified to render the official KFGQPC text completely.
+      {'name': 'KFGQPC Hafs · Uthmani', 'id': 'KfgqpcHafs'},
     ];
 
     if (!mounted) return;
@@ -1937,29 +1941,13 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
 
     // Strip leading Bismillah ayah returned by API (it is NOT a counted ayah
     // for most surahs — the API prepends it). Exception: Surah 9 has no bismillah.
-    final bool hasBismillahBanner = surahNum != 9;
-    List<Map<String, String>> displayAyahs = ayahs;
-
-    // For all surahs with bismillah banner,
-    // if the first ayah is bismillah, remove it from the flowing text
-    // then adjust all remaining ayah numbers so they start at 1
-    if (hasBismillahBanner && ayahs.isNotEmpty) {
-      final first = ayahs.first;
-      final isApiPrepended =
-          first['num'] == '0' ||
-          (first['num'] == '1' && _isBismillahText(first['a'] ?? ''));
-
-      if (isApiPrepended) {
-        // Remove the prepended bismillah — it will be shown by the banner
-        displayAyahs = ayahs.sublist(1);
-
-        // Adjust ALL remaining ayah numbers (subtract 1) so they start from 1
-        displayAyahs = displayAyahs.map((ayah) {
-          final originalNum = int.parse(ayah['num']!);
-          return {...ayah, 'num': (originalNum - 1).toString()};
-        }).toList();
-      }
-    }
+    // Every ayah is kept with its real number; the Bismillah is shown once,
+    // in the banner. (This used to drop ayah 1 and renumber the surah.)
+    final bool hasBismillahBanner = _showsBismillahBanner(surahNum);
+    final List<Map<String, String>> displayAyahs = _withoutBismillahPrefix(
+      surahNum,
+      ayahs,
+    );
 
     _cachedDisplayCount = displayAyahs.length;
 
@@ -2018,23 +2006,13 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
 
   // ── Surah block inside Juz mode ───────────────────────────────────────────
   Widget _buildSurahBlock(JuzSurahGroup g) {
-    final bool hasBismillah = g.surahNum != 9;
     final bool startsFromAyah1 =
         g.ayahs.isNotEmpty && g.ayahs.first['num'] == '1';
-
-    List<Map<String, String>> displayAyahs = g.ayahs;
-    if (hasBismillah && startsFromAyah1 && g.ayahs.isNotEmpty) {
-      final first = g.ayahs.first;
-      if (_isBismillahText(first['a'] ?? '')) {
-        displayAyahs = g.ayahs.sublist(1);
-
-        // Adjust ALL remaining ayah numbers (subtract 1) so they start from 1
-        displayAyahs = displayAyahs.map((ayah) {
-          final originalNum = int.parse(ayah['num']!);
-          return {...ayah, 'num': (originalNum - 1).toString()};
-        }).toList();
-      }
-    }
+    final bool hasBismillah = startsFromAyah1 && _showsBismillahBanner(g.surahNum);
+    final List<Map<String, String>> displayAyahs = _withoutBismillahPrefix(
+      g.surahNum,
+      g.ayahs,
+    );
 
     return Column(
       children: [
@@ -2460,7 +2438,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
                         ? TextDirection.rtl
                         : TextDirection.ltr,
                     style: TextStyle(
-                      fontFamily: isUrdu ? 'NotoNastaliq' : 'Cairo',
+                      fontFamily: isUrdu ? 'Jameel' : 'Cairo',
+                      fontFamilyFallback: isUrdu ? const ['NotoNastaliq'] : null,
                       fontSize: isUrdu ? 13 : 13,
                       color: AppColors.textGrey,
                       height: 1.85, // Increased by ~8%

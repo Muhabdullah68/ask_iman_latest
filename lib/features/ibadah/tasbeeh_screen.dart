@@ -368,7 +368,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
             textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
             keyboardType: isNumber ? TextInputType.number : TextInputType.text,
             style: TextStyle(
-              fontFamily: isArabic ? 'AlQalam' : 'Cairo',
+              fontFamily: isArabic ? 'Amiri' : 'Cairo',
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: Colors.white,
@@ -378,7 +378,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               hintStyle: TextStyle(
                 color: Colors.white.withValues(alpha: 0.4),
                 fontSize: 13,
-                fontFamily: isArabic ? 'AlQalam' : 'Cairo',
+                fontFamily: isArabic ? 'Amiri' : 'Cairo',
               ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(

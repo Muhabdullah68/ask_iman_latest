@@ -217,10 +217,23 @@ class PrayerService extends ChangeNotifier {
   SharedPreferences? _prefs;
   DateTime? _nextAzanAt;
   String? _nextAzanPrayer;
+  DateTime? _calculatedFor;
 
   static const String _prefEnabled = 'azan_notifications_enabled';
   static const String _prefMinutes = 'azan_minutes_before';
   static const String _prefPrefix = 'azan_prayer_';
+  static const String _prefLat = 'prayer_last_lat';
+  static const String _prefLng = 'prayer_last_lng';
+
+  /// Azan notifications are scheduled this many days ahead so they keep
+  /// firing even when the app is not opened every day.
+  static const int scheduleDays = 7;
+
+  /// Notification id for prayer [index] (0 = Fajr … 4 = Isha) on [day]
+  /// (0 = today). Today keeps the historic ids 10–14.
+  static int azanNotificationId(int day, int index) => 10 + day * 5 + index;
+  static const int firstAzanId = 10;
+  static const int lastAzanId = 10 + scheduleDays * 5 - 1;
   static const List<String> _prayerNames = [
     'Fajr',
     'Dhuhr',
@@ -255,6 +268,27 @@ class PrayerService extends ChangeNotifier {
       onResume: () => unawaited(_onAppResumed()),
     );
 
+    // Show prayer times instantly from the last known location; the fresh
+    // GPS fix in refresh() then corrects them if the user has moved.
+    final lat = _prefs?.getDouble(_prefLat);
+    final lng = _prefs?.getDouble(_prefLng);
+    if (_position == null && lat != null && lng != null) {
+      _position = Position(
+        latitude: lat,
+        longitude: lng,
+        timestamp: DateTime.now(),
+        accuracy: 0,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0,
+      );
+      _calculatePrayerTimes();
+      notifyListeners();
+    }
+
     await refresh();
     _scheduleMidnightRefresh();
     _startCountdownTimer();
@@ -265,15 +299,22 @@ class PrayerService extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _position = await _getLocation();
-      if (_position != null) {
-        _calculatePrayerTimes(customTime: customTime);
-        if (_notifEnabled && !kIsWeb) {
-          await _scheduleAllNotifications(customTime: customTime);
-        }
+      final fresh = await _getLocation();
+      if (fresh != null) {
+        _position = fresh;
+        unawaited(_prefs?.setDouble(_prefLat, fresh.latitude));
+        unawaited(_prefs?.setDouble(_prefLng, fresh.longitude));
       }
     } catch (e) {
-      _error = e.toString();
+      // A cached location still gives correct times; only surface the error
+      // when there is nothing to calculate from.
+      if (_position == null) _error = e.toString();
+    }
+    if (_position != null) {
+      _calculatePrayerTimes(customTime: customTime);
+      if (_notifEnabled && !kIsWeb) {
+        await _scheduleAllNotifications(customTime: customTime);
+      }
     }
     _loading = false;
     notifyListeners();
@@ -315,7 +356,7 @@ class PrayerService extends ChangeNotifier {
   }
 
   void setReminderMinutes(int m) {
-    final clamped = m.clamp(5, 30);
+    final clamped = m.clamp(0, 30);
     if (_reminderMins != clamped) {
       _reminderMins = clamped;
       unawaited(_savePrefs());
@@ -338,9 +379,18 @@ class PrayerService extends ChangeNotifier {
   Future<void> testAzanPreview() =>
       AzanPlaybackController.instance.preview();
 
+  /// Silences an Azan that is sounding now. Pending Azans stay scheduled.
   Future<void> stopAzan() async {
     await AzanPlaybackController.instance.stop();
-    await _cancelAllAzanNotifications();
+    await _dismissShownAzans();
+  }
+
+  Future<void> _dismissShownAzans() async {
+    final active = await NotificationService.activeAzanNotifications();
+    for (final notification in active) {
+      final id = notification.id;
+      if (id != null) await NotificationService.cancelNotification(id);
+    }
   }
 
   List<PrayerInfo> getTodayPrayers({DateTime? at}) {
@@ -416,26 +466,42 @@ class PrayerService extends ChangeNotifier {
         perm == LocationPermission.deniedForever) {
       throw Exception('Location permission denied.');
     }
-    return Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
+    // Prayer times only need city-level precision: a medium (network) fix
+    // returns in a second or two, where a high-accuracy GPS fix can take far
+    // longer indoors. Fall back to the last known fix if it times out.
+    try {
+      return await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 12),
+      );
+    } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      rethrow;
+    }
   }
 
   void _calculatePrayerTimes({DateTime? customTime}) {
-    if (_position == null) return;
+    final times = _timesFor(customTime ?? DateTime.now());
+    if (times == null) return;
+    _prayerTimes = times;
+    _sunnahTimes = SunnahTimes(times);
+    _calculatedFor = DateUtils.dateOnly(customTime ?? DateTime.now());
+  }
+
+  PrayerTimes? _timesFor(DateTime date) {
+    if (_position == null) return null;
     final coords = Coordinates(_position!.latitude, _position!.longitude);
     final params = _calcMethod.getParameters()
       ..madhab = kMadhabs[_madhabName] ?? Madhab.hanafi;
-    final date = customTime ?? DateTime.now();
-    _prayerTimes = PrayerTimes(coords, DateComponents.from(date), params);
-    _sunnahTimes = SunnahTimes(_prayerTimes!);
+    return PrayerTimes(coords, DateComponents.from(date), params);
   }
 
   Future<void> _loadPrefs() async {
     final prefs = _prefs;
     if (prefs == null) return;
     _notifEnabled = prefs.getBool(_prefEnabled) ?? true;
-    _reminderMins = (prefs.getInt(_prefMinutes) ?? 10).clamp(5, 30);
+    _reminderMins = (prefs.getInt(_prefMinutes) ?? 10).clamp(0, 30);
     _enabledPrayers
       ..clear()
       ..addAll(
@@ -459,10 +525,15 @@ class PrayerService extends ChangeNotifier {
     // Opening the app while an Azan is active must stop it, not leave audio
     // running with no visible control.
     await AzanPlaybackController.instance.stop();
-    final active = await NotificationService.activeAzanNotifications();
-    for (final notification in active) {
-      final id = notification.id;
-      if (id != null) await NotificationService.cancelNotification(id);
+    await _dismissShownAzans();
+
+    // The midnight timer does not run while the app is suspended: after an
+    // overnight background, recalculate today and extend the schedule.
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (_position != null && _calculatedFor != today) {
+      _calculatePrayerTimes();
+      if (_notifEnabled) await _scheduleAllNotifications();
+      notifyListeners();
     }
   }
 
@@ -491,7 +562,7 @@ class PrayerService extends ChangeNotifier {
 
   Future<void> _cancelAllAzanNotifications() async {
     if (kIsWeb || _notifPlugin == null) return;
-    for (var id = 10; id <= 14; id++) {
+    for (var id = firstAzanId; id <= lastAzanId; id++) {
       await NotificationService.cancelNotification(id);
     }
   }
@@ -501,14 +572,6 @@ class PrayerService extends ChangeNotifier {
     if (!_notifEnabled) return;
 
     await _cancelAllAzanNotifications();
-
-    final prayers = <(String, DateTime, int)>[
-      ('Fajr', _prayerTimes!.fajr, 10),
-      ('Dhuhr', _prayerTimes!.dhuhr, 11),
-      ('Asr', _prayerTimes!.asr, 12),
-      ('Maghrib', _prayerTimes!.maghrib, 13),
-      ('Isha', _prayerTimes!.isha, 14),
-    ];
 
     final stopAction = AndroidNotificationAction(
       NotificationService.stopAzanActionId,
@@ -544,71 +607,91 @@ class PrayerService extends ChangeNotifier {
     );
 
     final now = customTime ?? DateTime.now();
+    final today = DateUtils.dateOnly(now);
     DateTime? nextAt;
     String? nextName;
+    int? nextId;
 
-    for (final (name, time, id) in prayers) {
-      if (!_enabledPrayers.contains(name)) continue;
-      final fire = time.subtract(Duration(minutes: _reminderMins));
-      if (!fire.isAfter(now)) continue;
-      if (nextAt == null || fire.isBefore(nextAt)) {
-        nextAt = fire;
-        nextName = name;
-      }
-
-      final payload = 'azan|$id|$name';
-      final scheduled = tz.TZDateTime.from(fire, tz.local);
-      try {
-        await _notifPlugin!.zonedSchedule(
-          id,
-          '$name Azan',
-          'Allahu Akbar — $name begins in $_reminderMins minutes.',
-          scheduled,
-          details,
-          payload: payload,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-        );
-      } on PlatformException catch (e) {
-        if (e.code == 'exact_alarms_not_permitted') {
-          try {
-            await _notifPlugin!.zonedSchedule(
-              id,
-              '$name Azan',
-              'Allahu Akbar — $name begins in $_reminderMins minutes.',
-              scheduled,
-              details,
-              payload: payload,
-              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-              uiLocalNotificationDateInterpretation:
-                  UILocalNotificationDateInterpretation.absoluteTime,
-            );
-          } catch (e2) {
-            debugPrint('Azan: inexact schedule failed for $name: $e2');
-          }
-        } else {
-          debugPrint('Azan: schedule failed for $name: $e');
+    for (var day = 0; day < scheduleDays; day++) {
+      final times = day == 0
+          ? _prayerTimes!
+          : _timesFor(DateTime(today.year, today.month, today.day + day));
+      if (times == null) continue;
+      final prayers = <(String, DateTime)>[
+        ('Fajr', times.fajr),
+        ('Dhuhr', times.dhuhr),
+        ('Asr', times.asr),
+        ('Maghrib', times.maghrib),
+        ('Isha', times.isha),
+      ];
+      for (var i = 0; i < prayers.length; i++) {
+        final (name, time) = prayers[i];
+        if (!_enabledPrayers.contains(name)) continue;
+        final fire = time.subtract(Duration(minutes: _reminderMins));
+        if (!fire.isAfter(now)) continue;
+        final id = azanNotificationId(day, i);
+        if (nextAt == null || fire.isBefore(nextAt)) {
+          nextAt = fire;
+          nextName = name;
+          nextId = id;
         }
-      } catch (e) {
-        debugPrint('Azan: schedule failed for $name: $e');
+        await _scheduleOne(
+          id: id,
+          name: name,
+          fire: fire,
+          details: details,
+        );
       }
     }
 
     _nextAzanAt = nextAt;
     _nextAzanPrayer = nextName;
-    if (nextAt != null && nextName != null) {
+    if (nextAt != null && nextName != null && nextId != null) {
       AzanPlaybackController.instance.markScheduled(
         eventId: 'azan_${nextAt.microsecondsSinceEpoch}_$nextName',
         prayerName: nextName,
         fireAt: nextAt,
-        notificationId: prayers
-            .firstWhere(
-              (p) => p.$1 == nextName,
-              orElse: () => ('', now, 10),
-            )
-            .$3,
+        notificationId: nextId,
       );
+    }
+  }
+
+  Future<void> _scheduleOne({
+    required int id,
+    required String name,
+    required DateTime fire,
+    required NotificationDetails details,
+  }) async {
+    final body = _reminderMins == 0
+        ? 'Allahu Akbar — it is time for $name prayer.'
+        : 'Allahu Akbar — $name begins in $_reminderMins minutes.';
+    final payload = 'azan|$id|$name';
+    final scheduled = tz.TZDateTime.from(fire, tz.local);
+    Future<void> schedule(AndroidScheduleMode mode) => _notifPlugin!.zonedSchedule(
+          id,
+          '$name Azan',
+          body,
+          scheduled,
+          details,
+          payload: payload,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+    try {
+      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        try {
+          await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+        } catch (e2) {
+          debugPrint('Azan: inexact schedule failed for $name: $e2');
+        }
+      } else {
+        debugPrint('Azan: schedule failed for $name: $e');
+      }
+    } catch (e) {
+      debugPrint('Azan: schedule failed for $name: $e');
     }
   }
 

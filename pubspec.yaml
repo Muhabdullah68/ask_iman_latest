@@ -123,18 +123,6 @@ flutter:
     - family: NotoNastaliq
       fonts:
         - asset: fonts/NotoNastaliqUrdu-Regular.ttf
-    - family: AlQalam
-      fonts:
-        - asset: fonts/Al Qalam Quran Majeed.ttf
-    - family: PDMS_Saleem
-      fonts:
-        - asset: fonts/_PDMS_Saleem_QuranFont Regular.ttf
     - family: KfgqpcHafs
       fonts:
         - asset: fonts/KFGQPC-Hafs-V3.ttf
-    - family: AlMushaf
-      fonts:
-        - asset: fonts/Al Mushaf Quran.ttf
-    - family: AlMajeed
-      fonts:
-        - asset: fonts/Al Majeed Quranic Font_shiped.ttf

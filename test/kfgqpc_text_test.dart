@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ask_iman/features/quran/data/surahs_data.dart';
-import 'package:ask_iman/web/data/kfgqpc_text.dart';
+import 'package:ask_iman/features/quran/data/kfgqpc_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The official KFGQPC text bundled for the website's Quran reader.

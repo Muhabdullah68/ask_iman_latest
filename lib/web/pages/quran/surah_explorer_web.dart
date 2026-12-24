@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-import '../../data/kfgqpc_text.dart';
+import '../../../features/quran/data/kfgqpc_text.dart';
 import '../../../core/services/quran_audio_service.dart';
 import '../../../core/theme/figma_tokens.dart';
 import '../../../core/theme/web_editorial_tokens.dart';

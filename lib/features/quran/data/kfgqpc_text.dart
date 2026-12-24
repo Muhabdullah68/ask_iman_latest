@@ -1,8 +1,8 @@
-// lib/web/data/kfgqpc_text.dart
+// lib/features/quran/data/kfgqpc_text.dart
 // ─────────────────────────────────────────────────────────────────────────────
 // Official King Fahd Glorious Quran Printing Complex (KFGQPC) Hafs text.
 //
-// The website renders Quranic Arabic in the KFGQPC Hafs font. The API text
+// The app and website render Quranic Arabic in the KFGQPC Hafs font. The API text
 // (alquran.cloud `quran-uthmani-hafs`) uses a different Uthmani encoding
 // (Farsi yeh U+06CC, U+06E4 madda, U+06DF rounded zero, inserted tatweels),
 // which this font cannot shape, producing dotted circles. The bundled files in

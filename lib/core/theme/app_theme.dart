@@ -48,6 +48,14 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      // One calm, consistent screen transition app-wide: the Android 15
+      // fade-forward on Android, the native slide on iOS.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: fontFamily,
       brightness: brightness,
       scaffoldBackgroundColor: scaffoldBg,

@@ -258,7 +258,7 @@ class _AhadeesTabState extends State<AhadeesTab>
                       book.arabic,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        fontFamily: widget.arabicFont ?? 'Amiri',
+                        fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
                         fontSize: 16,
                         color: AppColors.gold,
                       ),
@@ -555,7 +555,7 @@ class _BookReadScreenState extends State<_BookReadScreen> {
             widget.book.arabic,
             textDirection: TextDirection.rtl,
             style: TextStyle(
-              fontFamily: widget.arabicFont ?? 'Amiri',
+              fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
               fontSize: 20,
               color: AppColors.gold,
             ),
@@ -655,7 +655,7 @@ class _HadithCard extends StatelessWidget {
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontFamily: arabicFont ?? 'Amiri',
+                fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
                 fontSize: 20,
                 color: AppColors.textWhite,
                 height: 2.0,

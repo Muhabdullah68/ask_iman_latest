@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:async';
-import '../../data/kfgqpc_text.dart';
+import '../../../features/quran/data/kfgqpc_text.dart';
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/figma_tokens.dart';

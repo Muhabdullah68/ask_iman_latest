@@ -30,7 +30,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:async';
-import '../../data/kfgqpc_text.dart';
+import '../../../features/quran/data/kfgqpc_text.dart';
 import '../../data/quran_reader_prefs.dart';
 import '../../widgets/translation_text.dart';
 import 'dart:math' as math;

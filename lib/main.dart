@@ -7,7 +7,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart' show DefaultFirebaseOptions;
 import 'web/web_router.dart' show router;
-import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/theme/app_theme.dart';
@@ -66,23 +65,6 @@ void main() async {
     debugPrint('MAIN: Firebase error: $e');
   }
 
-  tz_data.initializeTimeZones();
-  debugPrint('MAIN: Timezones initialized');
-
-  try {
-    await NotificationService.initialize();
-    debugPrint('MAIN: NotificationService initialized');
-  } catch (e) {
-    debugPrint('MAIN: NotificationService error: $e');
-  }
-
-  try {
-    PrayerService().initialize(NotificationService.plugin).ignore();
-    debugPrint('MAIN: PrayerService initialized');
-  } catch (e) {
-    debugPrint('MAIN: PrayerService error: $e');
-  }
-
   try {
     await QuranDownloadService().init();
     debugPrint('MAIN: QuranDownloadService initialized');
@@ -110,12 +92,41 @@ void main() async {
     debugPrint(
       'MAIN: AskImanAiService configured: ${AskImanAiService.isConfigured}',
     );
-    // Warm the Quran corpus in the background so the user's first verse
-    // verification in the session is instant (uses the on-disk cache).
-    // Errors are swallowed by prewarmCorpus itself.
-    unawaited(AskImanAiService.prewarmCorpus());
   } catch (e) {
     debugPrint('MAIN: AskImanAiService bootstrap error: $e');
+  }
+
+  late final TextScaleController textScaleController;
+  try {
+    textScaleController = await TextScaleController.load();
+    debugPrint('MAIN: Text scale restored: ${textScaleController.label}');
+  } catch (e) {
+    debugPrint('MAIN: Text scale error: $e');
+    textScaleController = TextScaleController(TextScalePreset.standard);
+  }
+
+  debugPrint('MAIN: Running app...');
+  runApp(AskImanApp(textScaleController: textScaleController));
+  debugPrint('MAIN: App running');
+
+  // Everything below is off the first-frame path. Previously these ran before
+  // runApp, so a slow FCM token fetch, the first-launch permission prompt or
+  // the timezone database parse all delayed the first screen.
+  unawaited(_startBackgroundServices());
+}
+
+Future<void> _startBackgroundServices() async {
+  try {
+    await NotificationService.initialize();
+    debugPrint('MAIN: NotificationService initialized');
+  } catch (e) {
+    debugPrint('MAIN: NotificationService error: $e');
+  }
+
+  try {
+    PrayerService().initialize(NotificationService.plugin).ignore();
+  } catch (e) {
+    debugPrint('MAIN: PrayerService error: $e');
   }
 
   if (!kIsWeb) {
@@ -131,18 +142,10 @@ void main() async {
     }
   }
 
-  late final TextScaleController textScaleController;
-  try {
-    textScaleController = await TextScaleController.load();
-    debugPrint('MAIN: Text scale restored: ${textScaleController.label}');
-  } catch (e) {
-    debugPrint('MAIN: Text scale error: $e');
-    textScaleController = TextScaleController(TextScalePreset.standard);
-  }
-
-  debugPrint('MAIN: Running app...');
-  runApp(AskImanApp(textScaleController: textScaleController));
-  debugPrint('MAIN: App running');
+  // Warm the Quran corpus once the UI has settled, so the first verse
+  // verification is instant without competing with startup for CPU.
+  await Future<void>.delayed(const Duration(seconds: 6));
+  unawaited(AskImanAiService.prewarmCorpus());
 }
 
 /// Applies the persisted reader text scale at the app root so every route

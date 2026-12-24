@@ -104,4 +104,46 @@ void main() {
 
     controller.dispose();
   });
+
+  test('Stop while only scheduled never cancels the pending Azan', () async {
+    final fake = FakeAzanPlayer();
+    final controller = AzanPlaybackController.withPlayer(fake);
+    final cancelled = <int>[];
+    controller.setNotificationCanceller((id) async => cancelled.add(id));
+
+    controller.markScheduled(
+      eventId: 'maghrib-1',
+      prayerName: 'Maghrib',
+      fireAt: DateTime.now().add(const Duration(hours: 1)),
+      notificationId: 13,
+    );
+    await controller.stop();
+
+    expect(cancelled, isEmpty);
+    expect(controller.state, AzanPlaybackState.scheduled);
+
+    controller.dispose();
+  });
+
+  test('rescheduling does not interrupt an Azan that is playing', () async {
+    final fake = FakeAzanPlayer();
+    final controller = AzanPlaybackController.withPlayer(fake);
+
+    await controller.start(
+      eventId: 'isha-1',
+      prayerName: 'Isha',
+      notificationId: 14,
+    );
+    controller.markScheduled(
+      eventId: 'fajr-2',
+      prayerName: 'Fajr',
+      fireAt: DateTime.now().add(const Duration(hours: 8)),
+      notificationId: 15,
+    );
+
+    expect(controller.state, AzanPlaybackState.playing);
+    expect(controller.activeEventId, 'isha-1');
+
+    controller.dispose();
+  });
 }

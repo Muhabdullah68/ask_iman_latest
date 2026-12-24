@@ -17,6 +17,13 @@ class AhadeesData {
     'abu-dawud': 'abudawud',
     'nasai': 'nasai',
     'ibn-majah': 'ibnmajah',
+    // Long-form slugs (old links, shared URLs) resolve to the same files.
+    'sahih-bukhari': 'bukhari',
+    'sahih-muslim': 'muslim',
+    'jami-tirmidhi': 'tirmidhi',
+    'sunan-abu-dawud': 'abudawud',
+    'sunan-nasai': 'nasai',
+    'sunan-ibn-majah': 'ibnmajah',
   };
 
   // Per-book async corpus futures so the merged eng+ara JSON is parsed

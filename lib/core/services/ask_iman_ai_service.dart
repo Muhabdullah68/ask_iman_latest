@@ -1434,6 +1434,13 @@ class AskImanAiService {
   /// flag/log so the app never needs a provider key or a paid health check.
   static Future<void> bootstrap() async {
     _configured = _isConfiguredEndpoint(_modelCallableUrl);
+    // Retired answer caches: they are never read again but SharedPreferences
+    // still loads them into memory on every launch.
+    unawaited(SharedPreferences.getInstance().then((prefs) async {
+      for (final key in const ['ai_verify_cache_v1', 'ai_verify_cache_v2']) {
+        if (prefs.containsKey(key)) await prefs.remove(key);
+      }
+    }).catchError((Object _) {}));
     debugPrint(
       'AI: bootstrap() — Cloudflare Worker '
       '${_configured ? 'ready' : 'misconfigured'}: $_modelCallableUrl',
@@ -2844,6 +2851,9 @@ class AskImanAiService {
     final body = await _fetchJson(url, 'quran_raw_$edition');
     // Decode + flatten a ~4MB Quran edition inside an isolate (UI stays fluid).
     final items = await compute(_parseQuranItemsSync, body);
+    // The parsed list is what is kept; holding the multi-MB raw string too
+    // only doubled memory use.
+    _corpusCache.remove('quran_raw_$edition');
     // Never persist a truncated Quran corpus (aborted download / cache hole) —
     // otherwise the eng/ara desync would keep dropping ayah citations.
     if (items.length < _minQuranCache) {
@@ -2916,6 +2926,7 @@ class AskImanAiService {
     // Decode + flatten a multi-MB hadith edition inside an isolate.
     final body = await _fetchJson(url, 'hadith_raw_v2_${lang}_$bookSlug');
     final items = await compute(_parseHadithItemsSync, body);
+    _corpusCache.remove('hadith_raw_v2_${lang}_$bookSlug');
     // A truncated corpus (stale single-hadith cache, aborted download) must
     // never be persisted as a valid 14-day source — do not cache it.
     if (items.length < _minHadithCache) {
@@ -2948,17 +2959,9 @@ class AskImanAiService {
     } catch (e) {
       debugPrint('AI: quran prewarm failed (will load on demand): $e');
     }
-    // Hadith: sequential background warm (English first — the ranked edition).
-    unawaited(() async {
-      for (final b in hadithBooks) {
-        try {
-          await _loadHadith(b['slug'] as String, 'eng');
-        } catch (e) {
-          debugPrint('AI: hadith ${b['slug']} prewarm failed: $e');
-        }
-      }
-      debugPrint('AI: hadith prewarm complete.');
-    }());
+    // Hadith books (~30 MB of JSON) are parsed on first use instead of all
+    // at startup: eagerly holding every book cost hundreds of MB of memory
+    // and kept a CPU core busy during the app's first minute.
   }
 
   // ── Verification (grounded) ──────────────────────────────────────────────
