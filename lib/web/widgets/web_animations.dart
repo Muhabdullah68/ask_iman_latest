@@ -1068,28 +1068,11 @@ class WaterSurface extends StatefulWidget {
   State<WaterSurface> createState() => _WaterSurfaceState();
 }
 
-class _WaterSurfaceState extends State<WaterSurface>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: widget.period,
-  );
-
+class _WaterSurfaceState extends _AmbientState<WaterSurface> {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
+  Duration get period => widget.period;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  AnimationController get _controller => controller;
 
   @override
   Widget build(BuildContext context) {
@@ -1206,4 +1189,499 @@ class _ScrollDepthState extends State<ScrollDepth> {
       child: widget.child,
     );
   }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// HERO MOTION — entrance choreography and calm ambient movement
+// ══════════════════════════════════════════════════════════════════════════════
+
+/// Base class for looping ambient motion that stops under reduced motion.
+abstract class _AmbientState<T extends StatefulWidget> extends State<T>
+    with SingleTickerProviderStateMixin {
+  Duration get period;
+  bool get reverse => false;
+
+  late final AnimationController controller = AnimationController(
+    vsync: this,
+    duration: period,
+  );
+
+  bool get reduced => MediaQuery.of(context).disableAnimations;
+
+  ScrollPosition? _position;
+  bool _onScreen = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pos = Scrollable.maybeOf(context)?.position;
+    if (!identical(pos, _position)) {
+      _position?.removeListener(_checkVisible);
+      _position = pos?..addListener(_checkVisible);
+    }
+    _sync();
+  }
+
+  /// Pauses the loop while the widget is scrolled out of view, so ambient
+  /// motion costs nothing once the reader has moved on.
+  void _checkVisible() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final h = MediaQuery.sizeOf(context).height;
+    final visible = top < h && top + box.size.height > 0;
+    if (visible != _onScreen) {
+      _onScreen = visible;
+      _sync();
+    }
+  }
+
+  void _sync() {
+    if (reduced || !_onScreen) {
+      controller.stop();
+    } else if (!controller.isAnimating) {
+      controller.repeat(reverse: reverse);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_checkVisible);
+    controller.dispose();
+    super.dispose();
+  }
+}
+
+/// Fades and lifts [child] into place once, [delay] after first build.
+class HeroEntrance extends StatefulWidget {
+  const HeroEntrance({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 560),
+    this.rise = 16,
+  });
+
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+  final double rise;
+
+  @override
+  State<HeroEntrance> createState() => _HeroEntranceState();
+}
+
+class _HeroEntranceState extends State<HeroEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _c.value = 1;
+    } else if (_timer == null && _c.value == 0) {
+      _timer = Timer(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _t,
+      builder: (context, child) => Opacity(
+        opacity: _t.value,
+        child: Transform.translate(
+          offset: Offset(0, widget.rise * (1 - _t.value)),
+          child: child,
+        ),
+      ),
+      child: widget.child,
+    );
+  }
+}
+
+/// A band of light sweeping slowly across [child] (e.g. gold lettering).
+class LightSweep extends StatefulWidget {
+  const LightSweep({
+    super.key,
+    required this.child,
+    this.period = const Duration(seconds: 7),
+    this.highlight = const Color(0xFFFFF4D6),
+  });
+
+  final Widget child;
+  final Duration period;
+  final Color highlight;
+
+  @override
+  State<LightSweep> createState() => _LightSweepState();
+}
+
+class _LightSweepState extends _AmbientState<LightSweep> {
+  @override
+  Duration get period => widget.period;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduced) return widget.child;
+    return AnimatedBuilder(
+      animation: controller,
+      child: widget.child,
+      builder: (context, child) {
+        // The sweep crosses during the first 30% of each loop, then rests.
+        final p = (controller.value / 0.3).clamp(0.0, 1.0);
+        final x = -1.5 + 3.0 * p;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (rect) => LinearGradient(
+            begin: Alignment(x - 0.5, -0.3),
+            end: Alignment(x + 0.5, 0.3),
+            colors: [
+              Colors.transparent,
+              widget.highlight.withValues(alpha: 0.85),
+              Colors.transparent,
+            ],
+            stops: const [0.25, 0.5, 0.75],
+          ).createShader(rect),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Very slow zoom in and out ("Ken Burns") for a background photograph.
+class SlowZoom extends StatefulWidget {
+  const SlowZoom({
+    super.key,
+    required this.child,
+    this.scale = 1.06,
+    this.period = const Duration(seconds: 26),
+    this.alignment = Alignment.centerRight,
+  });
+
+  final Widget child;
+  final double scale;
+  final Duration period;
+  final Alignment alignment;
+
+  @override
+  State<SlowZoom> createState() => _SlowZoomState();
+}
+
+class _SlowZoomState extends _AmbientState<SlowZoom> {
+  @override
+  Duration get period => widget.period;
+  @override
+  bool get reverse => true;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: widget.child,
+      builder: (context, child) => Transform.scale(
+        scale:
+            1 +
+            (widget.scale - 1) * Curves.easeInOut.transform(controller.value),
+        alignment: widget.alignment,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Gentle pendulum sway for a hanging object, pivoting at its top.
+class HangingSway extends StatefulWidget {
+  const HangingSway({
+    super.key,
+    required this.child,
+    this.degrees = 2.2,
+    this.period = const Duration(seconds: 5),
+  });
+
+  final Widget child;
+  final double degrees;
+  final Duration period;
+
+  @override
+  State<HangingSway> createState() => _HangingSwayState();
+}
+
+class _HangingSwayState extends _AmbientState<HangingSway> {
+  @override
+  Duration get period => widget.period;
+  @override
+  bool get reverse => true;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: widget.child,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(controller.value) * 2 - 1;
+        return Transform.rotate(
+          angle: t * widget.degrees * math.pi / 180,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Soft motes of light rising slowly, like dust in lamplight.
+class NoorParticles extends StatefulWidget {
+  const NoorParticles({
+    super.key,
+    this.count = 34,
+    this.color = const Color(0xFFF3D58A),
+    this.period = const Duration(seconds: 30),
+  });
+
+  final int count;
+  final Color color;
+  final Duration period;
+
+  @override
+  State<NoorParticles> createState() => _NoorParticlesState();
+}
+
+class _NoorParticlesState extends _AmbientState<NoorParticles> {
+  @override
+  Duration get period => widget.period;
+
+  late final List<_Mote> _motes = () {
+    final r = math.Random(7);
+    return List.generate(
+      widget.count,
+      (_) => _Mote(
+        x: r.nextDouble(),
+        y: r.nextDouble(),
+        size: 1.2 + r.nextDouble() * 2.6,
+        speed: 0.5 + r.nextDouble(),
+        drift: r.nextDouble() * 2 * math.pi,
+        alpha: 0.25 + r.nextDouble() * 0.45,
+      ),
+    );
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduced) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _NoorPainter(controller, _motes, widget.color),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+class _Mote {
+  const _Mote({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.speed,
+    required this.drift,
+    required this.alpha,
+  });
+  final double x, y, size, speed, drift, alpha;
+}
+
+class _NoorPainter extends CustomPainter {
+  _NoorPainter(this.t, this.motes, this.color) : super(repaint: t);
+  final Animation<double> t;
+  final List<_Mote> motes;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    for (final m in motes) {
+      // Rise one full height per loop (speed is an integer multiple so the
+      // loop is seamless), with a small sideways waver.
+      final cycles = m.speed > 1 ? 2 : 1;
+      final yy = (m.y - t.value * cycles) % 1.0;
+      final xx =
+          m.x + 0.012 * math.sin(2 * math.pi * t.value * cycles * 2 + m.drift);
+      // Fade in near the bottom and out near the top.
+      final edge = math.min(yy, 1 - yy).clamp(0.0, 0.2) / 0.2;
+      final c = Offset(xx * size.width, yy * size.height);
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: m.alpha * edge),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: c, radius: m.size * 3));
+      canvas.drawCircle(c, m.size * 3, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NoorPainter old) => false;
+}
+
+/// A thin eight-point star (khatam) outline turning very slowly.
+class TurningRosette extends StatefulWidget {
+  const TurningRosette({
+    super.key,
+    required this.color,
+    this.period = const Duration(seconds: 90),
+    this.strokeWidth = 1,
+  });
+
+  final Color color;
+  final Duration period;
+  final double strokeWidth;
+
+  @override
+  State<TurningRosette> createState() => _TurningRosetteState();
+}
+
+class _TurningRosetteState extends _AmbientState<TurningRosette> {
+  @override
+  Duration get period => widget.period;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) => Transform.rotate(
+            angle: controller.value * 2 * math.pi,
+            child: CustomPaint(
+              painter: _RosettePainter(widget.color, widget.strokeWidth),
+              size: Size.infinite,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RosettePainter extends CustomPainter {
+  const _RosettePainter(this.color, this.strokeWidth);
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = color;
+    // Two overlapping squares make the eight-point star; rings frame it.
+    for (final rot in [0.0, math.pi / 4]) {
+      final path = Path();
+      for (var i = 0; i < 4; i++) {
+        final a = rot + i * math.pi / 2;
+        final pt = c + Offset(math.cos(a), math.sin(a)) * r * 0.86;
+        i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+      path.close();
+      canvas.drawPath(path, p);
+    }
+    canvas.drawCircle(c, r * 0.98, p);
+    canvas.drawCircle(c, r * 0.6, p..color = color.withValues(alpha: color.a * 0.7));
+  }
+
+  @override
+  bool shouldRepaint(covariant _RosettePainter old) =>
+      old.color != color || old.strokeWidth != strokeWidth;
+}
+
+
+/// A static tiled eight-point-star lattice, drawn once and cached. Keep the
+/// colour at 3–8% alpha so it never competes with text.
+class GeometricPattern extends StatelessWidget {
+  const GeometricPattern({super.key, required this.color, this.tile = 64});
+
+  final Color color;
+  final double tile;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _LatticePainter(color, tile),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+class _LatticePainter extends CustomPainter {
+  const _LatticePainter(this.color, this.tile);
+  final Color color;
+  final double tile;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color;
+    final r = tile * 0.42;
+    for (var y = 0.0; y < size.height + tile; y += tile) {
+      for (var x = 0.0; x < size.width + tile; x += tile) {
+        final c = Offset(x, y);
+        for (final rot in [0.0, math.pi / 4]) {
+          final path = Path();
+          for (var i = 0; i < 4; i++) {
+            final a = rot + i * math.pi / 2;
+            final pt = c + Offset(math.cos(a), math.sin(a)) * r;
+            i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+          }
+          path.close();
+          canvas.drawPath(path, p);
+        }
+        // Small diamond linking neighbouring stars.
+        final d = Offset(x + tile / 2, y + tile / 2);
+        final k = tile * 0.12;
+        canvas.drawPath(
+          Path()
+            ..moveTo(d.dx, d.dy - k)
+            ..lineTo(d.dx + k, d.dy)
+            ..lineTo(d.dx, d.dy + k)
+            ..lineTo(d.dx - k, d.dy)
+            ..close(),
+          p,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LatticePainter old) =>
+      old.color != color || old.tile != tile;
 }

@@ -336,17 +336,19 @@ class _HeroSection extends StatelessWidget {
                   child: ScrollDepth(
                     factor: 0.3,
                     maxShift: 60,
-                    child: Image.asset(
-                      _A.mosqueBacking,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: _E.primaryGreen,
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.mosque_rounded,
-                          color: _E.softGold,
-                          size: 140,
+                    child: SlowZoom(
+                      child: Image.asset(
+                        _A.mosqueBacking,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: _E.primaryGreen,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.mosque_rounded,
+                            color: _E.softGold,
+                            size: 140,
+                          ),
                         ),
                       ),
                     ),
@@ -375,45 +377,72 @@ class _HeroSection extends StatelessWidget {
                   ),
                 ),
 
+                // ── Layer 2: Motes of lamplight over the courtyard ──────
+                Positioned(
+                  left: wide ? w * 0.42 : 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 70,
+                  child: NoorParticles(count: wide ? 34 : 16),
+                ),
+
                 // ── Layer 3: Left-edge hanging lanterns ─────────────────
                 Positioned(
                   top: 10,
-                  left: -42,
-                  child: Image.asset(
-                    _A.lantern,
-                    height: 158,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  left: wide ? -42 : -78,
+                  child: HangingSway(
+                    degrees: 2.5,
+                    period: Duration(milliseconds: 5000),
+                    child: Image.asset(
+                      _A.lantern,
+                      height: 158,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
-                Positioned(
-                  top: 138,
-                  left: -12,
-                  child: Image.asset(
-                    _A.lantern,
-                    height: 128,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                if (wide)
+                  Positioned(
+                    top: 138,
+                    left: -12,
+                    child: HangingSway(
+                      degrees: 3,
+                      period: Duration(milliseconds: 6000),
+                      child: Image.asset(
+                        _A.lantern,
+                        height: 128,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
-                ),
 
                 // ── Layer 4: Right-edge hanging lanterns ────────────────
                 Positioned(
                   top: 18,
-                  right: -46,
-                  child: Image.asset(
-                    _A.lantern,
-                    height: 166,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  right: wide ? -46 : -80,
+                  child: HangingSway(
+                    degrees: 2.2,
+                    period: Duration(milliseconds: 5500),
+                    child: Image.asset(
+                      _A.lantern,
+                      height: 166,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
-                Positioned(
-                  top: 168,
-                  right: -16,
-                  child: Image.asset(
-                    _A.lantern,
-                    height: 130,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                if (wide)
+                  Positioned(
+                    top: 168,
+                    right: -16,
+                    child: HangingSway(
+                      degrees: 2.8,
+                      period: Duration(milliseconds: 6500),
+                      child: Image.asset(
+                        _A.lantern,
+                        height: 130,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
-                ),
 
                 // ── Layer 5: Bottom-left palm foliage ───────────────────
                 Positioned(
@@ -447,10 +476,23 @@ class _HeroSection extends StatelessWidget {
                 // ── Layer 6: Al-Anbiya 21:107 verse card top-right ─────
                 if (wide)
                   Positioned(
+                    top: -6,
+                    right: 98,
+                    width: 300,
+                    height: 300,
+                    child: TurningRosette(
+                      color: _E.gold.withValues(alpha: 0.16),
+                    ),
+                  ),
+                if (wide)
+                  Positioned(
                     top: 48,
                     right: 48,
                     width: 400,
-                    child: _translucentVerseCard(context),
+                    child: HeroEntrance(
+                      delay: const Duration(milliseconds: 220),
+                      child: _translucentVerseCard(context),
+                    ),
                   ),
 
                 // ── Layer 7: Left copy column ───────────────────────────
@@ -542,7 +584,7 @@ class _HeroSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: _staggered([
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -573,32 +615,34 @@ class _HeroSection extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'Ask ',
-                  style: TextStyle(
-                    fontFamily: _E.fontDisplaySerif,
-                    fontSize: headline,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                    color: _E.primaryGreen,
-                    letterSpacing: 0.2,
+          child: LightSweep(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Ask ',
+                    style: TextStyle(
+                      fontFamily: _E.fontDisplaySerif,
+                      fontSize: headline,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      color: _E.primaryGreen,
+                      letterSpacing: 0.2,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: 'Iman',
-                  style: TextStyle(
-                    fontFamily: _E.fontDisplaySerif,
-                    fontSize: headline,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                    color: _E.gold,
-                    letterSpacing: 0.2,
+                  TextSpan(
+                    text: 'Iman',
+                    style: TextStyle(
+                      fontFamily: _E.fontDisplaySerif,
+                      fontSize: headline,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      color: _E.gold,
+                      letterSpacing: 0.2,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -645,8 +689,23 @@ class _HeroSection extends StatelessWidget {
         ),
         SizedBox(height: wide ? 30 : 24),
         _trustedAvatarsRow(),
-      ],
+      ]),
     );
+  }
+
+  /// Brings the copy in line by line (about 0.8s in all). Spacers stay put.
+  static List<Widget> _staggered(List<Widget> items) {
+    var i = 0;
+    return [
+      for (final w in items)
+        if (w is SizedBox && w.child == null)
+          w
+        else
+          HeroEntrance(
+            delay: Duration(milliseconds: 45 * i++),
+            child: w,
+          ),
+    ];
   }
 
   // ── Verse directly over the mosque image (no card, per spec) ────────────
@@ -1140,9 +1199,9 @@ class _PlatformSection extends StatelessWidget {
             builder: (context, constraints) {
               final w = constraints.maxWidth;
               const gap = 18.0;
-              final cols = w >= 880 ? 4 : 2;
+              final cols = w >= 880 ? 4 : (w >= 440 ? 2 : 1);
               final tileW = (w - gap * (cols - 1)) / cols;
-              final tileH = cols >= 4 ? 104.0 : 134.0;
+              final tileH = cols >= 4 ? 104.0 : (cols == 2 ? 134.0 : 104.0);
               return RepaintBoundary(
                 child: Wrap(
                   spacing: gap,

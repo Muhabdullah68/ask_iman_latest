@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/web_editorial_tokens.dart';
 import '../pages/about_page.dart' show AboutPage;
 import 'web_animations.dart';
-import 'web_widgets.dart' show kWebContentMaxWidth;
+import 'web_widgets.dart' show HoverLift, kWebContentMaxWidth;
 import '../web_router.dart' show WebRoutes;
 
 typedef _E = WebEditorialTokens;
@@ -32,91 +32,121 @@ class WebFooter extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: _E.footerBackground,
-      child: SafeArea(
-        top: false,
-        left: false,
-        right: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: kWebContentMaxWidth),
-              child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 960;
-                    if (!wide) return _buildStacked(context);
-                    return _buildColumns(context);
-                  },
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GeometricPattern(color: _E.softGold.withValues(alpha: 0.05)),
+          ),
+          // Fine gold separator along the top edge.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 1.5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    _E.gold.withValues(alpha: 0),
+                    _E.gold.withValues(alpha: 0.85),
+                    _E.gold.withValues(alpha: 0),
+                  ],
                 ),
-                const SizedBox(height: 32),
-                Divider(color: _E.footerLine),
-                const SizedBox(height: 20),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final copyright = InkWell(
-                      onTap: () async {
-                        final uri = Uri.https('www.askwebsolutions.com', '/');
-                        try {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.platformDefault,
-                            webOnlyWindowName: '_blank',
-                          );
-                        } catch (_) {
-                          await launchUrl(
-                            Uri.parse('https://www.askwebsolutions.com/'),
-                            webOnlyWindowName: '_blank',
-                          );
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(4),
-                      child: Text(
-                        '© ${DateTime.now().year} Ask Iman. All rights reserved.',
-                        style: TextStyle(
-                          fontFamily: _E.fontUiSans,
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                      ),
-                    );
-                    final brighter = Text(
-                      'A step towards a brighter Ummah \u2661',
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontFamily: _E.fontUiSans,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: _E.softGold.withValues(alpha: 0.9),
-                      ),
-                    );
-                    if (constraints.maxWidth < 560) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          copyright,
-                          const SizedBox(height: 10),
-                          brighter,
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: copyright),
-                        brighter,
-                      ],
-                    );
-                  },
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: kWebContentMaxWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 960;
+                          if (!wide) return _buildStacked(context);
+                          return _buildColumns(context);
+                        },
+                      ),
+                      const SizedBox(height: 32),
+                      Divider(color: _E.footerLine),
+                      const SizedBox(height: 20),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final copyright = InkWell(
+                            onTap: () async {
+                              final uri = Uri.https(
+                                'www.askwebsolutions.com',
+                                '/',
+                              );
+                              try {
+                                await launchUrl(
+                                  uri,
+                                  mode: LaunchMode.platformDefault,
+                                  webOnlyWindowName: '_blank',
+                                );
+                              } catch (_) {
+                                await launchUrl(
+                                  Uri.parse('https://www.askwebsolutions.com/'),
+                                  webOnlyWindowName: '_blank',
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Text(
+                              '© ${DateTime.now().year} Ask Iman. All rights reserved.',
+                              style: TextStyle(
+                                fontFamily: _E.fontUiSans,
+                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.55),
+                              ),
+                            ),
+                          );
+                          final brighter = Text(
+                            'A step towards a brighter Ummah \u2661',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontFamily: _E.fontUiSans,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _E.softGold.withValues(alpha: 0.9),
+                            ),
+                          );
+                          if (constraints.maxWidth < 560) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                copyright,
+                                const SizedBox(height: 10),
+                                brighter,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: copyright),
+                              brighter,
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-    ),
     );
   }
 
@@ -255,15 +285,20 @@ class WebFooter extends StatelessWidget {
   }
 
   Widget _socialIcon(IconData icon) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+    return HoverLift(
+      lift: 1.08,
+      glowColor: _E.gold,
+      glowBlur: 12,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        child: Icon(icon, color: _E.softGold, size: 16),
       ),
-      child: Icon(icon, color: _E.softGold, size: 16),
     );
   }
 
