@@ -104,11 +104,11 @@ class _QuranPageState extends State<QuranPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 8),
-                        const _QuranHero(),
-                        const _SubNavBar(),
-                        _PillTabBar(current: _tabIndex, onSelect: _select),
-                        const SizedBox(height: 28),
+                        _ExplorerHeader(
+                          current: _tabIndex,
+                          onSelect: _select,
+                        ),
+                        const SizedBox(height: 24),
                         WebContentRail(
                           child: _pane(_tabIndex)
                               .animate(key: ValueKey<int>(_tabIndex))
@@ -132,61 +132,49 @@ class _QuranPageState extends State<QuranPage> {
   }
 }
 
-// ── Hero band ────────────────────────────────────────────────────────────────
-class _QuranHero extends StatelessWidget {
-  const _QuranHero();
+// ── Explorer header ──────────────────────────────────────────────────────────
+// One compact band replaces the former stack of hero (≈180px), sub-nav (54px)
+// and a separate white pill bar. Back, title, search and profile share a row;
+// the three tabs sit below as a segmented control in the same band, so the
+// reading pane starts far higher on a laptop screen. Every control keeps its
+// old behaviour: back goes home, search opens /search, profile opens
+// /profile, and tabs call the page's _select (URL + prefetch).
+class _ExplorerHeader extends StatelessWidget {
+  const _ExplorerHeader({required this.current, required this.onSelect});
+
+  final int current;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    final eyebrow = Text(
-      'AL-QUR\'ĀN AL-KARĪM',
-      style: TextStyle(
-        fontFamily: FigmaTokens.fontFamilyUiSans,
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 2.4,
-        color: figma.accentGoldLight.withValues(alpha: 0.85),
-      ),
-    );
-    final title = const FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        'Quran Explorer',
-        style: TextStyle(
-          fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-          fontSize: 32,
-          fontWeight: FontWeight.w900,
-          color: FigmaTokens.textOnDark,
-        ),
-      ),
-    );
-    final subtitle = Text(
-      'Talawat · Tarjuma · Tafseer',
-      style: TextStyle(
-        fontFamily: FigmaTokens.fontFamilyUiSans,
-        fontSize: 13.5,
-        color: Colors.white.withValues(alpha: 0.72),
-      ),
-    );
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 600;
+    final tiny = width < 380;
+
     final medallion = Container(
-      width: 112,
-      height: 112,
+      width: narrow ? 46 : 58,
+      height: narrow ? 46 : 58,
       alignment: Alignment.center,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: figma.accentGoldAmber.withValues(alpha: 0.55),
-          width: 1.5,
+          color: figma.accentGoldAmber.withValues(alpha: 0.6),
+          width: 1.2,
         ),
-        color: Colors.white.withValues(alpha: 0.05),
+        gradient: RadialGradient(
+          colors: [
+            figma.accentGoldAmber.withValues(alpha: 0.18),
+            Colors.white.withValues(alpha: 0.03),
+          ],
+        ),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           '﴿بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ﴾',
+          textDirection: TextDirection.rtl,
           style: TextStyle(
             fontFamily: FigmaTokens.fontFamilyArabicSerif,
             fontSize: 21,
@@ -197,165 +185,173 @@ class _QuranHero extends StatelessWidget {
       ),
     );
 
-    return Container(
-      decoration: const BoxDecoration(gradient: FigmaTokens.heroGradientDark),
-      padding: const EdgeInsets.symmetric(vertical: 30),
-      child: WebContentRail(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 120),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 560;
-              final copy = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  eyebrow,
-                  const SizedBox(height: 8),
-                  title,
-                  const SizedBox(height: 6),
-                  subtitle,
-                ],
-              );
-
-              if (compact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [medallion, const SizedBox(height: 20), copy],
-                );
-              }
-
-              return Row(
-                children: [
-                  medallion,
-                  const SizedBox(width: 24),
-                  Expanded(child: copy),
-                ],
-              );
-            },
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!tiny)
+          Text(
+            'AL-QUR\'ĀN AL-KARĪM',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 2.2,
+              color: figma.accentGoldLight.withValues(alpha: 0.85),
+            ),
+          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Quran Explorer',
+            style: TextStyle(
+              fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+              fontSize: narrow ? 22 : 28,
+              fontWeight: FontWeight.w900,
+              height: 1.15,
+              color: FigmaTokens.textOnDark,
+            ),
           ),
         ),
-      ),
+        if (!narrow)
+          Text(
+            'Talawat · Tarjuma · Tafseer',
+            style: TextStyle(
+              fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontSize: 13,
+              color: Colors.white.withValues(alpha: 0.72),
+            ),
+          ),
+      ],
     );
-  }
-}
 
-// ── Sub-nav bar: Back to Library, Search, Profile ────────────────────────────
-class _SubNavBar extends StatelessWidget {
-  const _SubNavBar();
+    Widget iconAction(IconData icon, String tip, VoidCallback onTap) {
+      return IconButton(
+        onPressed: onTap,
+        tooltip: tip,
+        icon: Icon(icon, size: 20, color: FigmaTokens.textOnDark),
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white.withValues(alpha: 0.08),
+          minimumSize: const Size(40, 40),
+          padding: EdgeInsets.zero,
+        ),
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final figma = context.figma;
     return Container(
       decoration: BoxDecoration(
-        color: FigmaTokens.brandDeepGreen,
+        gradient: FigmaTokens.heroGradientDark,
         border: Border(
           bottom: BorderSide(
-            color: Colors.white.withValues(alpha: 0.18),
-            width: 0.5,
+            color: figma.accentGoldAmber.withValues(alpha: 0.35),
+            width: 1,
           ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 0),
+      padding: EdgeInsets.only(top: narrow ? 10 : 16, bottom: 12),
       child: WebContentRail(
-        child: SizedBox(
-          height: 54,
-          child: Row(
-            children: [
-              // The viewport width, not a LayoutBuilder: this Row is
-              // MainAxisSize.min, so an inner LayoutBuilder gets unbounded
-              // width and its threshold never triggered.
-              Expanded(
-                child: InkWell(
-                  onTap: () => context.go(WebRoutes.home),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.arrow_back_rounded,
-                        size: 17,
-                        color: figma.accentGoldLight,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Tooltip(
+                  message: 'Back to Home',
+                  child: InkWell(
+                    onTap: () => context.go(WebRoutes.home),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 8,
                       ),
-                      const SizedBox(width: 6),
-                      // Collapses to just the arrow on very narrow viewports
-                      // so the label can never push the icons off-screen.
-                      if (MediaQuery.sizeOf(context).width >= 380)
-                        Flexible(
-                          child: Text(
-                            'Back to Home',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: FigmaTokens.fontFamilyUiSans,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: figma.accentGoldLight,
-                            ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_back_rounded,
+                            size: 18,
+                            color: figma.accentGoldLight,
                           ),
-                        ),
-                    ],
+                          if (!narrow) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              'Home',
+                              style: TextStyle(
+                                fontFamily: FigmaTokens.fontFamilyUiSans,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: figma.accentGoldLight,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () => context.go('/search'),
-                icon: const Icon(
+                SizedBox(width: narrow ? 6 : 14),
+                medallion,
+                SizedBox(width: narrow ? 10 : 16),
+                Expanded(child: titleBlock),
+                const SizedBox(width: 8),
+                iconAction(
                   Icons.search_rounded,
-                  size: 20,
-                  color: FigmaTokens.textOnDark,
+                  'Search',
+                  () => context.go('/search'),
                 ),
-                tooltip: 'Search',
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                padding: EdgeInsets.zero,
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                onPressed: () => context.go('/profile'),
-                icon: const Icon(
+                const SizedBox(width: 6),
+                iconAction(
                   Icons.person_outline_rounded,
-                  size: 20,
-                  color: FigmaTokens.textOnDark,
+                  'Profile',
+                  () => context.go('/profile'),
                 ),
-                tooltip: 'Profile',
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                padding: EdgeInsets.zero,
-              ),
-            ],
-          ),
+              ],
+            ),
+            SizedBox(height: narrow ? 10 : 14),
+            _SegmentedTabs(current: current, onSelect: onSelect),
+          ],
         ),
       ),
     );
   }
 }
 
-// ── Segmented pill tab bar ───────────────────────────────────────────────────
-class _PillTabBar extends StatelessWidget {
+class _SegmentedTabs extends StatelessWidget {
+  const _SegmentedTabs({required this.current, required this.onSelect});
+
   final int current;
   final ValueChanged<int> onSelect;
-  const _PillTabBar({required this.current, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    return Container(
-      color: figma.surfaceCard,
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: WebContentRail(
-        gutter: 16,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    return Align(
+      alignment: narrow ? Alignment.center : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          ),
           child: Row(
             children: [
-              for (var i = 0; i < WebQuranTab.values.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _TabPill(
-                  tab: WebQuranTab.values[i],
-                  selected: i == current,
-                  onTap: () => onSelect(i),
+              for (var i = 0; i < WebQuranTab.values.length; i++)
+                Expanded(
+                  child: _Segment(
+                    tab: WebQuranTab.values[i],
+                    selected: i == current,
+                    onTap: () => onSelect(i),
+                    gold: figma.accentGoldLight,
+                  ),
                 ),
-              ],
             ],
           ),
         ),
@@ -364,55 +360,67 @@ class _PillTabBar extends StatelessWidget {
   }
 }
 
-class _TabPill extends StatelessWidget {
-  final WebQuranTab tab;
-  final bool selected;
-  final VoidCallback onTap;
-  const _TabPill({
+class _Segment extends StatelessWidget {
+  const _Segment({
     required this.tab,
     required this.selected,
     required this.onTap,
+    required this.gold,
   });
+
+  final WebQuranTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color gold;
 
   @override
   Widget build(BuildContext context) {
-    final figma = context.figma;
-    return AnimatedScale(
-      scale: selected ? 1.05 : 1.0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      child: Material(
-        color: selected ? FigmaTokens.brandMidGreen : Colors.transparent,
-        shape: RoundedRectangleBorder(
+    final fg = selected ? FigmaTokens.brandDeepGreen : Colors.white;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: tab.label,
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? gold : Colors.transparent,
           borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
-          hoverColor: selected
-              ? FigmaTokens.brandMidGreen
-              : figma.surfacePanelMint,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  tab.icon,
-                  size: 17,
-                  color: selected ? figma.accentGoldLight : figma.textMuted,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  tab.label,
-                  style: TextStyle(
-                    fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? FigmaTokens.textOnDark : figma.textBody,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(FigmaTokens.radiusPill),
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    tab.icon,
+                    size: 17,
+                    color: selected ? fg : fg.withValues(alpha: 0.8),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      tab.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: FigmaTokens.fontFamilyUiSans,
+                        fontSize: 13.5,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: selected ? fg : fg.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

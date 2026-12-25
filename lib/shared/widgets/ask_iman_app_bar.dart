@@ -4,14 +4,17 @@ import '../../core/theme/app_colors.dart';
 import '../../core/services/community_service.dart';
 
 class AskImanAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final bool showBackButton;
+  /// null (default): show a back button whenever this screen was pushed on
+  /// top of another, so every detail/form screen can be left without the
+  /// system gesture. true/false force it on or off.
+  final bool? showBackButton;
   final List<Widget>? actions;
   final String? title; // Added for dynamic titles
   final bool showLogo; // Added to toggle logo
 
   const AskImanAppBar({
     super.key,
-    this.showBackButton = false,
+    this.showBackButton,
     this.actions,
     this.title,
     this.showLogo = true,
@@ -32,8 +35,9 @@ class AskImanAppBar extends StatelessWidget implements PreferredSizeWidget {
       height: preferredSize.height + topPadding,
       child: Row(
         children: [
-          if (showBackButton)
+          if (showBackButton ?? (ModalRoute.of(context)?.canPop ?? false))
             IconButton(
+              tooltip: 'Back',
               icon: const Icon(
                 Icons.arrow_back_ios_new,
                 color: Colors.white,
