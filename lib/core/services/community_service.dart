@@ -20,6 +20,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../features/charity/charity_service.dart'
+    show formatMoney, kLegacyCharityCurrency;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
@@ -266,6 +268,7 @@ class CharityModel {
   final double raised;
   final String status; // pending | active | rejected
   final bool verified;
+  final String currency;
 
   const CharityModel({
     required this.id,
@@ -276,6 +279,7 @@ class CharityModel {
     required this.raised,
     required this.status,
     required this.verified,
+    this.currency = kLegacyCharityCurrency,
   });
 
   factory CharityModel.fromDoc(DocumentSnapshot doc) {
@@ -289,11 +293,15 @@ class CharityModel {
       raised: (d['raised'] ?? 0).toDouble(),
       status: d['status'] ?? 'pending',
       verified: d['verified'] ?? false,
+      currency: ((d['currency'] as String?) ?? '').trim().isEmpty
+          ? kLegacyCharityCurrency
+          : (d['currency'] as String).trim().toUpperCase(),
     );
   }
 
   double get progress => goal > 0 ? (raised / goal).clamp(0.0, 1.0) : 0.0;
   int get progressPct => (progress * 100).round();
+  String money(num v) => formatMoney(v, currency);
 }
 
 class FriendshipModel {
@@ -1141,6 +1149,7 @@ class CommunityService {
       'category': category,
       'goal': goal,
       'raised': 0.0,
+      'currency': 'PKR',
       'status': 'pending',
       'verified': false,
       'createdBy': _uid,

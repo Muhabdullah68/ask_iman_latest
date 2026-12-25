@@ -40,6 +40,7 @@ class _CharityListScreenState extends State<CharityListScreen>
     'Health': 'assets/category_images/Healthcare-Financial-Relief.jpeg',
     'Relief': 'assets/category_images/general_relief.jpg',
     'Food': 'assets/category_images/food_relief.jpg',
+    'Food Aid': 'assets/category_images/food_relief.jpg',
     'Water': 'assets/category_images/general_relief.jpg',
     'Orphan': 'assets/category_images/orphane_relief.jpg',
     'Medical': 'assets/category_images/Healthcare-Financial-Relief.jpeg',
@@ -205,33 +206,33 @@ class _CharityListScreenState extends State<CharityListScreen>
   }) {
     return Expanded(
       child: GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(
-              color: AppColors.gold,
-              shape: BoxShape.circle,
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: AppColors.gold,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.primaryDarkest, size: 22),
             ),
-            child: Icon(icon, color: AppColors.primaryDarkest, size: 22),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textWhite,
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textWhite,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -248,10 +249,7 @@ class _CharityListScreenState extends State<CharityListScreen>
   Widget _buildEmbeddedCauses() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildCategoryFilter(),
-        _buildCausesStream(shrinkWrap: true),
-      ],
+      children: [_buildCategoryFilter(), _buildCausesStream(shrinkWrap: true)],
     );
   }
 
@@ -356,11 +354,7 @@ class _CharityListScreenState extends State<CharityListScreen>
       errorBuilder: (_, _, _) => Container(
         color: AppColors.primaryDarkest,
         child: const Center(
-          child: Icon(
-            Icons.image,
-            color: AppColors.textGrey,
-            size: 40,
-          ),
+          child: Icon(Icons.image, color: AppColors.textGrey, size: 40),
         ),
       ),
     );
@@ -392,11 +386,7 @@ class _CharityListScreenState extends State<CharityListScreen>
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  height: 140,
-                  width: double.infinity,
-                  child: image,
-                ),
+                SizedBox(height: 140, width: double.infinity, child: image),
                 _causeInfo(cause, padding: 14),
               ],
             );
@@ -426,11 +416,7 @@ class _CharityListScreenState extends State<CharityListScreen>
                 ),
               ),
               if (cause.verified)
-                const Icon(
-                  Icons.verified,
-                  color: AppColors.gold,
-                  size: 18,
-                ),
+                const Icon(Icons.verified, color: AppColors.gold, size: 18),
             ],
           ),
           const SizedBox(height: 4),
@@ -449,9 +435,7 @@ class _CharityListScreenState extends State<CharityListScreen>
             child: LinearProgressIndicator(
               value: cause.progress,
               backgroundColor: AppColors.primaryDarkest,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.gold,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.gold),
               minHeight: 8,
             ),
           ),
@@ -460,7 +444,7 @@ class _CharityListScreenState extends State<CharityListScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '\$${cause.raised.toStringAsFixed(0)} raised',
+                '${cause.money(cause.raised)} raised',
                 style: const TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 12,
@@ -469,7 +453,7 @@ class _CharityListScreenState extends State<CharityListScreen>
                 ),
               ),
               Text(
-                '${cause.progressPct}% of \$${cause.goal.toStringAsFixed(0)}',
+                '${cause.progressPct}% of ${cause.money(cause.goal)}',
                 style: const TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 11,
@@ -577,11 +561,7 @@ class _CharityListScreenState extends State<CharityListScreen>
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 140,
-                width: double.infinity,
-                child: image,
-              ),
+              SizedBox(height: 140, width: double.infinity, child: image),
               _requestInfo(req, padding: 14),
             ],
           );
@@ -631,15 +611,13 @@ class _CharityListScreenState extends State<CharityListScreen>
             child: LinearProgressIndicator(
               value: req.progress,
               backgroundColor: AppColors.primaryDarkest,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.gold,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.gold),
               minHeight: 8,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            '\$${req.amountReceived.toStringAsFixed(0)} / \$${req.amountNeeded.toStringAsFixed(0)}',
+            '${req.money(req.amountReceived)} / ${req.money(req.amountNeeded)}',
             style: const TextStyle(
               fontFamily: 'Cairo',
               fontSize: 11,

@@ -34,6 +34,7 @@ const _categoryImages = <String, String>{
   'Health': 'assets/category_images/Healthcare-Financial-Relief.jpeg',
   'Medical': 'assets/category_images/Healthcare-Financial-Relief.jpeg',
   'Food': 'assets/category_images/food_relief.jpg',
+  'Food Aid': 'assets/category_images/food_relief.jpg',
   'Orphan': 'assets/category_images/orphane_relief.jpg',
   'Mosque': 'assets/category_images/mosque_relief.jpg',
   'Relief': 'assets/category_images/general_relief.jpg',
@@ -44,16 +45,6 @@ const _categoryImages = <String, String>{
 
 String _imageFor(String category) =>
     _categoryImages[category] ?? _categoryImages['Other']!;
-
-String _money(double v) {
-  final s = v.toStringAsFixed(0);
-  final b = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-    b.write(s[i]);
-  }
-  return '\$$b';
-}
 
 void _signedIn(BuildContext context, VoidCallback then) {
   if (AuthService.instance.currentUser == null) {
@@ -411,8 +402,20 @@ class _VerseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = causes;
-    final raised = list?.fold<double>(0, (s, c) => s + c.raised) ?? 0;
-    final goal = list?.fold<double>(0, (s, c) => s + c.goal) ?? 0;
+    // Totals per currency: amounts in different currencies are never
+    // added together.
+    final raisedBy = <String, double>{};
+    for (final c in list ?? const <CharityCause>[]) {
+      raisedBy[c.currency] = (raisedBy[c.currency] ?? 0) + c.raised;
+    }
+    final raisedText = raisedBy.isEmpty
+        ? formatMoney(0, kDefaultCharityCurrency)
+        : raisedBy.entries.map((e) => formatMoney(e.value, e.key)).join(' + ');
+    // Average progress across campaigns works whatever their currency.
+    final avgPct = (list == null || list.isEmpty)
+        ? null
+        : (list.fold<double>(0, (s, c) => s + c.progress) / list.length * 100)
+              .round();
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -456,12 +459,10 @@ class _VerseCard extends StatelessWidget {
             Row(
               children: [
                 _Stat(value: '${list.length}', label: 'active campaigns'),
-                _Stat(value: _money(raised), label: 'raised so far'),
+                _Stat(value: raisedText, label: 'raised so far'),
                 _Stat(
-                  value: goal > 0
-                      ? '${(raised / goal * 100).clamp(0, 100).round()}%'
-                      : '—',
-                  label: 'of combined goals',
+                  value: avgPct == null ? '0%' : '$avgPct%',
+                  label: 'average progress',
                 ),
               ],
             ),
@@ -891,13 +892,13 @@ class _CampaignCardState extends State<_CampaignCard> {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: _money(c.raised),
+                                  text: c.money(c.raised),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     color: FigmaTokens.textHeading,
                                   ),
                                 ),
-                                TextSpan(text: ' of ${_money(c.goal)}'),
+                                TextSpan(text: ' of ${c.money(c.goal)}'),
                               ],
                             ),
                             style: const TextStyle(
@@ -1232,7 +1233,7 @@ class _RequestCard extends StatelessWidget {
                 _Progress(value: r.progress),
                 const SizedBox(height: 6),
                 Text(
-                  '${_money(r.amountReceived)} of ${_money(r.amountNeeded)} '
+                  '${r.money(r.amountReceived)} of ${r.money(r.amountNeeded)} '
                   'received',
                   style: const TextStyle(
                     fontFamily: FigmaTokens.fontFamilyUiSans,

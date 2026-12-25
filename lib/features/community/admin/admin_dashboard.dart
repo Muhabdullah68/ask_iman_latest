@@ -507,7 +507,12 @@ class _DonationsTab extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '\$${amount.toStringAsFixed(2)}',
+                                formatMoney(
+                                  amount,
+                                  (d['currency'] as String?) ??
+                                      kLegacyCharityCurrency,
+                                  decimals: 2,
+                                ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 16,
@@ -638,7 +643,14 @@ class _DonationsTab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _detailRow('Donor', d['userName'] ?? 'Anonymous'),
-              _detailRow('Amount', '\$${amount.toStringAsFixed(2)}'),
+              _detailRow(
+                'Amount',
+                formatMoney(
+                  amount,
+                  (d['currency'] as String?) ?? kLegacyCharityCurrency,
+                  decimals: 2,
+                ),
+              ),
               _detailRow('Cause ID', d['causeId'] ?? 'N/A'),
               _detailRow('Status', d['status'] ?? 'pending'),
               _detailRow('Anonymous', d['anonymous'] == true ? 'Yes' : 'No'),
@@ -921,7 +933,7 @@ class _CausesTab extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          '\$$raised raised',
+                          '${formatMoney(raised, (d['currency'] as String?) ?? kLegacyCharityCurrency)} raised',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -930,7 +942,7 @@ class _CausesTab extends StatelessWidget {
                         ),
                         const Spacer(),
                         Text(
-                          '${(progress * 100).round()}% of \$${goal.toStringAsFixed(0)}',
+                          '${(progress * 100).round()}% of ${formatMoney(goal, (d['currency'] as String?) ?? kLegacyCharityCurrency)}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textGrey,
@@ -1048,8 +1060,20 @@ class _CausesTab extends StatelessWidget {
               _detailRow('Status', d['status'] ?? ''),
               _detailRow('Category', d['category'] ?? ''),
               _detailRow('Organization', d['orgName'] ?? 'N/A'),
-              _detailRow('Goal', '\$${goal.toStringAsFixed(0)}'),
-              _detailRow('Raised', '\$${raised.toStringAsFixed(0)}'),
+              _detailRow(
+                'Goal',
+                formatMoney(
+                  goal,
+                  (d['currency'] as String?) ?? kLegacyCharityCurrency,
+                ),
+              ),
+              _detailRow(
+                'Raised',
+                formatMoney(
+                  raised,
+                  (d['currency'] as String?) ?? kLegacyCharityCurrency,
+                ),
+              ),
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -1457,49 +1481,52 @@ class _RequestsTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              ListTile(
-                leading: Icon(statusIcon, color: statusColor, size: 28),
-                title: Text(
-                  d['title'] ?? '',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  'By: ${d['firstName'] ?? d['userName'] ?? 'Unknown'}\n'
-                  'Category: ${d['category'] ?? 'N/A'} | \$'
-                  '${(d['amountNeeded'] ?? 0).toDouble().toStringAsFixed(0)}\n'
-                  'Status: $status | $proofCount images',
-                ),
-                isThreeLine: true,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: _actionWrap(
-                  [
-                    _iconBtn(Icons.visibility, AppColors.primaryMid, () {
-                      _showRequestDetail(context, d, docId);
-                    }, 'View Details'),
-                    if (status == 'active') ...[
-                      _iconBtn(Icons.check_circle, AppColors.success, () async {
-                        await CharityService.instance.approveRequest(docId);
-                        if (context.mounted)
-                          _snack(
-                            context,
-                            'Request approved → campaign created',
-                          );
-                      }, 'Approve'),
-                      _iconBtn(Icons.cancel, AppColors.error, () async {
-                        await CharityService.instance.rejectRequest(docId);
-                        if (context.mounted)
-                          _snack(context, 'Request rejected');
-                      }, 'Reject'),
-                    ],
-                    _iconBtn(Icons.copy, AppColors.textGrey, () {
-                      Clipboard.setData(ClipboardData(text: docId));
-                      _snack(context, 'Copied: $docId');
-                    }, 'Copy ID'),
-                  ],
-                ),
-              ),
+                  ListTile(
+                    leading: Icon(statusIcon, color: statusColor, size: 28),
+                    title: Text(
+                      d['title'] ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'By: ${d['firstName'] ?? d['userName'] ?? 'Unknown'}\n'
+                      'Category: ${d['category'] ?? 'N/A'} | \$'
+                      '${(d['amountNeeded'] ?? 0).toDouble().toStringAsFixed(0)}\n'
+                      'Status: $status | $proofCount images',
+                    ),
+                    isThreeLine: true,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                    child: _actionWrap([
+                      _iconBtn(Icons.visibility, AppColors.primaryMid, () {
+                        _showRequestDetail(context, d, docId);
+                      }, 'View Details'),
+                      if (status == 'active') ...[
+                        _iconBtn(
+                          Icons.check_circle,
+                          AppColors.success,
+                          () async {
+                            await CharityService.instance.approveRequest(docId);
+                            if (context.mounted)
+                              _snack(
+                                context,
+                                'Request approved → campaign created',
+                              );
+                          },
+                          'Approve',
+                        ),
+                        _iconBtn(Icons.cancel, AppColors.error, () async {
+                          await CharityService.instance.rejectRequest(docId);
+                          if (context.mounted)
+                            _snack(context, 'Request rejected');
+                        }, 'Reject'),
+                      ],
+                      _iconBtn(Icons.copy, AppColors.textGrey, () {
+                        Clipboard.setData(ClipboardData(text: docId));
+                        _snack(context, 'Copied: $docId');
+                      }, 'Copy ID'),
+                    ]),
+                  ),
                 ],
               ),
             );
@@ -1553,11 +1580,17 @@ class _RequestsTab extends StatelessWidget {
               _detailRow('Category', d['category'] ?? 'N/A'),
               _detailRow(
                 'Amount Needed',
-                '\$${(d['amountNeeded'] ?? 0).toDouble().toStringAsFixed(0)}',
+                formatMoney(
+                  (d['amountNeeded'] ?? 0) as num,
+                  (d['currency'] as String?) ?? kLegacyCharityCurrency,
+                ),
               ),
               _detailRow(
                 'Amount Received',
-                '\$${(d['amountReceived'] ?? 0).toDouble().toStringAsFixed(0)}',
+                formatMoney(
+                  (d['amountReceived'] ?? 0) as num,
+                  (d['currency'] as String?) ?? kLegacyCharityCurrency,
+                ),
               ),
               _detailRow('Contact', d['contactInfo'] ?? 'N/A'),
               _detailRow('Email', d['email'] ?? 'N/A'),
@@ -2658,76 +2691,78 @@ class _UsersTabState extends State<_UsersTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: isBlocked
-                              ? AppColors.error.withValues(alpha: 0.2)
-                              : AppColors.success.withValues(alpha: 0.2),
-                          child: Text(
-                            (d['name'] as String?)?[0].toUpperCase() ?? '?',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: isBlocked
-                                  ? AppColors.error
-                                  : AppColors.success,
+                          ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: isBlocked
+                                  ? AppColors.error.withValues(alpha: 0.2)
+                                  : AppColors.success.withValues(alpha: 0.2),
+                              child: Text(
+                                (d['name'] as String?)?[0].toUpperCase() ?? '?',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isBlocked
+                                      ? AppColors.error
+                                      : AppColors.success,
+                                ),
+                              ),
                             ),
+                            title: Text(
+                              d['name'] ?? '',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${d['email'] ?? ''}\n'
+                              'Role: ${d['role'] ?? 'student'}'
+                              '${isBlocked ? ' | BLOCKED' : ''}\n'
+                              'ID: $docId',
+                            ),
+                            isThreeLine: true,
                           ),
-                        ),
-                        title: Text(
-                          d['name'] ?? '',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(
-                          '${d['email'] ?? ''}\n'
-                          'Role: ${d['role'] ?? 'student'}'
-                          '${isBlocked ? ' | BLOCKED' : ''}\n'
-                          'ID: $docId',
-                        ),
-                        isThreeLine: true,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                        child: _actionWrap(
-                          [
-                            _iconBtn(
-                              Icons.visibility,
-                              AppColors.primaryMid,
-                              () => _showUserDetail(context, d, docId),
-                              'View',
-                            ),
-                            _iconBtn(Icons.copy, AppColors.textGrey, () {
-                              Clipboard.setData(ClipboardData(text: docId));
-                              _snack(context, 'Copied: $docId');
-                            }, 'Copy User ID'),
-                            _iconBtn(Icons.swap_horiz, AppColors.warning, () {
-                              final currentRole = d['role'] ?? 'student';
-                              final newRole = currentRole == 'teacher'
-                                  ? 'student'
-                                  : 'teacher';
-                              _confirmRoleChange(
-                                context,
-                                docId,
-                                newRole,
-                                d['name'] ?? '',
-                              );
-                            }, 'Change Role'),
-                            _iconBtn(
-                              isBlocked ? Icons.lock_open : Icons.lock_outline,
-                              isBlocked
-                                  ? AppColors.warning
-                                  : AppColors.textGrey,
-                              () => _toggleBlock(context, docId, !isBlocked),
-                              isBlocked ? 'Unblock' : 'Block',
-                            ),
-                            _iconBtn(
-                              Icons.delete,
-                              AppColors.error,
-                              () => _confirmDelete(context, 'user', docId),
-                              'Delete',
-                            ),
-                          ],
-                        ),
-                      ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                            child: _actionWrap([
+                              _iconBtn(
+                                Icons.visibility,
+                                AppColors.primaryMid,
+                                () => _showUserDetail(context, d, docId),
+                                'View',
+                              ),
+                              _iconBtn(Icons.copy, AppColors.textGrey, () {
+                                Clipboard.setData(ClipboardData(text: docId));
+                                _snack(context, 'Copied: $docId');
+                              }, 'Copy User ID'),
+                              _iconBtn(Icons.swap_horiz, AppColors.warning, () {
+                                final currentRole = d['role'] ?? 'student';
+                                final newRole = currentRole == 'teacher'
+                                    ? 'student'
+                                    : 'teacher';
+                                _confirmRoleChange(
+                                  context,
+                                  docId,
+                                  newRole,
+                                  d['name'] ?? '',
+                                );
+                              }, 'Change Role'),
+                              _iconBtn(
+                                isBlocked
+                                    ? Icons.lock_open
+                                    : Icons.lock_outline,
+                                isBlocked
+                                    ? AppColors.warning
+                                    : AppColors.textGrey,
+                                () => _toggleBlock(context, docId, !isBlocked),
+                                isBlocked ? 'Unblock' : 'Block',
+                              ),
+                              _iconBtn(
+                                Icons.delete,
+                                AppColors.error,
+                                () => _confirmDelete(context, 'user', docId),
+                                'Delete',
+                              ),
+                            ]),
+                          ),
                         ],
                       ),
                     );
@@ -3742,10 +3777,7 @@ Widget _iconBtn(
 /// Action icons laid out below a list tile so they never squeeze the title
 /// and wrap onto a second line on narrow phones.
 Widget _actionWrap(List<Widget> children) {
-  return Wrap(
-    alignment: WrapAlignment.end,
-    children: children,
-  );
+  return Wrap(alignment: WrapAlignment.end, children: children);
 }
 
 Widget _detailRow(String label, String value) {

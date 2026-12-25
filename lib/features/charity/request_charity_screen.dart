@@ -43,16 +43,26 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
   ];
 
   static const _categoryImages = <String, String>{
-    'Education': 'https://images.unsplash.com/photo-1523050854058-8df90110c7f1?w=400',
-    'Health': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400',
-    'Food': 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=400',
-    'Housing': 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400',
-    'Medical': 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400',
-    'Relief': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400',
-    'Orphan': 'https://images.unsplash.com/photo-1594608661623-aa0bd2a0c6a6?w=400',
-    'Water': 'https://images.unsplash.com/photo-1538300342682-cf57afb97285?w=400',
-    'General': 'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=400',
-    'Other': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400',
+    'Education':
+        'https://images.unsplash.com/photo-1523050854058-8df90110c7f1?w=400',
+    'Health':
+        'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400',
+    'Food':
+        'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=400',
+    'Housing':
+        'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400',
+    'Medical':
+        'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400',
+    'Relief':
+        'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400',
+    'Orphan':
+        'https://images.unsplash.com/photo-1594608661623-aa0bd2a0c6a6?w=400',
+    'Water':
+        'https://images.unsplash.com/photo-1538300342682-cf57afb97285?w=400',
+    'General':
+        'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=400',
+    'Other':
+        'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400',
   };
 
   String _selectedCategory = 'General';
@@ -252,7 +262,7 @@ class _RequestCharityScreenState extends State<RequestCharityScreen> {
               ),
               const SizedBox(height: 12),
               _buildField(
-                'Amount Needed (\$) *',
+                'Amount Needed (Rs, Pakistani Rupees) *',
                 _amountCtrl,
                 keyboardType: TextInputType.number,
                 validator: (v) {

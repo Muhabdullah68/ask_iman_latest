@@ -306,7 +306,7 @@ class _CharityTabState extends State<CharityTab> {
                 Row(
                   children: [
                     Text(
-                      '\$${c.raised.toStringAsFixed(0)} Raised',
+                      '${c.money(c.raised)} Raised',
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 14,
@@ -316,7 +316,7 @@ class _CharityTabState extends State<CharityTab> {
                     ),
                     const Spacer(),
                     Text(
-                      '${c.progressPct}% of \$${c.goal.toStringAsFixed(0)}',
+                      '${c.progressPct}% of ${c.money(c.goal)}',
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 12,
@@ -444,7 +444,7 @@ class _CharityTabState extends State<CharityTab> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'JazakAllah! Thank you for donating \$${val.toStringAsFixed(0)} to ${c.title}.',
+                      'JazakAllah! Thank you for donating ${c.money(val)} to ${c.title}.',
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         color: Colors.white,

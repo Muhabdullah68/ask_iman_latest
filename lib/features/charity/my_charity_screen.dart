@@ -114,7 +114,7 @@ class MyCharityScreen extends StatelessWidget {
                             ),
                           ),
                           subtitle: Text(
-                            '\$${c.raised.toStringAsFixed(0)} raised',
+                            '${c.money(c.raised)} raised',
                             style: const TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 11,
@@ -204,7 +204,7 @@ class MyCharityScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '\$${d.amount.toStringAsFixed(0)}',
+                              d.money(d.amount),
                               style: const TextStyle(
                                 fontFamily: 'Cairo',
                                 fontSize: 14,
@@ -268,7 +268,7 @@ class MyCharityScreen extends StatelessWidget {
                             ),
                           ),
                           subtitle: Text(
-                            '\$${r.amountReceived.toStringAsFixed(0)} / \$${r.amountNeeded.toStringAsFixed(0)}',
+                            '${r.money(r.amountReceived)} / ${r.money(r.amountNeeded)}',
                             style: const TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 11,

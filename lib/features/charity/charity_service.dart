@@ -1,6 +1,71 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+// ── Currency ──────────────────────────────────────────────────────────────────
+
+/// Currency for new campaigns, donations and help requests.
+const String kDefaultCharityCurrency = 'PKR';
+
+/// Records saved before amounts carried a currency were always shown in
+/// dollars; they keep that, so no existing amount is reinterpreted.
+const String kLegacyCharityCurrency = 'USD';
+
+const Map<String, String> kCharityCurrencies = {
+  'PKR': 'Pakistani Rupee',
+  'USD': 'US Dollar',
+  'GBP': 'British Pound',
+  'EUR': 'Euro',
+  'SAR': 'Saudi Riyal',
+  'AED': 'UAE Dirham',
+};
+
+String _currencyOf(Object? v) {
+  final c = (v is String ? v : '').trim().toUpperCase();
+  return c.isEmpty ? kLegacyCharityCurrency : c;
+}
+
+/// "Rs 12,500", "$1,200", "£40", "SAR 300".
+String formatMoney(num amount, String currency, {int decimals = 0}) {
+  final fixed = amount.abs().toStringAsFixed(decimals);
+  final parts = fixed.split('.');
+  final whole = parts[0];
+  final b = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) b.write(',');
+    b.write(whole[i]);
+  }
+  final n = parts.length > 1 ? '$b.${parts[1]}' : b.toString();
+  final sign = amount < 0 ? '-' : '';
+  switch (currency.toUpperCase()) {
+    case 'PKR':
+      return '${sign}Rs $n';
+    case 'USD':
+      return '$sign\$$n';
+    case 'GBP':
+      return '$sign£$n';
+    case 'EUR':
+      return '$sign€$n';
+    default:
+      return '$sign${currency.toUpperCase()} $n';
+  }
+}
+
+/// Short symbol for input prefixes: "Rs", "$", "£", "€", "SAR".
+String currencySymbol(String currency) {
+  switch (currency.toUpperCase()) {
+    case 'PKR':
+      return 'Rs';
+    case 'USD':
+      return '\$';
+    case 'GBP':
+      return '£';
+    case 'EUR':
+      return '€';
+    default:
+      return currency.toUpperCase();
+  }
+}
+
 // ── Models ────────────────────────────────────────────────────────────────────
 
 class CharityCause {
@@ -16,6 +81,7 @@ class CharityCause {
   final String? imageUrl;
   final String? orgName;
   final String? bankDetails;
+  final String currency;
   final DateTime createdAt;
 
   const CharityCause({
@@ -31,6 +97,7 @@ class CharityCause {
     this.imageUrl,
     this.orgName,
     this.bankDetails,
+    this.currency = kLegacyCharityCurrency,
     required this.createdAt,
   });
 
@@ -49,9 +116,12 @@ class CharityCause {
       imageUrl: d['imageUrl'],
       orgName: d['orgName'],
       bankDetails: d['bankDetails'],
+      currency: _currencyOf(d['currency']),
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
+
+  String money(num v) => formatMoney(v, currency);
 
   Map<String, dynamic> toMap() => {
     'title': title,
@@ -65,6 +135,7 @@ class CharityCause {
     'imageUrl': imageUrl,
     'orgName': orgName,
     'bankDetails': bankDetails,
+    'currency': currency,
     'createdAt': FieldValue.serverTimestamp(),
   };
 
@@ -82,6 +153,7 @@ class CharityDonation {
   final String? message;
   final String? screenshotUrl;
   final String status;
+  final String currency;
   final DateTime createdAt;
 
   const CharityDonation({
@@ -94,6 +166,7 @@ class CharityDonation {
     this.message,
     this.screenshotUrl,
     this.status = 'pending',
+    this.currency = kLegacyCharityCurrency,
     required this.createdAt,
   });
 
@@ -109,9 +182,12 @@ class CharityDonation {
       message: d['message'],
       screenshotUrl: d['screenshotUrl'],
       status: d['status'] ?? 'pending',
+      currency: _currencyOf(d['currency']),
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
+
+  String money(num v) => formatMoney(v, currency);
 }
 
 class CharityRequest {
@@ -136,6 +212,7 @@ class CharityRequest {
   final String? cnicBackUrl;
   final List<String> proofImages;
   final List<String> documents;
+  final String currency;
   final DateTime createdAt;
 
   const CharityRequest({
@@ -160,6 +237,7 @@ class CharityRequest {
     this.cnicBackUrl,
     this.proofImages = const [],
     this.documents = const [],
+    this.currency = kLegacyCharityCurrency,
     required this.createdAt,
   });
 
@@ -187,12 +265,15 @@ class CharityRequest {
       cnicBackUrl: d['cnicBackUrl'],
       proofImages: List<String>.from(d['proofImages'] ?? []),
       documents: List<String>.from(d['documents'] ?? []),
+      currency: _currencyOf(d['currency']),
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 
   double get progress =>
       amountNeeded > 0 ? (amountReceived / amountNeeded).clamp(0.0, 1.0) : 0.0;
+
+  String money(num v) => formatMoney(v, currency);
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
@@ -276,6 +357,7 @@ class CharityService {
       'imageUrl': imageUrl,
       'orgName': orgName,
       'bankDetails': bankDetails,
+      'currency': kDefaultCharityCurrency,
       'createdAt': FieldValue.serverTimestamp(),
     });
     return ref.id;
@@ -283,12 +365,14 @@ class CharityService {
 
   // ── Donations ────────────────────────────────────────────────────────────
 
-  Future<void> donate({
+  /// Files a pending donation and returns its id (the donor's reference).
+  Future<String> donate({
     required String causeId,
     required double amount,
     bool anonymous = false,
     String? message,
     String? screenshotUrl,
+    String currency = kDefaultCharityCurrency,
   }) async {
     if (_uid.isEmpty) {
       throw StateError('You must be signed in to donate');
@@ -309,6 +393,7 @@ class CharityService {
         'anonymous': anonymous,
         'message': message,
         'hasProof': screenshotUrl != null && screenshotUrl.isNotEmpty,
+        'currency': currency,
         'status': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -321,6 +406,7 @@ class CharityService {
       });
     }
     await batch.commit();
+    return ref.id;
   }
 
   /// Admin: records a gift received outside the app as an approved
@@ -461,6 +547,7 @@ class CharityService {
       'description': description,
       'amountNeeded': amountNeeded,
       'amountReceived': 0.0,
+      'currency': kDefaultCharityCurrency,
       'category': category,
       'customCategory': customCategory,
       // Requests are verified before they go live: the admin panel approves
@@ -511,6 +598,7 @@ class CharityService {
         'category': d['category'] ?? 'General',
         'goal': toDouble(d['amountNeeded']),
         'raised': toDouble(d['amountReceived']),
+        'currency': _currencyOf(d['currency']),
         'status': 'active',
         'verified': true,
         'createdBy': d['userId'] ?? '',

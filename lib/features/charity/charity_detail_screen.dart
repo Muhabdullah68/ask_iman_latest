@@ -40,8 +40,7 @@ class CharityDetailScreen extends StatelessWidget {
                             height: 200,
                             width: double.infinity,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const SizedBox.shrink(),
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ),
                       const SizedBox(height: 16),
@@ -118,7 +117,7 @@ class CharityDetailScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '\$${cause.raised.toStringAsFixed(0)} raised',
+                            '${cause.money(cause.raised)} raised',
                             style: const TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 16,
@@ -127,7 +126,7 @@ class CharityDetailScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Goal: \$${cause.goal.toStringAsFixed(0)}',
+                            'Goal: ${cause.money(cause.goal)}',
                             style: const TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 13,
@@ -301,7 +300,7 @@ class CharityDetailScreen extends StatelessWidget {
                           ),
                           const Spacer(),
                           Text(
-                            '\$${d.amount.toStringAsFixed(0)}',
+                            d.money(d.amount),
                             style: const TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 13,
