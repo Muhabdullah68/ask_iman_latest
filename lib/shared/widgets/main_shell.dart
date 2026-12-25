@@ -12,6 +12,7 @@ import '../../core/services/tutorial_service.dart';
 import '../../features/streaks/streaks_screen.dart';
 import '../../features/ibadah/qiblah_screen.dart';
 import '../../features/ibadah/tasbeeh_screen.dart';
+import '../../features/ask_iman_ai/ai_chat_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -313,12 +314,52 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
             const _PoweredByFooter(),
           ],
         ),
+        // Ask AI one tap away on Home and Ibadah. Kept off the Quran tab
+        // (audio controls) and off Streaks/Profile.
+        floatingActionButton: (_currentIndex == 0 || _currentIndex == 2)
+            ? const _AskAiFab()
+            : null,
         bottomNavigationBar: TooltipOverlay(
           id: 'tut_nav',
           title: AppLocalizations.of(context).translate('tutNavTitle'),
           description: AppLocalizations.of(context).translate('tutNavDesc'),
           arrowDirection: TooltipArrowDirection.up,
           child: _BottomNav(currentIndex: _currentIndex, onTap: _changeTab),
+        ),
+      ),
+    );
+  }
+}
+
+class _AskAiFab extends StatelessWidget {
+  const _AskAiFab();
+
+  @override
+  Widget build(BuildContext context) {
+    final code = AppLocalizations.of(context).locale.languageCode;
+    return Padding(
+      // Clears the "Powered by" footer line above the bottom bar.
+      padding: const EdgeInsets.only(bottom: 18),
+      child: FloatingActionButton.extended(
+        heroTag: 'ask_ai_fab',
+        tooltip: 'Ask AI',
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        shape: StadiumBorder(
+          side: BorderSide(color: AppColors.gold.withValues(alpha: 0.7)),
+        ),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => AiChatScreen(
+              initialLang: code == 'ur' || code == 'ps' ? code : 'en',
+            ),
+          ),
+        ),
+        icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.gold),
+        label: const Text(
+          'Ask AI',
+          style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
         ),
       ),
     );

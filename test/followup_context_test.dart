@@ -315,8 +315,9 @@ void main() {
   });
 
   group('conversational answer contract', () {
-    test('plain Q&A prompt demands a complete 5-6 sentence answer', () {
+    test('plain Q&A prompt: short for simple questions, full on request', () {
       final sys = AskImanAiService.qnaSystemForTest();
+      expect(sys, contains('2 to 4 sentences'));
       expect(sys, contains('5 to 6 sentences'));
       expect(sys, contains('half-answered'));
     });
@@ -325,7 +326,8 @@ void main() {
       'sourced prompt demands completeness + explains a missing evidence type',
       () {
         final sys = AskImanAiService.sourcedQnaSystemForTest();
-        expect(sys, contains('5 to 6 sentences'));
+        expect(sys, contains('2 to 3 sentences'));
+        expect(sys, contains('4 to 5 sentences'));
         expect(sys, contains('half-answered'));
         expect(
           sys,
