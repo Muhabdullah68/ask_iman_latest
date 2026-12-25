@@ -706,18 +706,11 @@ class _DonationsTab extends StatelessWidget {
                       final amount = double.tryParse(amountCtrl.text);
                       if (amount == null || amount <= 0) return;
                       setBS(() => submitting = true);
-                      await FirebaseFirestore.instance
-                          .collection('charity_donations')
-                          .add({
-                            'causeId': causeCtrl.text,
-                            'userId':
-                                FirebaseAuth.instance.currentUser?.uid ?? '',
-                            'userName': userNameCtrl.text,
-                            'amount': amount,
-                            'anonymous': false,
-                            'status': 'completed',
-                            'createdAt': FieldValue.serverTimestamp(),
-                          });
+                      await CharityService.instance.addApprovedDonation(
+                        causeId: causeCtrl.text.trim(),
+                        userName: userNameCtrl.text,
+                        amount: amount,
+                      );
                       if (ctx2.mounted) {
                         Navigator.pop(ctx2);
                         _snack(context, 'Donation added');
@@ -3859,7 +3852,9 @@ void _confirmDelete(BuildContext context, String type, String docId) {
               'user' => 'users',
               _ => '',
             };
-            if (collection.isNotEmpty) {
+            if (type == 'donation') {
+              await CharityService.instance.deleteDonation(docId);
+            } else if (collection.isNotEmpty) {
               await FirebaseFirestore.instance
                   .collection(collection)
                   .doc(docId)

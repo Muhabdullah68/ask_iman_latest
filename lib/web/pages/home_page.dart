@@ -2585,12 +2585,24 @@ class _StatsSection extends StatelessWidget {
           flex: 5,
           child: SizedBox(
             height: 46,
-            child: _solidCta(
-              label: 'Subscribe',
-              icon: Icons.arrow_forward_rounded,
-              onTap: () {
-                debugPrint('Subscribe: ${ctrl.text}');
-              },
+            // There is no mailing list yet: say so plainly instead of
+            // accepting an address that goes nowhere.
+            child: Builder(
+              builder: (context) => _solidCta(
+                label: 'Subscribe',
+                icon: Icons.arrow_forward_rounded,
+                onTap: () {
+                  ctrl.clear();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Email updates are not open yet. Install the Ask Iman '
+                        'app for daily reminders in the meantime.',
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),

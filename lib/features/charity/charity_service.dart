@@ -218,7 +218,20 @@ class CharityService {
     return q
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map(CharityCause.fromDoc).toList());
+        .map((s) => withoutDuplicates(s.docs.map(CharityCause.fromDoc)));
+  }
+
+  /// The same campaign saved twice (same title, category, goal and amount
+  /// raised) is listed once; the newest copy wins.
+  static List<CharityCause> withoutDuplicates(Iterable<CharityCause> list) {
+    final seen = <String>{};
+    return [
+      for (final c in list)
+        if (seen.add(
+          '${c.title.trim().toLowerCase()}|${c.category}|${c.goal}|${c.raised}',
+        ))
+          c,
+    ];
   }
 
   Stream<List<CharityCause>> watchMyCauses() {
@@ -255,7 +268,9 @@ class CharityService {
       'category': category,
       'goal': goal,
       'raised': 0.0,
-      'status': 'active',
+      // Campaigns from users wait for an admin; the rules only accept
+      // pending, unverified campaigns from non-admins.
+      'status': 'pending',
       'verified': false,
       'createdBy': _uid,
       'imageUrl': imageUrl,
@@ -281,27 +296,98 @@ class CharityService {
     final user = await _db.collection('users').doc(_uid).get();
     final userName = (user.data()?['name'] ?? 'Anonymous') as String;
 
-    await _db.collection('charity_donations').add({
-      'causeId': causeId,
-      'userId': _uid,
-      'userName': userName,
-      'amount': amount,
-      'anonymous': anonymous,
-      'message': message,
-      'screenshotUrl': screenshotUrl,
-      'status': 'pending',
-      'createdAt': FieldValue.serverTimestamp(),
+    // The payment screenshot can show bank details, so it is stored in
+    // charity_donation_proofs, which only the donor and admins can read.
+    // The donation itself only says whether a proof exists.
+    final ref = _db.collection('charity_donations').doc();
+    final batch = _db.batch()
+      ..set(ref, {
+        'causeId': causeId,
+        'userId': _uid,
+        'userName': userName,
+        'amount': amount,
+        'anonymous': anonymous,
+        'message': message,
+        'hasProof': screenshotUrl != null && screenshotUrl.isNotEmpty,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    if (screenshotUrl != null && screenshotUrl.isNotEmpty) {
+      batch.set(_db.collection('charity_donation_proofs').doc(ref.id), {
+        'donationId': ref.id,
+        'userId': _uid,
+        'image': screenshotUrl,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
+  /// Admin: records a gift received outside the app as an approved
+  /// donation and adds it to the cause in the same batch.
+  Future<void> addApprovedDonation({
+    required String causeId,
+    required String userName,
+    required double amount,
+  }) async {
+    final batch = _db.batch()
+      ..set(_db.collection('charity_donations').doc(), {
+        'causeId': causeId,
+        'userId': _uid,
+        'userName': userName,
+        'amount': amount,
+        'anonymous': false,
+        'status': 'approved',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    if (causeId.isNotEmpty) {
+      batch.update(_db.collection('charity_causes').doc(causeId), {
+        'raised': FieldValue.increment(amount),
+      });
+    }
+    await batch.commit();
+  }
+
+  /// Admin: deletes a donation. An approved one is first subtracted from
+  /// its cause, so the campaign total stays correct; its private payment
+  /// proof is deleted with it.
+  Future<void> deleteDonation(String donationId) async {
+    await _db.runTransaction((tx) async {
+      final ref = _db.collection('charity_donations').doc(donationId);
+      final snap = await tx.get(ref);
+      if (!snap.exists) return;
+      final d = snap.data()!;
+      final amount = d['amount'] is num ? (d['amount'] as num).toDouble() : 0.0;
+      final causeId = d['causeId'] as String? ?? '';
+      final counted = d['status'] == 'approved' || d['status'] == 'completed';
+      DocumentReference<Map<String, dynamic>>? causeRef;
+      if (counted && causeId.isNotEmpty && amount > 0) {
+        causeRef = _db.collection('charity_causes').doc(causeId);
+        if (!(await tx.get(causeRef)).exists) causeRef = null;
+      }
+      if (causeRef != null) {
+        tx.update(causeRef, {'raised': FieldValue.increment(-amount)});
+      }
+      tx.delete(_db.collection('charity_donation_proofs').doc(donationId));
+      tx.delete(ref);
     });
   }
 
+  /// Public supporters list: approved donations only (the rules hide
+  /// pending and rejected ones from everyone but the donor and admins).
+  /// Sorted here so the query needs no composite index.
   Stream<List<CharityDonation>> watchDonations(String causeId) {
     return _db
         .collection('charity_donations')
         .where('causeId', isEqualTo: causeId)
-        .orderBy('createdAt', descending: true)
-        .limit(50)
+        .where('status', isEqualTo: 'approved')
+        .limit(100)
         .snapshots()
-        .map((s) => s.docs.map(CharityDonation.fromDoc).toList());
+        .map((s) {
+          final list = s.docs.map(CharityDonation.fromDoc).toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list.take(50).toList();
+        });
   }
 
   Stream<List<CharityDonation>> watchMyDonations() {
@@ -408,26 +494,33 @@ class CharityService {
     });
   }
 
+  /// Publishes a request as a campaign, once: a transaction that skips an
+  /// already-approved request, so a double tap cannot create two campaigns.
   Future<void> approveRequest(String requestId) async {
-    final snap = await _db.collection('charity_requests').doc(requestId).get();
-    if (!snap.exists) return;
-    final d = snap.data()!;
-    await _db.collection('charity_causes').add({
-      'title': d['title'] ?? '',
-      'description': d['description'] ?? '',
-      'category': d['category'] ?? 'General',
-      'goal': (d['amountNeeded'] ?? 0).toDouble(),
-      'raised': (d['amountReceived'] ?? 0).toDouble(),
-      'status': 'active',
-      'verified': true,
-      'createdBy': d['userId'] ?? '',
-      'imageUrl': null,
-      'orgName': null,
-      'bankDetails': d['accountDetails'],
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    await _db.collection('charity_requests').doc(requestId).update({
-      'status': 'approved',
+    double toDouble(Object? v) =>
+        v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0.0;
+    await _db.runTransaction((tx) async {
+      final ref = _db.collection('charity_requests').doc(requestId);
+      final snap = await tx.get(ref);
+      if (!snap.exists) return;
+      final d = snap.data()!;
+      if (d['status'] == 'approved') return;
+      tx.set(_db.collection('charity_causes').doc(), {
+        'title': d['title'] ?? '',
+        'description': d['description'] ?? '',
+        'category': d['category'] ?? 'General',
+        'goal': toDouble(d['amountNeeded']),
+        'raised': toDouble(d['amountReceived']),
+        'status': 'active',
+        'verified': true,
+        'createdBy': d['userId'] ?? '',
+        'imageUrl': null,
+        'orgName': null,
+        'bankDetails': d['accountDetails'],
+        'sourceRequestId': requestId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      tx.update(ref, {'status': 'approved'});
     });
   }
 
@@ -476,5 +569,4 @@ class CharityService {
         .orderBy('createdAt', descending: true)
         .snapshots();
   }
-
 }

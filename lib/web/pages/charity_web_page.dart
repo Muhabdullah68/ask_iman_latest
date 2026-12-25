@@ -80,19 +80,6 @@ void _push(BuildContext context, Widget page) => Navigator.of(context).push(
   ),
 );
 
-/// The same campaign entered twice (same title, category, goal and amount
-/// raised) is shown once.
-List<CharityCause> _withoutDuplicates(List<CharityCause> list) {
-  final seen = <String>{};
-  return [
-    for (final c in list)
-      if (seen.add(
-        '${c.title.trim().toLowerCase()}|${c.category}|${c.goal}|${c.raised}',
-      ))
-        c,
-  ];
-}
-
 class CharityWebPage extends StatefulWidget {
   const CharityWebPage({super.key});
 
@@ -113,7 +100,7 @@ class _CharityWebPageState extends State<CharityWebPage> {
     return StreamBuilder<List<CharityCause>>(
       stream: _causes,
       builder: (context, snap) {
-        final causes = _withoutDuplicates(snap.data ?? const []);
+        final causes = snap.data ?? const <CharityCause>[];
         return WebPageScaffold(
           backgroundColor: _cream,
           maxWidth: 1180,

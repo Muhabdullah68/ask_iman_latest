@@ -37,14 +37,24 @@ service cloud.firestore {
     // ── Charity Causes ────────────────────────────────────────────────────
     match /charity_causes/{docId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      // Users may only propose a campaign: it starts pending and unverified
+      // under their own uid, and an admin publishes it.
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.status == 'pending'
+            && request.resource.data.verified == false
+            && request.resource.data.createdBy == request.auth.uid);
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     // ── Charity Donations ────────────────────────────────────────────────
     match /charity_donations/{docId} {
-      allow read: if true;
+      // Approved donations are the public supporters list; pending and
+      // rejected ones are visible only to the donor and admins.
+      allow read: if isAdmin()
+        || resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
       // Donors may only file a pending donation under their own uid;
       // only an admin can record one directly (e.g. an approved offline gift).
       allow create: if isAdmin()
@@ -53,6 +63,17 @@ service cloud.firestore {
             && request.resource.data.status == 'pending');
       allow update: if isAdmin();
       allow delete: if isAdmin();
+    }
+
+    // ── Donation payment proofs ──────────────────────────────────────────
+    // Payment screenshots can show bank details: only the donor and admins
+    // may read them. Doc id = donation id.
+    match /charity_donation_proofs/{donationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin()
+        || (isSignedIn() && request.resource.data.userId == request.auth.uid);
+      allow update, delete: if isAdmin();
     }
 
     // ── Charity Requests ─────────────────────────────────────────────────

@@ -33,6 +33,11 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
   // (Firestore reads, prayer/Quran loading) before the user needed it.
   final Set<int> _builtTabs = {0};
 
+  // The tutorial step whose navigation has already run. The service also
+  // notifies on refreshes (e.g. every Quran sub-tab change); acting on those
+  // dragged the user back to the step's tab (Streaks) on every tap.
+  int _handledTutorialStep = -1;
+
   // Short fade + rise played whenever the visible tab changes.
   late final AnimationController _tabFade = AnimationController(
     vsync: this,
@@ -82,7 +87,12 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
     }
 
     final step = svc.currentStep;
-    if (step == null) return;
+    if (step == null) {
+      _handledTutorialStep = -1;
+      return;
+    }
+    if (svc.currentStepIndex == _handledTutorialStep) return;
+    _handledTutorialStep = svc.currentStepIndex;
 
     // First, ensure we go to Home for reset
     if (svc.currentStepIndex == 0 && _currentIndex != 0) {
