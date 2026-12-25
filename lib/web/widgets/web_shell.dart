@@ -14,6 +14,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/figma_tokens.dart';
 import 'web_navbar.dart';
+import '../web_router.dart' show WebRoutes;
+import 'ask_ai_panel.dart';
+
+bool _hideAskAi(String path) =>
+    path == WebRoutes.askAi ||
+    path == WebRoutes.signIn ||
+    path == WebRoutes.signUp ||
+    path == WebRoutes.adminDashboard;
 
 class WebShell extends StatelessWidget {
   final Widget child;
@@ -29,10 +37,22 @@ class WebShell extends StatelessWidget {
           ? FigmaTokens.brandDeepGreen
           : Theme.of(context).scaffoldBackgroundColor,
       endDrawer: const WebNavDrawer(),
-      body: Column(
+      body: Stack(
         children: [
-          WebNavbar(currentPath: path),
-          Expanded(child: child),
+          Column(
+            children: [
+              WebNavbar(currentPath: path),
+              Expanded(child: child),
+            ],
+          ),
+          // Ask AI is one tap away on every page except its own and the
+          // sign-in flow. On the Quran pages it sits above the audio bar.
+          if (!_hideAskAi(path))
+            Positioned(
+              right: 20,
+              bottom: path.startsWith(WebRoutes.quran) ? 96 : 20,
+              child: const SafeArea(child: AskAiLauncher()),
+            ),
         ],
       ),
     );

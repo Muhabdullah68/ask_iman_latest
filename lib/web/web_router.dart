@@ -35,6 +35,7 @@ import 'pages/about_page.dart';
 import 'pages/auth_page.dart';
 import 'pages/calendar_tools_page.dart';
 import 'pages/coming_soon_page.dart';
+import 'pages/ask_ai_page.dart';
 import 'pages/community_page.dart';
 import 'pages/home_page.dart';
 import 'pages/article_page.dart';
@@ -70,6 +71,7 @@ class WebRoutes {
   static const islamicStudies = '/islamic-studies';
   static const search = '/search';
   static const comingSoon = '/coming-soon';
+  static const askAi = '/ask-ai';
   static const adminDashboard = '/secret-admin-dashboard';
 
   /// Reader URL for [surah].
@@ -426,6 +428,14 @@ final router = GoRouter(
         final q = state.uri.queryParameters['q'] ?? '';
         return _buildPage(WebShell(child: SearchPage(initialQuery: q)), state);
       },
+    ),
+
+    // ── Ask AI ────────────────────────────────────────────────────────────
+    GoRoute(
+      path: WebRoutes.askAi,
+      name: 'askAi',
+      pageBuilder: (context, state) =>
+          _buildPage(const WebShell(child: AskAiPage()), state),
     ),
 
     // ── Placeholders ──────────────────────────────────────────────────────
