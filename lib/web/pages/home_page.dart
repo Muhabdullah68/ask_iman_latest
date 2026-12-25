@@ -1062,6 +1062,7 @@ class _PlatformSection extends StatelessWidget {
       icon: Icons.auto_awesome_rounded,
       title: 'Ask AI',
       subtitle: 'Get Islamic answers\nwith authentic references',
+      badge: 'New',
       bg: Color(0xFFE3EFE7),
       color: _E.accentMintDeep,
       route: WebRoutes.askAi,

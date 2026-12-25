@@ -69,6 +69,14 @@ class _DonateScreenState extends State<DonateScreen> {
   final _picker = ImagePicker();
 
   String? _causeId;
+
+  // Streams are cached: every amount tap calls setState, and a stream built
+  // inside build() re-subscribed each time and could flash a spinner.
+  late final Stream<List<CharityCause>> _activeCauses = _svc
+      .watchActiveCauses();
+  final Map<String, Stream<CharityCause?>> _causeStreams = {};
+  Stream<CharityCause?> _causeStream(String id) =>
+      _causeStreams.putIfAbsent(id, () => _svc.watchCause(id));
   bool _anonymous = false;
   bool _loading = false;
   bool _submitted = false;
@@ -127,14 +135,14 @@ class _DonateScreenState extends State<DonateScreen> {
         top: false,
         child: _causeId == null
             ? _CausePicker(
-                stream: _svc.watchActiveCauses(),
+                stream: _activeCauses,
                 onPick: (c) => setState(() {
                   _causeId = c.id;
                   _amountCtl.clear();
                 }),
               )
             : StreamBuilder<CharityCause?>(
-                stream: _svc.watchCause(_causeId!),
+                stream: _causeStream(_causeId!),
                 builder: (context, snap) {
                   if (snap.hasError) {
                     return const _Centered(

@@ -45,6 +45,8 @@ class CommunityScreen extends StatefulWidget {
 class _CommunityScreenState extends State<CommunityScreen>
     with SingleTickerProviderStateMixin {
   final _svc = CommunityService.instance;
+  // Cached so a parent rebuild does not re-subscribe and flash every tab.
+  late final Stream<AppUser?> _user = _svc.watchCurrentUser();
   late final TabController _tabController = TabController(
     length: _kTabs.length,
     vsync: this,
@@ -65,7 +67,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       body: uid == null
           ? _GuestView(onSignIn: () => openSignIn(context))
           : StreamBuilder<AppUser?>(
-              stream: _svc.watchCurrentUser(),
+              stream: _user,
               builder: (context, snapshot) {
                 if (snapshot.hasData) return _content(snapshot.data!);
                 if (snapshot.connectionState == ConnectionState.waiting) {

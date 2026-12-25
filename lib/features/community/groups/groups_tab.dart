@@ -13,13 +13,19 @@ class GroupsTab extends StatefulWidget {
 
 class _GroupsTabState extends State<GroupsTab> {
   final _svc = CommunityService.instance;
+  // One subscription for the tab's lifetime; building the stream inside
+  // build() re-subscribed to Firestore on every rebuild.
+  late Stream<List<GroupModel>> _groups = _svc.watchMyGroups();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<GroupModel>>(
-      stream: _svc.watchMyGroups(),
+      stream: _groups,
       builder: (context, snapshot) {
         final groups = snapshot.data ?? [];
+        final loading =
+            snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData;
 
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -27,7 +33,16 @@ class _GroupsTabState extends State<GroupsTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              if (groups.isEmpty)
+              if (loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 60),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.gold),
+                  ),
+                )
+              else if (snapshot.hasError && groups.isEmpty)
+                _buildErrorState()
+              else if (groups.isEmpty)
                 _buildEmptyState()
               else
                 _buildGroupsList(groups),
@@ -54,30 +69,60 @@ class _GroupsTabState extends State<GroupsTab> {
               color: AppColors.textDark,
             ),
           ),
-          GestureDetector(
-            onTap: _showCreateGroupDialog,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color: AppColors.primaryDark,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.add, color: AppColors.gold, size: 16),
-                  SizedBox(width: 4),
-                  Text(
-                    'Create',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.gold,
-                    ),
-                  ),
-                ],
+          FilledButton.icon(
+            onPressed: _showCreateGroupDialog,
+            icon: const Icon(Icons.add, color: AppColors.gold, size: 18),
+            label: const Text(
+              'Create',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.gold,
               ),
             ),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primaryDark,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
+      child: Column(
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.textGrey),
+          const SizedBox(height: 12),
+          const Text(
+            'Could not load your groups',
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Check your connection and try again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 13,
+              color: AppColors.textGrey,
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _groups = _svc.watchMyGroups()),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
           ),
         ],
       ),
