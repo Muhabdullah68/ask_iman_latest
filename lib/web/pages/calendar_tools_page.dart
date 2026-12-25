@@ -101,7 +101,7 @@ class _CalendarToolsPageState extends State<CalendarToolsPage>
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    setPageTitle('Calendar & Tools — Hijri, Prayer Times · Ask Iman');
+    setPageTitle('Calendar & Tools: Hijri, Prayer Times · Ask Iman');
     return Container(
       color: figma.surfaceBackground,
       child: LayoutBuilder(
@@ -1712,7 +1712,7 @@ class TasbeehPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    setPageTitle('Tasbeeh — Digital Dhikr Counter · Ask Iman');
+    setPageTitle('Tasbeeh: Digital Dhikr Counter · Ask Iman');
     return Container(
       color: figma.surfaceBackground,
       child: Column(

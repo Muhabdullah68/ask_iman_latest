@@ -36,7 +36,7 @@ class TalawatTabWeb extends StatelessWidget {
       children: [
         const WebSectionHeader(
           eyebrow: 'Talawat',
-          title: 'Recitation — Choose a Supara',
+          title: 'Quran Recitation: Choose a Supara',
           subtitle:
               'Thirty juz, presented as a sacred shelf. Tap a book to recite '
               'from its opening verse.',
@@ -64,7 +64,7 @@ class TarjumaTabWeb extends StatelessWidget {
       children: [
         const WebSectionHeader(
           eyebrow: 'Tarjuma',
-          title: 'Translation — Choose a Supara',
+          title: 'Quran Translation: Choose a Supara',
           subtitle:
               'Read any juz with English and Urdu meaning, starting exactly '
               'where that supara begins.',

@@ -130,7 +130,7 @@ class _NamesOfAllahPageState extends State<NamesOfAllahPage> {
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    setPageTitle('99 Names of Allah — Asmaul Husna · Ask Iman');
+    setPageTitle('99 Names of Allah: Asmaul Husna · Ask Iman');
     final names = _filtered;
     final reciting = (_playing && _playingIndex != null)
         ? names[_playingIndex!]
@@ -238,7 +238,7 @@ class _NamesOfAllahPageState extends State<NamesOfAllahPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Asmaul Husna — 99 Names of Allah',
+                  'Asmaul Husna: 99 Names of Allah',
                   style: TextStyle(
                     fontFamily: FigmaTokens.fontFamilyDisplaySerif,
                     fontSize: 26,
@@ -375,7 +375,7 @@ class _NamesOfAllahPageState extends State<NamesOfAllahPage> {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'Reciting #${name.number} — ${name.transliteration}',
+              'Reciting #${name.number}: ${name.transliteration}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(

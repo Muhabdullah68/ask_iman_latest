@@ -769,7 +769,7 @@ class _QiblahScreenState extends State<QiblahScreen>
       case QiblaConfidence.unavailable:
         if (_compassUnavailable || !_compassInitialized || _headingIsStale) {
           message = _compassUnavailable || !_compassInitialized
-              ? 'Compass unavailable — use the Qibla bearing above.'
+              ? 'Compass unavailable. Use the Qibla bearing above.'
               : 'Compass reading is stale. Move your device and retry.';
         } else if (headingQuality == HeadingQuality.unreliable) {
           message = 'Compass accuracy is low. Move your phone in a figure-8.';

@@ -297,7 +297,7 @@ class _ContinueBanner extends StatelessWidget {
                 Text(
                   'Juz ${_juzForSurah(surahNum)}'
                   '${nextName.isEmpty ? '' : ' · Next: Surah $nextName'}'
-                  ' — keep your streak alive.',
+                  '. Keep your streak alive.',
                   style: TextStyle(
                     fontFamily: FigmaTokens.fontFamilyUiSans,
                     fontSize: 12.5,

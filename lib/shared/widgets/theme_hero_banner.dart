@@ -125,8 +125,8 @@ class ThemeHeroBanner extends StatelessWidget {
                 Text(
                   subtitle ??
                       (isDark
-                          ? 'Quran · Prayers · Tasbeeh · Community — in the shade of Barakah'
-                          : 'Quran · Prayers · Tasbeeh · Community — blessed journey'),
+                          ? 'Quran · Prayers · Tasbeeh · Community, in the shade of Barakah'
+                          : 'Quran · Prayers · Tasbeeh · Community: a blessed journey'),
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 13,

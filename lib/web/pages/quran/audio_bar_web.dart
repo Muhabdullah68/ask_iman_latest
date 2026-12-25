@@ -205,7 +205,7 @@ class _BarState extends State<_Bar> {
           ),
         ),
         Text(
-          'Recitation — Abdul Basit',
+          'Quran Recitation by Abdul Basit',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(

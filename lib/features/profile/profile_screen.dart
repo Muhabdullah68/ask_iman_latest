@@ -410,7 +410,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'No sign-in needed — progress is saved on this device. '
+                  'No sign-in needed. Progress is saved on this device. '
                   'Sign in anytime to keep it in the cloud.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(

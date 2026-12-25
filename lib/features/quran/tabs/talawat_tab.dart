@@ -1560,7 +1560,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   // ── Header ────────────────────────────────────────────────────────────────
   Widget _buildHeader() {
     final title = widget.isJuzMode
-        ? 'Juz ${widget.juzMeta!.num} — ${widget.juzMeta!.name}'
+        ? 'Juz ${widget.juzMeta!.num} · ${widget.juzMeta!.name}'
         : widget.surah!['name'] as String;
     final subtitle = widget.isJuzMode
         ? (widget.showTranslation ? 'Arabic + Translation' : 'Uthmani Script')

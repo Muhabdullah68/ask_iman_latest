@@ -671,7 +671,7 @@ class _JuzzCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Juz $juzzNum — $name',
+                        'Juz $juzzNum · $name',
                         style: const TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 16,
@@ -1039,7 +1039,7 @@ class _JuzzDetailScreenState extends State<JuzzDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Juz $num — $name',
+                  'Juz $num · $name',
                   style: const TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 17,

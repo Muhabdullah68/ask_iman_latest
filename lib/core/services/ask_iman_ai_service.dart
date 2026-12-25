@@ -159,7 +159,7 @@ class AskAICitation {
     if (kind == 'ayah') {
       return '$surahName ($surahArabic) $surahNumber:$ayahNumber';
     }
-    return hadithNumber != null ? '$book — #$hadithNumber' : book;
+    return hadithNumber != null ? '$book #$hadithNumber' : book;
   }
 }
 
@@ -1549,9 +1549,9 @@ class AskImanAiService {
       verdict: 'refused',
       type: 'out_of_scope',
       answer: urdu
-          ? 'یہ میرے علم کے دائرے سے باہر ہے — میں قرآن، حدیث، عبادات اور اسلامی رہنمائی کے لیے ہوں۔ براہِ کرم کوئی اسلامی سوال پوچھیں۔'
+          ? 'یہ میرے علم کے دائرے سے باہر ہے۔ میں قرآن، حدیث، عبادات اور اسلامی رہنمائی کے لیے ہوں۔ براہِ کرم کوئی اسلامی سوال پوچھیں۔'
           : 'That is outside my Islamic knowledge scope. I am here for the Quran, '
-                'hadith, worship and Islamic guidance — please ask about an Islamic '
+                'hadith, worship and Islamic guidance. Please ask about an Islamic '
                 'topic instead.',
       lang: lang,
       errorCode: 'out_of_scope',
@@ -4024,7 +4024,7 @@ class AskImanAiService {
   static String _buildVerifiedAyahAnswer(List<AskAICitation> refs) {
     final r = refs.first;
     final header =
-        'Yes — this is from the Quran. It is Surah ${r.surahName} (${r.surahArabic}), '
+        'Yes, this is from the Quran. It is Surah ${r.surahName} (${r.surahArabic}), '
         'Ayah ${r.ayahNumber} (${r.surahNumber}:${r.ayahNumber}).';
     final lines = <String>[header, r.arabic];
     if (r.text.isNotEmpty) lines.add('Translation: ${r.text}');
@@ -4038,7 +4038,7 @@ class AskImanAiService {
     final r = refs.first;
     final loc = r.hadithNumber != null ? 'Hadith ${r.hadithNumber}' : '';
     final header =
-        'Yes — this is a recorded narration. It appears in $r.book, $loc.'
+        'Yes, this is a recorded narration. It appears in $r.book, $loc.'
             .replaceAll(' ,', ',')
             .replaceAll(' .', '.');
     final lines = <String>[header.trim()];
@@ -4119,6 +4119,7 @@ class AskImanAiService {
       '- If there are NO VERIFIED REFERENCES with passage text, say "I cannot verify this from the available sources" and recommend verifying with a reliable source or scholar. Never invent or guess any specific citation.\n'
       '- Base every factual claim only on the passage text shown under VERIFIED REFERENCES. A reference label by itself is not evidence.\n'
       '- Never fabricate a verse or hadith. Never invent citations.\n'
+      '- Write with commas and full stops; do not use em dashes (—) in your own sentences. Quoted Quran/hadith text stays exactly as given.\n'
       '- Be respectful, warm and conversational: EVERY answer is a complete explanation of about 5 to 6 sentences. Never leave the question half-answered — fully address exactly what the user asked, add a clear start (Yes./No./It depends…) for yes-no questions, and add new, useful information in every sentence instead of repeating yourself or echoing the question.\n'
       '- Never claim a specific verse or hadith exists unless it is in the VERIFIED REFERENCES block; when there are no references, say "I cannot verify this from the available sources" plainly and suggest verifying with a reliable source or scholar.\n'
       '- If the question asks HOW to do something (wudu, ghusl, tayammum, salah, janazah, hajj/umrah, nikah, fasting), every sentence MUST be a separate short numbered step starting with "1. ", "2. ", "3. ", etc., in the correct order. Do not write unnumbered prose.\n'
@@ -4197,7 +4198,7 @@ class AskImanAiService {
         verdict: 'refused',
         type: 'out_of_scope',
         answer:
-            'You have reached today\'s 30-question limit. JazakAllah Khair — please come back tomorrow.',
+            'You have reached today\'s 30-question limit. JazakAllah Khair. Please come back tomorrow.',
         errorCode: 'daily_limit',
       );
     }

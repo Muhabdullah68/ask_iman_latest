@@ -246,7 +246,7 @@ void main() {
       );
       expect(text, contains('Q: Are actions judged by intentions?'));
       expect(text, contains('A: Yes.'));
-      expect(text, contains('Verified against: Sahih al-Bukhari — #527'));
+      expect(text, contains('Verified against: Sahih al-Bukhari #527'));
       expect(text, contains('AI answers are for guidance only.'));
       expect(text, contains('— ASK Iman AI'));
       // The hadith body is shown in the in-app citation card, not pasted into

@@ -15,7 +15,7 @@ class IslamicStudiesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Islamic Studies — Learn, Reflect, Apply · Ask Iman');
+    setPageTitle('Islamic Studies: Learn, Reflect, Apply · Ask Iman');
     return SingleChildScrollView(
       physics: webScrollPhysics,
       child: Column(

@@ -726,7 +726,7 @@ class _TeacherRegistrationScreenState extends State<TeacherRegistrationScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Optional — select when you prefer to teach',
+            'Optional: select when you prefer to teach',
             style: TextStyle(
               fontSize: 12,
               fontFamily: 'Cairo',

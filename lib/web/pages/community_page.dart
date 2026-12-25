@@ -28,7 +28,7 @@ class CommunityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Community — Classes, Groups & Charity · Ask Iman');
+    setPageTitle('Community: Classes, Groups & Charity · Ask Iman');
     return StreamBuilder<User?>(
       stream: webAuthStateChanges(),
       builder: (context, snapshot) {
@@ -114,7 +114,7 @@ class _CommunityHero extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'Classes, family & friends, mosque groups and charity '
-                    'campaigns — the whole family in one place.',
+                    'campaigns: the whole family in one place.',
                     style: TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
                       fontSize: 15,
@@ -215,7 +215,7 @@ class CharityPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
-    setPageTitle('Charity — Support the Community · Ask Iman');
+    setPageTitle('Charity: Support the Community · Ask Iman');
     return Column(
       children: [
         Expanded(

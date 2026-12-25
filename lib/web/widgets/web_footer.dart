@@ -258,7 +258,7 @@ class WebFooter extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'A platform to help you read, learn, practice and live Islam — with ease, beauty and authenticity.',
+          'A platform to help you read, learn, practice and live Islam with ease, beauty and authenticity.',
           style: TextStyle(
             fontFamily: _E.fontUiSans,
             fontSize: 13,

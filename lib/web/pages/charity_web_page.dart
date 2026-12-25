@@ -96,7 +96,7 @@ class _CharityWebPageState extends State<CharityWebPage> {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Charity — Sadaqah, Zakat & Relief · Ask Iman');
+    setPageTitle('Charity: Sadaqah, Zakat & Relief · Ask Iman');
     return StreamBuilder<List<CharityCause>>(
       stream: _causes,
       builder: (context, snap) {

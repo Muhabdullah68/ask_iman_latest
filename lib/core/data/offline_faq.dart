@@ -153,29 +153,29 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'The five daily prayers each have a fixed time window:\n'
-          '1. Fajr — from dawn until sunrise.\n'
-          '2. Dhuhr — after the sun passes its zenith until the shadow of an '
+          '1. Fajr: from dawn until sunrise.\n'
+          '2. Dhuhr: after the sun passes its zenith until the shadow of an '
           'object is about double its length.\n'
-          '3. Asr — from that point until just before sunset.\n'
-          '4. Maghrib — just after sunset.\n'
-          '5. Isha — after twilight ends until before dawn.\n'
+          '3. Asr: from that point until just before sunset.\n'
+          '4. Maghrib: just after sunset.\n'
+          '5. Isha: after twilight ends until before dawn.\n'
           'A prayer prayed after its time is generally to be made up (qada), '
           'so aim to pray each salah within its window.',
       'ur':
           'پانچ نمازوں میں سے ہر ایک کا ایک خاص وقت ہے:\n'
-          '1. فجر — صبح صادق سے طلوعِ آفتاب تک۔\n'
-          '2. ظہر — زوالِ آفتاب کے بعد سے سایہ سورج کے دو برابر ہونے تک۔\n'
-          '3. عصر — اس وقت سے غروبِ آفتاب سے کچھ پہلے تک۔\n'
-          '4. مغرب — غروبِ آفتاب کے فوراً بعد۔\n'
-          '5. عشاء — شفق کے غائب ہونے کے بعد سے صبح سے پہلے تک۔\n'
+          '1. فجر: صبح صادق سے طلوعِ آفتاب تک۔\n'
+          '2. ظہر: زوالِ آفتاب کے بعد سے سایہ سورج کے دو برابر ہونے تک۔\n'
+          '3. عصر: اس وقت سے غروبِ آفتاب سے کچھ پہلے تک۔\n'
+          '4. مغرب: غروبِ آفتاب کے فوراً بعد۔\n'
+          '5. عشاء: شفق کے غائب ہونے کے بعد سے صبح سے پہلے تک۔\n'
           'وقت گزرنے کے بعد نماز قضا ہوتی ہے، اس لیے بروقت ادا کرنے کی کوشش کریں۔',
       'ps':
           'پنځه ورځنۍ لمونځونه هر یو خپل وخت لري:\n'
-          '1. فجر — له سپیده دم تر لمر ختو پورې.\n'
-          '2. ظهر — له غرمې وروسته تر هغه چې سیوری دو چنده شي.\n'
-          '3. عصر — له هغه وخت تر لمر لوېدو مخکې.\n'
-          '4. مغرب — د لمر له لوېدو سمدستي وروسته.\n'
-          '5. عشاء — د شپې له تیارو وروسته تر سبا مخکې.',
+          '1. فجر: له سپیده دم تر لمر ختو پورې.\n'
+          '2. ظهر: له غرمې وروسته تر هغه چې سیوری دو چنده شي.\n'
+          '3. عصر: له هغه وخت تر لمر لوېدو مخکې.\n'
+          '4. مغرب: د لمر له لوېدو سمدستي وروسته.\n'
+          '5. عشاء: د شپې له تیارو وروسته تر سبا مخکې.',
     },
   ),
   OfflineFaqEntry(
@@ -194,28 +194,28 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'Standard numbers of rakat in each prayer (with the Sunnah):\n'
-          '1. Fajr — 2 fard (plus 2 sunnah before).\n'
-          '2. Dhuhr — 4 fard (plus 4 before and 2 after sunnah).\n'
-          '3. Asr — 4 fard.\n'
-          '4. Maghrib — 3 fard (plus 2 sunnah after).\n'
-          '5. Isha — 4 fard (plus 2 sunnah after).\n'
+          '1. Fajr: 2 fard (plus 2 sunnah before).\n'
+          '2. Dhuhr: 4 fard (plus 4 before and 2 after sunnah).\n'
+          '3. Asr: 4 fard.\n'
+          '4. Maghrib: 3 fard (plus 2 sunnah after).\n'
+          '5. Isha: 4 fard (plus 2 sunnah after).\n'
           'This can vary slightly by opinion; a beginner should pray at least '
           'the fard rakats every day.',
       'ur':
           'ہر نماز کے معروف رکعات (سنن کے ساتھ):\n'
-          '1. فجر — 2 فرض (پہلے 2 سنت)۔\n'
-          '2. ظہر — 4 فرض (پہلے 4 اور بعد میں 2 سنت)۔\n'
-          '3. عصر — 4 فرض۔\n'
-          '4. مغرب — 3 فرض (بعد میں 2 سنت)۔\n'
-          '5. عشاء — 4 فرض (بعد میں 2 سنت)۔\n'
+          '1. فجر: 2 فرض (پہلے 2 سنت)۔\n'
+          '2. ظہر: 4 فرض (پہلے 4 اور بعد میں 2 سنت)۔\n'
+          '3. عصر: 4 فرض۔\n'
+          '4. مغرب: 3 فرض (بعد میں 2 سنت)۔\n'
+          '5. عشاء: 4 فرض (بعد میں 2 سنت)۔\n'
           'نظر کے اختلاف سے معمولی فرق ممکن ہے؛ کم از کم فرض رکعات ضرور ادا کیجیے۔',
       'ps':
           'د هر لمونځ معروف رکعات (له سنتونو سره):\n'
-          '1. فجر — 2 فرض (مخکې 2 سنت).\n'
-          '2. ظهر — 4 فرض (مخکې 4 او وروسته 2 سنت).\n'
-          '3. عصر — 4 فرض.\n'
-          '4. مغرب — 3 فرض (وروسته 2 سنت).\n'
-          '5. عشاء — 4 فرض (وروسته 2 سنت).',
+          '1. فجر: 2 فرض (مخکې 2 سنت).\n'
+          '2. ظهر: 4 فرض (مخکې 4 او وروسته 2 سنت).\n'
+          '3. عصر: 4 فرض.\n'
+          '4. مغرب: 3 فرض (وروسته 2 سنت).\n'
+          '5. عشاء: 4 فرض (وروسته 2 سنت).',
     },
   ),
   OfflineFaqEntry(
@@ -238,13 +238,13 @@ const List<OfflineFaqEntry> offlineFaq = [
       'en':
           'If a prayer is missed, the general position is to make it up (qada) '
           'as soon as possible, praying it in the same rakat count outside its '
-          'time slot. Do not pile up missed prayers out of despair — pray each '
+          'time slot. Do not pile up missed prayers out of despair; pray each '
           'fard promptly, make up what you can steadily, and fehel for any '
           'legitimate excuse. A missed prayer is not simply waived.',
       'ur':
-          'اگر نماز چھوٹ جائے تو عام موقف یہ ہے کہ جلد از جلد قضا کر لی جائے، اسی رکعات کے ساتھ وقت سے باہر ادا کی جائے۔ مایوس ہو کر مزید نہ چھوڑیں — ہر فرض وقت پر ادا کریں، جو قضا ہو اسے مستقل نیت سے ادا کریں اور جائز عذر پر توبہ کریں۔ نماز صرف چھوڑ دینے سے معاف نہیں ہوتی۔',
+          'اگر نماز چھوٹ جائے تو عام موقف یہ ہے کہ جلد از جلد قضا کر لی جائے، اسی رکعات کے ساتھ وقت سے باہر ادا کی جائے۔ مایوس ہو کر مزید نہ چھوڑیں، ہر فرض وقت پر ادا کریں، جو قضا ہو اسے مستقل نیت سے ادا کریں اور جائز عذر پر توبہ کریں۔ نماز صرف چھوڑ دینے سے معاف نہیں ہوتی۔',
       'ps':
-          'که لمونځ فوت شوی وي، عمومي نظر دا ده چې ژر تر ژره قضا کړئ، په هماغه شمېر رکعاتو سره له خپل وخت بهر. مایوسي مه کوئ — هر فرض په خپل وخت ادا کړئ، فوت شوي په کراره قضا کړئ او د شرعي عذر لپاره توبه وکړئ.',
+          'که لمونځ فوت شوی وي، عمومي نظر دا ده چې ژر تر ژره قضا کړئ، په هماغه شمېر رکعاتو سره له خپل وخت بهر. مایوسي مه کوئ، هر فرض په خپل وخت ادا کړئ، فوت شوي په کراره قضا کړئ او د شرعي عذر لپاره توبه وکړئ.',
     },
   ),
   OfflineFaqEntry(
@@ -347,7 +347,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '3. The rate is 2.5% of the qualifying wealth for cash, gold and trade goods.\n'
           '4. Pay it to the eligible recipients (the poor, needy, debtors, travellers, etc.).\n'
           'If you are unsure whether your wealth reached nisab, ask a reliable '
-          'scholar — it is better to ask than to guess.',
+          'scholar; it is better to ask than to guess.',
       'ur':
           'زکوٰۃ نصاب سے اوپر والے مال پر ہر سال فرض صدقہ ہے۔\n'
           '1. بنیادی ضروریات سے زائد بچت پر سال میں ایک بار۔\n'
@@ -417,7 +417,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '1. فجر سے پہلے نیت کریں۔\n'
           '2. طلوعِ فجر سے غروبِ آفتاب تک کھانے پینے اور مباشرت سے رکیں۔\n'
           '3. سحری اور افطار مستحب ہیں۔\n'
-          '4. بیمار، مسافر، حاملہ/دودھ پلانے والی مائیں اور عنوان والے روزہ نہ چھوڑیں — قضا کریں، عارضِ دائمی ہو تو فدیہ دیں۔',
+          '4. بیمار، مسافر، حاملہ/دودھ پلانے والی مائیں اور عنوان والے روزہ نہ چھوڑیں، قضا کریں، عارضِ دائمی ہو تو فدیہ دیں۔',
       'ps':
           'د رمضان روژه د هر عاقل، بالغ او صحتمند مسلمان لپاره فرض ده.\n'
           '1. د سبا دمخه نیت وکړئ.\n'
@@ -432,13 +432,13 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'Iftar is the meal that breaks the fast at sunset. It is Sunnah to '
-          'hasten to break the fast at Maghrib time — with dates if possible, '
+          'hasten to break the fast at Maghrib time, with dates if possible, '
           'otherwise water. Eat moderately, make dua before breaking the fast, '
           'and remember that the fast was already valid for the day.',
       'ur':
-          'افطار غروبِ آفتاب پر روزہ کھولنے کا وقت ہے۔ سنت یہ ہے کہ مغرب کے وقت جلدی افطار کیا جائے — کھجور سے ممکن ہو تو، ورنہ پانی سے۔ میانہ روی سے کھائیں، افطار سے پہلے دعا کریں، اور یاد رکھیں دن کا روزہ ویسے ہی مکمل ہو چکا تھا۔',
+          'افطار غروبِ آفتاب پر روزہ کھولنے کا وقت ہے۔ سنت یہ ہے کہ مغرب کے وقت جلدی افطار کیا جائے، کھجور سے ممکن ہو تو، ورنہ پانی سے۔ میانہ روی سے کھائیں، افطار سے پہلے دعا کریں، اور یاد رکھیں دن کا روزہ ویسے ہی مکمل ہو چکا تھا۔',
       'ps':
-          'افطار د لمر لوېدو وخت دی چې روژه پرې ماتیږي. سنت دا ده چې په وخت افطار وشي — که ممکن وي له خرما، که نه له اوبو. په اعتدال وخورئ، د افطار دمخه دعا وکړئ او په یاد ولرئ چې ورځنی روژه په هر حال صحي ده.',
+          'افطار د لمر لوېدو وخت دی چې روژه پرې ماتیږي. سنت دا ده چې په وخت افطار وشي، که ممکن وي له خرما، که نه له اوبو. په اعتدال وخورئ، د افطار دمخه دعا وکړئ او په یاد ولرئ چې ورځنی روژه په هر حال صحي ده.',
     },
   ),
   OfflineFaqEntry(
@@ -448,14 +448,14 @@ const List<OfflineFaqEntry> offlineFaq = [
       'en':
           'Kaffarah (expiation) applies to specific violations, most commonly an '
           'intentionally broken Ramadan fast through eating, drinking or marital '
-          'relations — fast 60 consecutive days, or feed 60 poor people if you '
+          'relations, fast 60 consecutive days, or feed 60 poor people if you '
           'cannot. Deliberately missing fasts without an excuse requires both '
           'making them up (qada) and repentance. Ask a scholar about your exact '
           'situation before acting.',
       'ur':
-          'کفارہ مخصوص گناہوں پر ہے، سب سے عام رمضان کا روزہ جان بوجھ کر (کھانے، پینے یا مباشرت سے) توڑنا — پے در پے 60 روزے رکھیں، یا نہ رکھ سکیں تو 60 مسکینوں کو کھانا کھلائیں۔ بغیر عذر کے چھوڑے گئے روزے قضا کرنا اور توبہ کرنا دونوں ضروری ہیں۔ اپنی صورت حال پر عمل سے پہلے کسی عالم سے پوچھیں۔',
+          'کفارہ مخصوص گناہوں پر ہے، سب سے عام رمضان کا روزہ جان بوجھ کر (کھانے، پینے یا مباشرت سے) توڑنا، پے در پے 60 روزے رکھیں، یا نہ رکھ سکیں تو 60 مسکینوں کو کھانا کھلائیں۔ بغیر عذر کے چھوڑے گئے روزے قضا کرنا اور توبہ کرنا دونوں ضروری ہیں۔ اپنی صورت حال پر عمل سے پہلے کسی عالم سے پوچھیں۔',
       'ps':
-          'کفاره ځانګړو سرغړونو ته لازم دی، تر ټولو عام د رمضان روژه په عمد ډول ماتول — ۶۰ پرله پسې روژې ونیسئ، که نشي کولای نو ۶۰ مسکینانو ته خواړه ورکړئ.',
+          'کفاره ځانګړو سرغړونو ته لازم دی، تر ټولو عام د رمضان روژه په عمد ډول ماتول، ۶۰ پرله پسې روژې ونیسئ، که نشي کولای نو ۶۰ مسکینانو ته خواړه ورکړئ.',
     },
   ),
   OfflineFaqEntry(
@@ -479,7 +479,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '2. کعبہ کا طواف کریں۔\n'
           '3. صفا و مروہ کے درمیان سعی کریں۔\n'
           '4. نویں ذوالحجہ کو عرفات میں وقوف (سب سے اہم عمل)۔\n'
-          '5. بقیہ مناسک مکمل کریں — مزدلفہ، رمی، قربانی، حجامت اور طوافِ وداع۔\n'
+          '5. بقیہ مناسک مکمل کریں: مزدلفہ، رمی، قربانی، حجامت اور طوافِ وداع۔\n'
           'چھوٹی غلطی عام طور پر درست کی جا سکتی ہے؛ حج کے دوران اپنے رہنما یا عالم سے پوچھیں۔',
       'ps':
           'حج د اسلام پنځم رکن دی، هر ډول وس لرونکي مسلمان باندې په ژوند کې یو ځل فرض دی.\n'
@@ -487,7 +487,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '2. د کعبې طواف.\n'
           '3. د صفا او مروه تر منځ سعي.\n'
           '4. د نهم ذوالحجه په ورځ د عرفات وقوف (تر ټولو مهم عمل).\n'
-          '5. پاتې مناسک — مزدلفه، رمي، قرباني او طواف.',
+          '5. پاتې مناسک: مزدلفه، رمي، قرباني او طواف.',
     },
   ),
   OfflineFaqEntry(
@@ -542,7 +542,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '1. میت کو غسل دیا جاتا ہے، کفن پہنایا جاتا ہے اور جماعت کے سامنے رکھا جاتا ہے۔\n'
           '2. امام کھڑا ہوتا ہے اور جماعت چار تکبیروں کے ساتھ نماز پڑھتی ہے، پھر سلام۔\n'
           '3. نماز کے بعد میت کو قبرستان میں دفن کیا جاتا ہے، قبلہ رخ کروٹ پر۔\n'
-          'ہر مرحلے پر میت کے لیے دعا کی جائے — یہ مومن کے لیے بہت بڑا احسان ہے۔',
+          'ہر مرحلے پر میت کے لیے دعا کی جائے، یہ مومن کے لیے بہت بڑا احسان ہے۔',
       'ps':
           'د جنازې لمونځ فرض کفایه دی.\n'
           '1. میته ومینځل کیږي، کفن ورکول کیږي او مخکې ډنډه کیږي.\n'
@@ -592,14 +592,14 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'Mahr is the bridal gift that the husband gives the wife as part of '
-          'the marriage contract. It is her personal wealth — she may keep it, '
+          'the marriage contract. It is her personal wealth; she may keep it, '
           'spend it or give it away as she wishes. It may be cash, property or '
           'anything of value, paid now or deferred by agreement. A small but '
           'sincere mahr is recommended in the Sunnah.',
       'ur':
-          'مہر وہ ہدیہ ہے جو شوہر عقدِ نکاح میں بیوی کو دیتا ہے۔ یہ بیوی کا ذاتی مال ہے — وہ اسے رکھ سکتی ہے، خرچ کر سکتی ہے یا جیسے چاہے صدقہ کر سکتی ہے۔ نقد، جائیداد یا کوئی بھی قیمتی چیز ہو سکتی ہے، اتفاق سے فوراً یا ادھار۔ سنت میں ہلکا مگر خلوص سے ادا کیا گیا مہر پسندیدہ ہے۔',
+          'مہر وہ ہدیہ ہے جو شوہر عقدِ نکاح میں بیوی کو دیتا ہے۔ یہ بیوی کا ذاتی مال ہے، وہ اسے رکھ سکتی ہے، خرچ کر سکتی ہے یا جیسے چاہے صدقہ کر سکتی ہے۔ نقد، جائیداد یا کوئی بھی قیمتی چیز ہو سکتی ہے، اتفاق سے فوراً یا ادھار۔ سنت میں ہلکا مگر خلوص سے ادا کیا گیا مہر پسندیدہ ہے۔',
       'ps':
-          'مهر هغه ډالۍ ده چې میړه یې د نکاح په عقد کې ښځې ته ورکوي. دا د ښځې شخصي مال دی — هغه یې ساتلی شي، لګولی شي او یا ورکړای شي.',
+          'مهر هغه ډالۍ ده چې میړه یې د نکاح په عقد کې ښځې ته ورکوي. دا د ښځې شخصي مال دی، هغه یې ساتلی شي، لګولی شي او یا ورکړای شي.',
     },
   ),
   OfflineFaqEntry(
@@ -670,7 +670,7 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'Alcohol (khamr) is explicitly forbidden in the Quran (5:90). The '
-          'prohibition covers all intoxicants in any amount — even a drop that '
+          'prohibition covers all intoxicants in any amount, even a drop that '
           'can intoxicate, and being present where it is consumed is to be '
           'avoided. Intention and quantity do not change the rule; if a person '
           'falls into it, sincere repentance (tawbah) is the door back.',
@@ -686,12 +686,12 @@ const List<OfflineFaqEntry> offlineFaq = [
     answers: {
       'en':
           'Pork and its products are explicitly forbidden in the Quran '
-          '(2:173; 5:3; 6:145). A Muslim must avoid it altogether — whether in '
+          '(2:173; 5:3; 6:145). A Muslim must avoid it altogether, whether in '
           'food, gelatine or products clearly derived from it. If a Muslim '
           'consumes it unknowingly or by mistake, there is no sin and no penalty; '
           'if knowingly, sincere repentance is required.',
       'ur':
-          'سور کا گوشت اور اس سے بنی مصنوعات قرآن (2:173؛ 5:3؛ 6:145) میں صریحاً حرام ہیں۔ مسلمان کو اس سے مکمل اجتناب کرنا چاہیے — کھانے، جیلیٹن یا اس سے حاصل مصنوعات میں۔ اگر بھولے سے یا غلطی سے کھا لیا تو گناہ نہیں؛ جان بوجھ کر کھایا تو خلوص سے توبہ ضروری ہے۔',
+          'سور کا گوشت اور اس سے بنی مصنوعات قرآن (2:173؛ 5:3؛ 6:145) میں صریحاً حرام ہیں۔ مسلمان کو اس سے مکمل اجتناب کرنا چاہیے، کھانے، جیلیٹن یا اس سے حاصل مصنوعات میں۔ اگر بھولے سے یا غلطی سے کھا لیا تو گناہ نہیں؛ جان بوجھ کر کھایا تو خلوص سے توبہ ضروری ہے۔',
       'ps':
           'د خنزیر غوښه او محصولات په قرآن (۲:۱۷۳؛ ۵:۳؛ ۶:۱۴۵) کې په څرګند ډول حرام دي. مسلمان باید ترې په بشپړ ډول ډډه وکړي.',
     },
@@ -806,14 +806,14 @@ const List<OfflineFaqEntry> offlineFaq = [
     keys: ['jinn', 'jin', 'جن', 'جني'],
     answers: {
       'en':
-          'Believing in the jinn is part of Islamic faith — they are beings '
+          'Believing in the jinn is part of Islamic faith; they are beings '
           'created from smokeless fire, invisible to us, accountable like humans, '
           'and some are righteous and some wicked. Most strange experiences have '
           'ordinary explanations; recourse for real harm is the Quran, the '
           'Mu\'awwidhatayn, and good duas. Beware of fortune-tellers and "jinn '
           'experts" who mix truth with deception.',
       'ur':
-          'جن پر ایمان اسلام کا حصہ ہے — وہ بے دھوئیں کی آگ سے بنائے گئے مخلوق ہیں، ہمیں دکھائی نہیں دیتے، انسانوں کی طرح مکلف ہیں، نیک اور بد دونوں ہیں۔ زیادہ تر عجیب تجربات کی عام وجوہات ہوتی ہیں؛ حقیقی نقصان کا علاج قرآن، معوذتین اور بہترین دعائیں ہیں۔ نجومیوں اور بے سند "جن ماہروں" سے بچیں۔',
+          'جن پر ایمان اسلام کا حصہ ہے، وہ بے دھوئیں کی آگ سے بنائے گئے مخلوق ہیں، ہمیں دکھائی نہیں دیتے، انسانوں کی طرح مکلف ہیں، نیک اور بد دونوں ہیں۔ زیادہ تر عجیب تجربات کی عام وجوہات ہوتی ہیں؛ حقیقی نقصان کا علاج قرآن، معوذتین اور بہترین دعائیں ہیں۔ نجومیوں اور بے سند "جن ماہروں" سے بچیں۔',
       'ps':
           'پر جنيانو ایمان د اسلام برخه ده. زیاتره عجیبه تجربې عادي لاملونه لري؛ اصلي درمل قرآن او دعا ده. له فالتو خلکو څخه ډډه وکړئ.',
     },
@@ -826,11 +826,11 @@ const List<OfflineFaqEntry> offlineFaq = [
           'Dua (supplication) is a form of worship that connects you to Allah. '
           'Ways to make it more accepted: call on Allah by His Names, be sincere, '
           'begin and end with praise, send salawat upon the Prophet ﷺ, make dua '
-          'in sujood and at the end of salah, and remain hopeful — not impatient. '
+          'in sujood and at the end of salah, and remain hopeful, not impatient. '
           'Dua is never wasted: it is answered, deferred, or a trial is turned '
           'away by it.',
       'ur':
-          'دعا ایک عبادت ہے جو اللہ سے تعلق جوڑتی ہے۔ قبولیت کے آداب: اللہ کے ناموں سے پکارنا، اخلاص، شروع اور آخر میں حمد و ثنا، درودِ شریف، سجدے میں اور نماز کے آخر میں دعا کرنا، اور بے صبری نہ کرنا۔ دعا کبھی رائیگاں نہیں — وہ قبول، مؤخر یا کسی مصیبت کو ٹالنے کا ذریعہ ہوتی ہے۔',
+          'دعا ایک عبادت ہے جو اللہ سے تعلق جوڑتی ہے۔ قبولیت کے آداب: اللہ کے ناموں سے پکارنا، اخلاص، شروع اور آخر میں حمد و ثنا، درودِ شریف، سجدے میں اور نماز کے آخر میں دعا کرنا، اور بے صبری نہ کرنا۔ دعا کبھی رائیگاں نہیں، وہ قبول، مؤخر یا کسی مصیبت کو ٹالنے کا ذریعہ ہوتی ہے۔',
       'ps':
           'دعا عبادت ده چې له الله سره اړیکه جوړوي. له الله په نومونو یې وغواړئ، په اخلاص، او په سجده کې یې وکړئ.',
     },
@@ -840,13 +840,13 @@ const List<OfflineFaqEntry> offlineFaq = [
     keys: ['dhikr', 'zikr', 'azkar', 'remembrance', 'tasbeeh', 'ذکر', 'اذکار'],
     answers: {
       'en':
-          'Dhikr (remembering Allah) is among the best acts of worship — the '
+          'Dhikr (remembering Allah) is among the best acts of worship, the '
           'Quran tells us the hearts find rest in the remembrance of Allah '
           '(13:28). Simple dhikr has great reward: "SubhanAllah walhamdulillah, '
-          'wa la ilaha illallah wallahu akbar" — plus istighfar and morning/evening '
+          'wa la ilaha illallah wallahu akbar"; plus istighfar and morning/evening '
           'adhkar. Consistency in a little is better than a lot done rarely.',
       'ur':
-          'ذکر اللہ افضل عبادات میں سے ہے — قرآن کہتا ہے دل اللہ کے ذکر سے اطمینان پاتے ہیں (13:28)۔ سادہ ذکر بہت اجر رکھتا ہے: "سبحان اللہ والحمدللہ ولا الہ الا اللہ واللہ اکبر"۔ استغفار اور صبح/شام کے اذکار بھی۔ کبھی کبھار زیادہ سے کم پر عمل پائیدار بہتر ہے۔',
+          'ذکر اللہ افضل عبادات میں سے ہے، قرآن کہتا ہے دل اللہ کے ذکر سے اطمینان پاتے ہیں (13:28)۔ سادہ ذکر بہت اجر رکھتا ہے: "سبحان اللہ والحمدللہ ولا الہ الا اللہ واللہ اکبر"۔ استغفار اور صبح/شام کے اذکار بھی۔ کبھی کبھار زیادہ سے کم پر عمل پائیدار بہتر ہے۔',
       'ps':
           'ذکر د الله له غوره عبادتونو څخه دی. ساده ذکرونه لکه سبحان الله، الحمدالله او استغفار ډېر اجر لري.',
     },
@@ -869,7 +869,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           'Tawbah (repentance) is the door Allah always leaves open. Its three '
           'conditions: stop the sin, feel sincere regret, and resolve not to '
           'return to it (plus return any rights taken from others). Do not delay '
-          'or despair — Allah loves those who repent (2:222). For sins against '
+          'or despair; Allah loves those who repent (2:222). For sins against '
           'Allah, repentance alone suffices; for sins against people, the rights '
           'must also be restored or forgiven.',
       'ur':

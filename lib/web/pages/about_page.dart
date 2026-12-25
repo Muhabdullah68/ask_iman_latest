@@ -25,7 +25,7 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('About Us — Our Mission · Ask Iman');
+    setPageTitle('About Us: Our Mission · Ask Iman');
     return WebPageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +114,7 @@ class _AboutHero extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'Ask Iman is a growing digital companion for Muslims around '
-                'the world — bringing the Quran, authentic hadith, daily '
+                'the world, bringing the Quran, authentic hadith, daily '
                 'guidance and community support into one beautiful home.',
                 style: TextStyle(
                   fontFamily: FigmaTokens.fontFamilyUiSans,
@@ -219,7 +219,7 @@ class _MissionSection extends StatelessWidget {
             title: 'Knowledge for every home',
             body:
                 'A world where every Muslim can access authentic Islamic '
-                'knowledge in their own language — whether at home, in the '
+                'knowledge in their own language, whether at home, in the '
                 'mosque, or on the go.',
           ),
           _InfoCard(
@@ -372,7 +372,7 @@ class _JourneySection extends StatelessWidget {
           eyebrow: 'Why Ask Iman',
           title: 'Our Journey & Values',
           subtitle:
-              'From a simple idea to a companion used across the world — '
+              'From a simple idea to a companion used across the world: '
               'these values guide everything we build.',
         ),
         const SizedBox(height: 24),
@@ -641,7 +641,7 @@ class _ContactSectionState extends State<_ContactSection> {
           eyebrow: 'Get in touch',
           title: 'Reach Out to Us',
           subtitle:
-              'Questions, feedback or partnership — we would love to hear '
+              'Questions, feedback or partnership? We would love to hear '
               'from you. We typically reply within 24 hours.',
         ),
         const SizedBox(height: 24),

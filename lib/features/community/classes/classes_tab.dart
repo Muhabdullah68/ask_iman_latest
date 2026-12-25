@@ -2065,7 +2065,7 @@ class _TeacherClassCard extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                '⏳  Awaiting admin approval — class not yet visible to students.',
+                '⏳  Awaiting admin approval. The class is not visible to students yet.',
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 11,

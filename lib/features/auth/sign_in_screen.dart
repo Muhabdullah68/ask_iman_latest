@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../web/web_firebase.dart' show webFirebaseReady;
+import 'auth_form_widgets.dart';
 import 'auth_service.dart';
 import 'auth_navigation.dart';
 
@@ -18,7 +17,18 @@ class _SignInScreenState extends State<SignInScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _loading = false;
-  bool _obscure = true;
+  bool _submitted = false;
+  String? _serverError;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_emailCtrl, _passCtrl]) {
+      c.addListener(() {
+        if (mounted) setState(() => _serverError = null);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -27,17 +37,31 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
+  String? get _emailError => validateEmail(_emailCtrl.text);
+  String? get _passError =>
+      _passCtrl.text.trim().isEmpty ? 'Enter your password' : null;
+
   Future<void> _signIn() async {
-    final email = _emailCtrl.text.trim();
-    final pass = _passCtrl.text.trim();
-    if (email.isEmpty || pass.isEmpty) return;
+    if (_loading) return;
+    setState(() => _submitted = true);
+    if (_emailError != null || _passError != null) return;
     if (kIsWeb && !webFirebaseReady) {
-      if (mounted) _showUnavailable();
+      setState(
+        () => _serverError =
+            'Sign-in is not available right now. Please try again later.',
+      );
       return;
     }
-    setState(() => _loading = true);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _serverError = null;
+    });
     try {
-      await AuthService.instance.signIn(email: email, password: pass);
+      await AuthService.instance.signIn(
+        email: _emailCtrl.text.trim(),
+        password: _passCtrl.text.trim(),
+      );
       if (!mounted) return;
       final uid = AuthService.instance.currentUser?.uid;
       if (uid == null) {
@@ -51,210 +75,198 @@ class _SignInScreenState extends State<SignInScreen> {
       } else {
         enterApp(context);
       }
-    } on FirebaseAuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message ?? 'Sign in failed'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Connection error: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+      if (mounted) setState(() => _serverError = friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _showUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Authentication is not configured yet. Please try again later.',
-        ),
-        backgroundColor: AppColors.error,
-      ),
+  Future<void> _forgotPassword() async {
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ForgotPasswordDialog(initialEmail: _emailCtrl.text),
     );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'If an account exists for that email, a reset link is on its way.',
+          ),
+          backgroundColor: AppColors.primaryDark,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bgCream,
-      body: Center(
-        child: SingleChildScrollView(
-          // Keeps the form a comfortable width on desktop browsers; phones
-          // keep the original 24px padding.
-          padding: EdgeInsets.symmetric(
-            horizontal: math.max(
-              24,
-              (MediaQuery.sizeOf(context).width - 480) / 2,
+    return AuthScaffold(
+      icon: Icons.mosque_rounded,
+      title: 'Welcome back',
+      subtitle: 'Sign in to continue',
+      showBack: !kIsWeb,
+      children: [
+        AuthField(
+          label: 'Email',
+          hint: 'name@mail.com',
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          error: _submitted ? _emailError : null,
+        ),
+        const SizedBox(height: 14),
+        AuthField(
+          label: 'Password',
+          hint: 'Your password',
+          controller: _passCtrl,
+          password: true,
+          keyboardType: TextInputType.visiblePassword,
+          autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _signIn(),
+          error: _submitted ? _passError : null,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _forgotPassword,
+            style: TextButton.styleFrom(minimumSize: const Size(44, 40)),
+            child: const Text(
+              'Forgot password?',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryDark,
+              ),
             ),
-            vertical: 24,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(height: 40),
-              const Icon(Icons.mosque, size: 64, color: AppColors.gold),
-              const SizedBox(height: 16),
-              const Text(
-                'Welcome Back',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.primaryDarkest,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Sign in to continue',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 14,
-                  color: AppColors.textGrey,
-                ),
-              ),
-              const SizedBox(height: 40),
-              _field('Email', _emailCtrl, false, TextInputType.emailAddress),
-              const SizedBox(height: 16),
-              _field(
-                'Password',
-                _passCtrl,
-                true,
-                TextInputType.visiblePassword,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _signIn,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryDark,
-                    foregroundColor: AppColors.gold,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  child: _loading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.gold,
-                          ),
-                        )
-                      : const Text(
-                          'Sign In',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Row(
-                children: [
-                  Expanded(child: Divider(color: AppColors.borderLight)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'New Here?',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12,
-                        color: AppColors.textGrey,
-                      ),
-                    ),
-                  ),
-                  Expanded(child: Divider(color: AppColors.borderLight)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: () => openSignUp(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryDark,
-                    side: const BorderSide(color: AppColors.primaryDark),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  child: const Text(
-                    'Create an Account',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 40),
-            ],
           ),
         ),
-      ),
+        const SizedBox(height: 6),
+        if (_serverError != null) AuthNotice(text: _serverError!),
+        AuthPrimaryButton(
+          label: 'Sign In',
+          loading: _loading,
+          onPressed: _signIn,
+        ),
+        const SizedBox(height: 12),
+        AuthSwitchLink(
+          prompt: 'New to Ask Iman?',
+          action: 'Create an account',
+          onTap: () => openSignUp(context),
+        ),
+      ],
     );
   }
+}
 
-  Widget _field(
-    String label,
-    TextEditingController ctrl,
-    bool obscure,
-    TextInputType type,
-  ) {
-    return TextField(
-      controller: ctrl,
-      obscureText: obscure ? _obscure : false,
-      keyboardType: type,
-      style: const TextStyle(
-        fontFamily: 'Cairo',
-        fontSize: 15,
-        color: AppColors.primaryDarkest,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({required this.initialEmail});
+  final String initialEmail;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _ctrl = TextEditingController(
+    text: widget.initialEmail.trim(),
+  )..addListener(_clearError);
+  bool _sending = false;
+  bool _tried = false;
+  String? _error;
+
+  void _clearError() {
+    // Rebuild on every keystroke so the email check updates live.
+    if (mounted) setState(() => _error = null);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() => _tried = true);
+    if (validateEmail(_ctrl.text) != null || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: _ctrl.text.trim(),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on FirebaseAuthException catch (e) {
+      // Never reveal whether an account exists for this email.
+      if (e.code == 'user-not-found') {
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      if (mounted) setState(() => _error = friendlyAuthError(e));
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyAuthError(e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Reset your password',
+        style: TextStyle(
           fontFamily: 'Cairo',
-          color: AppColors.textGrey,
-        ),
-        suffixIcon: obscure
-            ? IconButton(
-                icon: Icon(
-                  _obscure ? Icons.visibility_off : Icons.visibility,
-                  color: AppColors.textGrey,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              )
-            : null,
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.gold, width: 2),
+          fontWeight: FontWeight.w900,
+          color: AppColors.primaryDarkest,
         ),
       ),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Enter the email you signed up with and we will send you a '
+              'link to set a new password.',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13.5,
+                color: AppColors.textGrey,
+              ),
+            ),
+            const SizedBox(height: 16),
+            AuthField(
+              label: 'Email',
+              hint: 'name@mail.com',
+              controller: _ctrl,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _send(),
+              error: _error ?? (_tried ? validateEmail(_ctrl.text) : null),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _sending ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        SizedBox(
+          width: 150,
+          child: AuthPrimaryButton(
+            label: 'Send link',
+            loading: _sending,
+            onPressed: _send,
+          ),
+        ),
+      ],
     );
   }
 }

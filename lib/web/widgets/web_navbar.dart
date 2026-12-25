@@ -53,12 +53,12 @@ class _NavbarInner extends StatelessWidget {
       [
         (label: 'Home', route: '/', comingSoon: null),
         (label: 'Quran', route: WebRoutes.quran, comingSoon: null),
+        (label: 'Hadith', route: '${WebRoutes.quran}/hadith', comingSoon: null),
         (
-          label: 'Hadith',
-          route: '${WebRoutes.quran}/hadith',
+          label: 'Islamic Studies',
+          route: WebRoutes.islamicStudies,
           comingSoon: null,
         ),
-        (label: 'Islamic Studies', route: WebRoutes.islamicStudies, comingSoon: null),
         (label: 'Tools', route: WebRoutes.calendarTools, comingSoon: null),
         (label: 'Charity', route: WebRoutes.charity, comingSoon: null),
         (label: 'Community', route: WebRoutes.community, comingSoon: null),
@@ -87,18 +87,26 @@ class _NavbarInner extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Layout is chosen from the width the links actually need
+                // (measured with the real font), not fixed breakpoints, so
+                // links can never slide under the Sign In / Sign Up buttons
+                // or get clipped (Community used to be cut off at ~1200px).
                 final w = constraints.maxWidth;
-                if (w < 900) return _buildMobile(context, path);
-                if (w < 1180) {
-                  return _buildCompact(
-                    context,
-                    path,
-                  );
+                final full = _linksWidth(compact: false);
+                final tight = _linksWidth(compact: true);
+                final logoWide = _logoWidth(tagline: true);
+                final logoNarrow = _logoWidth(tagline: false);
+                final auth = _authWidth();
+                if (w >= logoWide + 36 + full + auth) {
+                  return _buildDesktop(context, path, tagline: true);
                 }
-                return _buildDesktop(
-                  context,
-                  path,
-                );
+                if (w >= logoNarrow + 20 + full + auth) {
+                  return _buildDesktop(context, path, tagline: false);
+                }
+                if (w >= logoNarrow + 18 + tight + 56) {
+                  return _buildCompact(context, path);
+                }
+                return _buildMobile(context, path);
               },
             ),
           ),
@@ -108,15 +116,100 @@ class _NavbarInner extends StatelessWidget {
         .slideY(begin: -0.08, end: 0, duration: 400.ms, curve: Curves.easeOut);
   }
 
-  // ── Desktop (≥1180) — full chrome ───────────────────────────────────────
+  static double _textWidth(
+    String text,
+    String family,
+    double size,
+    FontWeight weight, {
+    double letterSpacing = 0,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: family,
+          fontSize: size,
+          fontWeight: weight,
+          letterSpacing: letterSpacing,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
+  /// Logo lockup: 40px mark + 10px gap + wordmark (or tagline, if wider),
+  /// plus its 4px padding each side.
+  static double _logoWidth({required bool tagline}) {
+    final word = _textWidth(
+      'Ask Iman',
+      _E.fontDisplaySerif,
+      22,
+      FontWeight.w900,
+      letterSpacing: 0.4,
+    );
+    final tag = tagline
+        ? _textWidth(
+            _kTagline,
+            _E.fontUiSans,
+            9.5,
+            FontWeight.w500,
+            letterSpacing: 0.15,
+          )
+        : 0.0;
+    return (58 + (word > tag ? word : tag)) * 1.06;
+  }
+
+  /// Signed-out auth area: Sign In pill (18px padding, 17px icon, 8px gap),
+  /// 10px gap, Sign Up pill (20px padding). Wider than the signed-in avatar
+  /// menu, so it is the width to reserve.
+  static double _authWidth() {
+    final signIn = _textWidth('Sign In', _E.fontUiSans, 13.5, FontWeight.w800);
+    final signUp = _textWidth('Sign Up', _E.fontUiSans, 13.5, FontWeight.w800);
+    return (36 + 25 + signIn + 10 + 40 + 25 + signUp) * 1.06 + 8;
+  }
+
+  /// Width of the whole link strip: text measured in the link font plus
+  /// each link's padding (outer 4/2 + inner 13/10 per side) and a 6%
+  /// safety margin for font fallback.
+  static double _linksWidth({required bool compact}) {
+    var total = 0.0;
+    for (final l in _links) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: l.label,
+          style: TextStyle(
+            fontFamily: _E.fontUiSans,
+            fontSize: compact ? 13.5 : 14.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      total += tp.width + (compact ? 24 : 34);
+      tp.dispose();
+    }
+    return total * 1.06;
+  }
+
+  // ── Desktop: logo, every link, Sign In / Sign Up ─────────────────────────
   Widget _buildDesktop(
     BuildContext context,
-    String path,
-  ) {
+    String path, {
+    required bool tagline,
+  }) {
     return Row(
       children: [
-        Flexible(child: _BrandLogo(onTap: () => context.go('/'))),
-        const SizedBox(width: 36),
+        // Natural width, not Flexible: a Flexible logo beside the Expanded
+        // link strip split the spare space 50/50, so the links only got
+        // half the room they needed and Community was clipped. The layout
+        // choice above already guarantees everything fits.
+        _BrandLogo(onTap: () => context.go('/'), showTagline: tagline),
+        SizedBox(width: tagline ? 36 : 20),
         Expanded(
           // Horizontally scrollable so the link strip can never overflow the
           // bar when the available width shrinks (or a fallback font is wider
@@ -142,14 +235,11 @@ class _NavbarInner extends StatelessWidget {
     );
   }
 
-  // ── Compact (900–1179) — logo + scrollable links + search + menu ──────
-  Widget _buildCompact(
-    BuildContext context,
-    String path,
-  ) {
+  // ── Compact: logo + links + menu (account actions move to the menu) ────
+  Widget _buildCompact(BuildContext context, String path) {
     return Row(
       children: [
-        Flexible(child: _BrandLogo(onTap: () => context.go('/'))),
+        _BrandLogo(onTap: () => context.go('/'), showTagline: false),
         const SizedBox(width: 18),
         Expanded(
           child: SingleChildScrollView(
@@ -177,10 +267,7 @@ class _NavbarInner extends StatelessWidget {
   }
 
   // ── Mobile / tablet (<900) ──────────────────────────────────────────────
-  Widget _buildMobile(
-    BuildContext context,
-    String path,
-  ) {
+  Widget _buildMobile(BuildContext context, String path) {
     return LayoutBuilder(
       builder: (context, c) => Row(
         children: [
@@ -209,6 +296,8 @@ class _NavbarInner extends StatelessWidget {
 }
 
 // ── Brand logo (unchanged) ─────────────────────────────────────────────────
+const String _kTagline = 'Quran · Knowledge · Practice · A Better You';
+
 class _BrandLogo extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -274,7 +363,7 @@ class _BrandLogo extends StatelessWidget {
                   if (showTagline) ...[
                     const SizedBox(height: 2),
                     Text(
-                      'Quran · Knowledge · Practice · A Better You',
+                      _kTagline,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -408,7 +497,6 @@ class _NavLinkState extends State<_NavLink> {
     );
   }
 }
-
 
 // ── Auth area + Login/SignUp pill CTA ──────────────────────────────────────
 class _AuthArea extends StatelessWidget {
@@ -681,7 +769,10 @@ class WebNavDrawer extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ListTile(
-                        leading: const Icon(Icons.login_rounded, color: _E.gold),
+                        leading: const Icon(
+                          Icons.login_rounded,
+                          color: _E.gold,
+                        ),
                         title: const Text(
                           'Sign In',
                           style: TextStyle(
@@ -741,10 +832,7 @@ class WebNavDrawer extends StatelessWidget {
                       },
                     ),
                     ListTile(
-                      leading: const Icon(
-                        Icons.logout_rounded,
-                        color: _E.gold,
-                      ),
+                      leading: const Icon(Icons.logout_rounded, color: _E.gold),
                       title: const Text(
                         'Sign Out',
                         style: TextStyle(

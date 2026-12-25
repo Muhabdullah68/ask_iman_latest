@@ -663,8 +663,8 @@ class PrayerService extends ChangeNotifier {
     required NotificationDetails details,
   }) async {
     final body = _reminderMins == 0
-        ? 'Allahu Akbar — it is time for $name prayer.'
-        : 'Allahu Akbar — $name begins in $_reminderMins minutes.';
+        ? 'Allahu Akbar. It is time for $name prayer.'
+        : 'Allahu Akbar. $name begins in $_reminderMins minutes.';
     final payload = 'azan|$id|$name';
     final scheduled = tz.TZDateTime.from(fire, tz.local);
     Future<void> schedule(AndroidScheduleMode mode) => _notifPlugin!.zonedSchedule(

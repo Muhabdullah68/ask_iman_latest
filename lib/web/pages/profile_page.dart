@@ -17,7 +17,7 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    setPageTitle('Profile — My Account · Ask Iman');
+    setPageTitle('Profile: My Account · Ask Iman');
     return Column(
       children: [
         Expanded(

@@ -288,6 +288,54 @@ void main() {
     await _settleAndUnmount(t);
   });
 
+  testWidgets('Navbar links never sit under the auth buttons or get clipped', (
+    t,
+  ) async {
+    const widths = [
+      320, 360, 375, 390, 414, 430, 480, 768, 820, 1024, 1180, 1280, 1366,
+      1440, 1600, 1920,
+    ];
+    const labels = [
+      'Home', 'Quran', 'Hadith', 'Islamic Studies', 'Tools',
+      'Charity', 'Community',
+    ];
+    for (final w in widths) {
+      final size = Size(w.toDouble(), 900);
+      await _pumpAt(
+        t,
+        Scaffold(body: const WebNavbar(currentPath: '/')),
+        size,
+        'Navbar $w',
+      );
+      final linkRects = [
+        for (final l in labels)
+          if (find.text(l).evaluate().isNotEmpty) t.getRect(find.text(l).first),
+      ];
+      // Either every link is shown or none (menu-only layout).
+      expect(
+        linkRects.length,
+        anyOf(0, labels.length),
+        reason: 'partial link strip at $w',
+      );
+      for (final r in linkRects) {
+        expect(r.left, greaterThanOrEqualTo(0), reason: 'clipped left at $w');
+        expect(r.right, lessThanOrEqualTo(w), reason: 'clipped right at $w');
+      }
+      final signIn = find.text('Sign In');
+      if (signIn.evaluate().isNotEmpty && linkRects.isNotEmpty) {
+        final auth = t.getRect(signIn.first);
+        for (final r in linkRects) {
+          expect(
+            r.right,
+            lessThanOrEqualTo(auth.left),
+            reason: 'link overlaps Sign In at $w',
+          );
+        }
+      }
+    }
+    await _settleAndUnmount(t);
+  });
+
   // ── Secondary surfaces ────────────────────────────────────────────────────
   // Hadith library + a book reader, the two remaining public content pages.
 
