@@ -493,4 +493,75 @@ void main() {
       isTrue,
     );
   });
+
+  group('checked translation', () {
+    const enV = 'Yes, interest is forbidden.';
+    const enE =
+        'Surah Al-Baqara 2:275 says Allah has permitted trade and has forbidden interest. '
+        'Consult a qualified scholar/imam for guidance specific to your situation.';
+    test(
+      'a faithful Urdu translation is accepted and gets the Urdu reminder',
+      () {
+        final t = checkTranslation(
+          englishVerdict: enV,
+          englishExplanation: enE,
+          verdict: 'جی ہاں، سود حرام ہے۔',
+          explanation:
+              'سورہ البقرہ 2:275 میں ہے کہ اللہ نے تجارت کو حلال اور سود کو حرام کیا ہے۔',
+          lang: 'ur',
+        );
+        expect(t, isNotNull);
+        expect(t!.explanation, contains('مشورہ'));
+      },
+    );
+    test('a translation that drops the verse label is rejected', () {
+      expect(
+        checkTranslation(
+          englishVerdict: enV,
+          englishExplanation: enE,
+          verdict: 'جی ہاں، سود حرام ہے۔',
+          explanation:
+              'قرآن میں ہے کہ اللہ نے تجارت کو حلال اور سود کو حرام کیا ہے۔',
+          lang: 'ur',
+        ),
+        isNull,
+      );
+    });
+    test('a translation that adds a new number is rejected', () {
+      expect(
+        checkTranslation(
+          englishVerdict: enV,
+          englishExplanation: enE,
+          verdict: 'Ji haan, sood haram hai.',
+          explanation:
+              'Surah Al-Baqara 2:275 aur 3:130 mein hai ke Allah ne tijarat ko halal aur sood ko haram kiya hai.',
+          lang: 'roman',
+        ),
+        isNull,
+      );
+    });
+    test('an English "translation" is rejected for Roman Urdu', () {
+      expect(
+        checkTranslation(
+          englishVerdict: enV,
+          englishExplanation: enE,
+          verdict: enV,
+          explanation: enE,
+          lang: 'roman',
+        ),
+        isNull,
+      );
+    });
+    test('Urdu digits count as the same label', () {
+      final t = checkTranslation(
+        englishVerdict: enV,
+        englishExplanation: enE,
+        verdict: 'جی ہاں، سود حرام ہے۔',
+        explanation:
+            'سورہ البقرہ ۲:۲۷۵ میں ہے کہ اللہ نے تجارت کو حلال اور سود کو حرام کیا ہے۔',
+        lang: 'ur',
+      );
+      expect(t, isNotNull);
+    });
+  });
 }

@@ -1736,6 +1736,7 @@ String buildSourcedAnswer({
   required String verdict,
   required List<AskAICitation> refs,
   String explanation = '',
+  String lang = 'en',
 }) {
   final sb = StringBuffer();
   void p(String s) {
@@ -1760,7 +1761,12 @@ String buildSourcedAnswer({
               : c.book;
         })
         .join(', ');
-    p('\u2014 supported by $refLabels');
+    final lead = switch (lang) {
+      'ur' || 'ps' => 'حوالے:',
+      'roman' => 'Hawale:',
+      _ => 'supported by',
+    };
+    p('\u2014 $lead $refLabels');
   }
   p(explanation);
   return sb.toString().trim();
@@ -1835,6 +1841,75 @@ String fallbackSourcedAnswerForTest(
   String lang, {
   String question = '',
 }) => _fallbackSourcedAnswer(refs, lang, question: question);
+
+String _asciiDigits(String s) => s.replaceAllMapped(
+  RegExp(r'[\u0660-\u0669\u06F0-\u06F9]'),
+  (m) {
+    final c = m[0]!.codeUnitAt(0);
+    return String.fromCharCode(0x30 + (c >= 0x06F0 ? c - 0x06F0 : c - 0x0660));
+  },
+);
+
+const String _enScholarLine =
+    'Consult a qualified scholar/imam for guidance specific to your situation.';
+
+/// Checks a model translation of an already-checked English answer:
+/// it must be in [lang], keep every verse/hadith label ("2:275", "#5590"),
+/// add no new numbers, and be of similar length. Returns the cleaned
+/// translation, or null when it fails (the fixed answer is shown instead).
+({String verdict, String explanation})? checkTranslation({
+  required String englishVerdict,
+  required String englishExplanation,
+  required String verdict,
+  required String explanation,
+  required String lang,
+}) {
+  var exp = explanation.trim();
+  var ver = verdict.trim();
+  final english = '$englishVerdict\n$englishExplanation';
+  // The server may append its English scholar reminder; use the local one.
+  final hadScholarLine = english.contains(_enScholarLine);
+  exp = exp
+      .split('\n')
+      .where((l) => !l.contains(_enScholarLine))
+      .join('\n')
+      .replaceAll(_enScholarLine, '')
+      .trim();
+  final text = _asciiDigits('$ver\n$exp');
+  if (exp.isEmpty && englishExplanation.trim().isNotEmpty) return null;
+  if (ver.isEmpty && englishVerdict.trim().isNotEmpty) return null;
+  if (!answerLanguageMatches(text, lang)) return null;
+  // Every label of the English answer survives the translation.
+  final labels = RegExp(
+    r'\d+:\d+|#\s*\d+',
+  ).allMatches(english).map((m) => m[0]!.replaceAll(RegExp(r'\s'), '')).toSet();
+  final flat = text.replaceAll(RegExp(r'\s'), '');
+  if (!labels.every(flat.contains)) return null;
+  // No number appears that the English answer did not contain.
+  final enNumbers = RegExp(r'\d+').allMatches(english).map((m) => m[0]).toSet();
+  final newNumbers = RegExp(
+    r'\d+',
+  ).allMatches(text).map((m) => m[0]).where((n) => !enNumbers.contains(n));
+  if (newNumbers.isNotEmpty) return null;
+  // A faithful translation is roughly as long as the original.
+  final ratio = text.length / english.length.clamp(1, 1 << 30);
+  if (ratio < 0.5 || ratio > 2.2) return null;
+  final hasLocalAdvice = _scholarAdviceRe.hasMatch(exp);
+  if (hadScholarLine && !hasLocalAdvice) {
+    final advice = lang == 'roman'
+        ? 'Apni surat-e-haal ke mutabiq rehnumai ke liye kisi mustanad aalim ya '
+              'imam se mashwara karein.'
+        : 'اپنی صورتِ حال کے مطابق رہنمائی کے لیے کسی مستند عالم یا امام سے مشورہ کریں۔';
+    final steps = RegExp(
+      r'^\s*(\d+)[.)]\s',
+      multiLine: true,
+    ).allMatches(exp).map((m) => int.parse(m[1]!)).toList();
+    exp = steps.isEmpty
+        ? '$exp $advice'.trim()
+        : '$exp\n${steps.reduce((a, b) => a > b ? a : b) + 1}. $advice';
+  }
+  return (verdict: ver, explanation: exp);
+}
 
 // ── Isolate workers (pure, top-level so `compute` can spawn them) ─────────
 // The Quran/hadith editions are multi-MB; decoding and tokenizing them on the
@@ -2631,9 +2706,19 @@ class AskImanAiService {
         'STAY ON THE ASKED SUBJECT: ${_topicLabelFor(question)}. The verdict '
         'and explanation must answer that exact subject, not a different topic '
         'that happens to share a word with a reference.';
+    // Urdu / Roman Urdu: the small server models write reliable, checkable
+    // English but ignore "answer in Urdu". So the answer is drafted in English
+    // against the English passage text, checked sentence by sentence, and only
+    // the checked sentences are translated (and the translation is checked).
+    final translateTo = (lang == 'ur' || lang == 'ps' || lang == 'roman')
+        ? lang
+        : null;
+    final draftRefs = translateTo == null
+        ? central
+        : await _withEnglishText(central);
     final refsBlock =
         '\n\nVERIFIED REFERENCES (you may only REFERENCE these by their label, '
-        'never quote their full text):\n${_referencesBlock(central)}';
+        'never quote their full text):\n${_referencesBlock(draftRefs)}';
     // Transparency: when only one evidence type survived the relevance floors,
     // tell the model which type is missing so the answer explains it instead of
     // silently (or falsely) implying both Quran and hadith are covered.
@@ -2643,7 +2728,9 @@ class AskImanAiService {
       contextNote,
       coverage,
     ].where((s) => s.isNotEmpty).join('\n');
-    final langLine = _answerLangInstruction(lang, question);
+    final langLine = translateTo == null
+        ? _answerLangInstruction(lang, question)
+        : '(Answer in English.)';
     final user =
         '$question${note.isEmpty ? '' : '\n\n$note'}'
         '${langLine.isEmpty ? '' : '\n\n$langLine'}$refsBlock';
@@ -2676,20 +2763,37 @@ class AskImanAiService {
       final g = groundSourcedAnswer(
         verdict: parsed.verdict,
         explanation: parsed.explanation,
-        refs: central,
-        lang: lang,
+        refs: draftRefs,
+        lang: translateTo == null ? lang : 'en',
       );
       if (g.dropped > 0) {
         debugPrint('AI: removed ${g.dropped} unsupported sentence(s).');
       }
       final body = '${g.verdict}\n${g.explanation}'.trim();
-      if (body.isNotEmpty && answerLanguageMatches(body, lang)) {
+      if (body.isEmpty) {
+        // Nothing supported: fixed answer below.
+      } else if (translateTo != null) {
+        final t = await _translateChecked(
+          verdict: g.verdict,
+          explanation: g.explanation,
+          lang: translateTo,
+          refsBlock: refsBlock,
+        );
+        if (t != null) {
+          checkedAnswer = buildSourcedAnswer(
+            verdict: t.verdict,
+            refs: central,
+            explanation: t.explanation,
+            lang: lang,
+          );
+        }
+      } else if (answerLanguageMatches(body, lang)) {
         checkedAnswer = buildSourcedAnswer(
           verdict: g.verdict,
           refs: central,
           explanation: g.explanation,
         );
-      } else if (body.isNotEmpty) {
+      } else {
         debugPrint('AI: answer not in the requested language ($lang).');
       }
     }
@@ -2709,6 +2813,104 @@ class AskImanAiService {
       await _recordUsage();
     }
     return response;
+  }
+
+  /// The same citations with each ayah's text in English (Sahih
+  /// International), so an English draft can be checked word for word. Hadith
+  /// text is already English.
+  static Future<List<AskAICitation>> _withEnglishText(
+    List<AskAICitation> refs,
+  ) async {
+    if (!refs.any((c) => c.kind == 'ayah')) return refs;
+    try {
+      final eng = await _loadQuran('eng');
+      return [
+        for (final c in refs)
+          if (c.kind != 'ayah')
+            c
+          else
+            AskAICitation(
+              kind: c.kind,
+              book: c.book,
+              surahNumber: c.surahNumber,
+              surahName: c.surahName,
+              surahArabic: c.surahArabic,
+              ayahNumber: c.ayahNumber,
+              arabic: c.arabic,
+              text:
+                  (eng.firstWhere(
+                        (it) =>
+                            it['surah']['number'] == c.surahNumber &&
+                            it['numberInSurah'] == c.ayahNumber,
+                        orElse: () => const {'text': ''},
+                      )['text']
+                      as String?) ??
+                  '',
+              grade: c.grade,
+            ),
+      ];
+    } catch (e) {
+      debugPrint('AI: English ayah text unavailable: $e');
+      return refs;
+    }
+  }
+
+  static const String _translateSystem =
+      'You translate an Islamic answer that has already been checked against '
+      'its sources.\n'
+      'Rules:\n'
+      '- Translate the JSON values faithfully, sentence by sentence. Do not add, '
+      'remove, explain, soften or strengthen anything.\n'
+      '- Keep every reference label exactly as written in English (for example '
+      '"Surah Al-Baqara 2:275" or "Sahih al-Bukhari #5590") and keep every '
+      'number.\n'
+      '- Keep numbered steps numbered. Keep ﷺ.\n'
+      '- Do not quote or translate any Quran or hadith text that is not in the '
+      'answer.\n'
+      '- Respond with ONLY valid JSON: {"verdict": "...", "explanation": "..."}. '
+      'Use \\n for line breaks inside JSON strings.';
+
+  /// Second model call for Urdu / Roman Urdu: translates the checked English
+  /// answer, then checks the translation (see [checkTranslation]). Null means
+  /// the fixed, source-only answer should be shown instead.
+  static Future<({String verdict, String explanation})?> _translateChecked({
+    required String verdict,
+    required String explanation,
+    required String lang,
+    required String refsBlock,
+  }) async {
+    final target = lang == 'roman'
+        ? 'Roman Urdu (the Urdu language written in English letters, the way '
+              'Pakistani users type it; no Urdu script, not English)'
+        : 'Urdu in Urdu script';
+    final source = jsonEncode({'verdict': verdict, 'explanation': explanation});
+    String raw;
+    try {
+      raw = await _callGemini(
+        system: _translateSystem,
+        user: 'Translate this answer into $target:\n$source$refsBlock',
+        temperature: 0.1,
+      );
+    } catch (e) {
+      debugPrint('AI: translation call failed ($e); using fixed answer.');
+      return null;
+    }
+    final parsed = _parseSourcedAnswer(raw);
+    if (parsed == null) {
+      debugPrint('AI: translation was not valid JSON; using fixed answer.');
+      return null;
+    }
+    final checked = checkTranslation(
+      englishVerdict: verdict,
+      englishExplanation: explanation,
+      verdict: parsed.verdict,
+      explanation: parsed.explanation,
+      lang: lang,
+    );
+    if (checked == null) {
+      debugPrint('AI: translation failed its checks; using fixed answer.');
+    }
+    return checked;
   }
 
   /// Photo flow. `claim` is the OCR'd verse/hadith text (always verified against
