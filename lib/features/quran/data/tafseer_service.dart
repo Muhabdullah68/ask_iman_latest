@@ -116,11 +116,7 @@ class TafseerBook {
 }
 
 class TafseerEntry {
-  const TafseerEntry({
-    required this.ayah,
-    required this.text,
-    this.sharedWith,
-  });
+  const TafseerEntry({required this.ayah, required this.text, this.sharedWith});
 
   final int ayah;
 
@@ -209,7 +205,8 @@ class TafseerService {
       summary:
           'A concise classical commentary, often the first tafsir studied in '
           'seminaries.',
-      urduSummary: 'مختصر کلاسیکی تفسیر، جو عموماً مدارس میں سب سے پہلے پڑھائی جاتی ہے۔',
+      urduSummary:
+          'مختصر کلاسیکی تفسیر، جو عموماً مدارس میں سب سے پہلے پڑھائی جاتی ہے۔',
       arabic: TafseerEdition.alQuranCloud(TafseerLang.arabic, 'ar.jalalayn'),
       legacyNames: ['Al-Jalalayn', 'Jalalayn'],
     ),
@@ -340,7 +337,9 @@ class TafseerService {
     }
     final total = surah >= 1 && surah <= 114
         ? (SurahsData.surahs[surah - 1]['ayahs'] as int)
-        : (byAyah.keys.isEmpty ? 0 : byAyah.keys.reduce((a, b) => a > b ? a : b));
+        : (byAyah.keys.isEmpty
+              ? 0
+              : byAyah.keys.reduce((a, b) => a > b ? a : b));
     final out = <TafseerEntry>[];
     int? carrier;
     for (var ayah = 1; ayah <= total; ayah++) {

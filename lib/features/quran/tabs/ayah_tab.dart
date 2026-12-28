@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/curated_data.dart';
+import '../data/quran_fonts.dart';
 
 class AyahTab extends StatefulWidget {
   final String searchQuery;
@@ -369,10 +370,11 @@ class _AyahTafseerCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            item['arabic']?.toString() ?? '',
+            quranTextFor(item['arabic']?.toString() ?? '', actualArabicFont),
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: actualArabicFont,
+              fontFamilyFallback: quranFontFallback(actualArabicFont),
               fontSize: useUrduFont ? 18 : 24,
               color: AppColors.textDark,
               height: 1.8,
@@ -496,9 +498,10 @@ Widget _renderMixedText(
     if (i < matches.length) {
       spans.add(
         TextSpan(
-          text: matches[i],
+          text: quranTextFor(matches[i] ?? '', arabicFont),
           style: TextStyle(
             fontFamily: arabicFont ?? 'KfgqpcHafs',
+            fontFamilyFallback: quranFontFallback(arabicFont),
             fontSize: (fontSize ?? (isUrdu ? 17 : 16)) * 1.3,
             color: color ?? AppColors.primaryDarkest,
             height: height ?? 2.2,

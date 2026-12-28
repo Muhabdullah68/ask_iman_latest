@@ -28,8 +28,7 @@ class AhadeesData {
 
   // Per-book async corpus futures so the merged eng+ara JSON is parsed
   // exactly once per book regardless of how many readers open it.
-  static final Map<String, Future<List<Map<String, String>>>> _corpusCache =
-      {};
+  static final Map<String, Future<List<Map<String, String>>>> _corpusCache = {};
 
   /// Full {number, arabic, id}: Arabic comes from the bundled arabic corpus
   /// (cleaned), the English translation from the english corpus.
@@ -51,10 +50,12 @@ class AhadeesData {
   ) async {
     final asset = _corpusSlug[slug] ?? slug;
     try {
-      final engText =
-          await rootBundle.loadString('assets/corpus/hadith_eng_$asset.json');
-      final araText =
-          await rootBundle.loadString('assets/corpus/hadith_ara_$asset.json');
+      final engText = await rootBundle.loadString(
+        'assets/corpus/hadith_eng_$asset.json',
+      );
+      final araText = await rootBundle.loadString(
+        'assets/corpus/hadith_ara_$asset.json',
+      );
 
       final engItems = _parseCorpus(engText);
       final araItems = _parseCorpus(araText);
@@ -62,9 +63,7 @@ class AhadeesData {
         return getBookHadiths(slug);
       }
 
-      final araByNumber = {
-        for (final h in araItems) h['hadithnumber']!: h,
-      };
+      final araByNumber = {for (final h in araItems) h['hadithnumber']!: h};
       final result = <Map<String, String>>[];
       for (final eng in engItems) {
         final num = eng['hadithnumber']!;

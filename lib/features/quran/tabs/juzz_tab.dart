@@ -734,7 +734,9 @@ class _JuzzCard extends StatelessWidget {
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => JuzzDetailScreen(juzz: juzz)),
+                        MaterialPageRoute(
+                          builder: (_) => JuzzDetailScreen(juzz: juzz),
+                        ),
                       ),
                       child: const Icon(
                         Icons.chevron_right,

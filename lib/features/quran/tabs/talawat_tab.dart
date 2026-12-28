@@ -42,6 +42,7 @@ import '../widgets/pdf_viewer_screen.dart';
 import '../data/surahs_data.dart';
 import '../data/quran_api_service.dart';
 import 'tafseer_tab.dart';
+import '../data/quran_fonts.dart';
 
 // ── Shared Juz metadata ───────────────────────────────────────────────────────
 class JuzMeta {
@@ -557,9 +558,7 @@ class SharedSurahCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMakki = surah['type'] == 'MAKKI';
     // Use valid fonts only
-    final validFonts = [
-      'KfgqpcHafs',
-    ];
+    final validFonts = kQuranFontIds;
     final actualArabicFont =
         (arabicFont != null && validFonts.contains(arabicFont))
         ? arabicFont!
@@ -900,10 +899,11 @@ class SharedSurahCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      surah['arabic'] as String,
+                      quranTextFor(surah['arabic'] as String, actualArabicFont),
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontFamily: actualArabicFont,
+                        fontFamilyFallback: quranFontFallback(actualArabicFont),
                         fontSize: useUrduFont ? 15 : 18,
                         color: AppColors.textDark,
                       ),
@@ -947,9 +947,7 @@ class SharedJuzCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Use valid fonts only
-    final validFonts = [
-      'KfgqpcHafs',
-    ];
+    final validFonts = kQuranFontIds;
     final actualArabicFont =
         (arabicFont != null && validFonts.contains(arabicFont))
         ? arabicFont!
@@ -1150,13 +1148,16 @@ class SharedJuzCard extends StatelessWidget {
                           );
 
                           final startSurahStr = meta.start.split(':').first;
-                          final startSurahNum = int.tryParse(startSurahStr) ?? 1;
+                          final startSurahNum =
+                              int.tryParse(startSurahStr) ?? 1;
                           final startSurah = SurahsData.surahs.firstWhere(
                             (s) => s['num'] == startSurahNum,
                             orElse: () => SurahsData.surahs.first,
                           );
                           final pdfAssetPath = getSurahPdfAssetPath(startSurah);
-                          final hasPdfAsset = SurahsData.isPdfAvailable(startSurah);
+                          final hasPdfAsset = SurahsData.isPdfAvailable(
+                            startSurah,
+                          );
 
                           if (progress?.isDownloading == true) {
                             return SizedBox(
@@ -1295,10 +1296,11 @@ class SharedJuzCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      meta.ar,
+                      quranTextFor(meta.ar, actualArabicFont),
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontFamily: actualArabicFont,
+                        fontFamilyFallback: quranFontFallback(actualArabicFont),
                         fontSize: useUrduFont ? 13 : 17,
                         color: AppColors.goldDark,
                       ),
@@ -1370,9 +1372,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   @override
   void initState() {
     super.initState();
-    final validFonts = [
-      'KfgqpcHafs',
-    ];
+    final validFonts = kQuranFontIds;
     if (widget.arabicFont != null && validFonts.contains(widget.arabicFont)) {
       _currentArabicFont = widget.arabicFont!;
     } else {
@@ -1385,7 +1385,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   @override
   void didUpdateWidget(ArabicReadScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final surahChanged = widget.surah != oldWidget.surah ||
+    final surahChanged =
+        widget.surah != oldWidget.surah ||
         (widget.surah != null &&
             oldWidget.surah != null &&
             widget.surah!['num'] != oldWidget.surah!['num']);
@@ -1395,9 +1396,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
     if (widget.useUrduFont != oldWidget.useUrduFont ||
         widget.arabicFont != oldWidget.arabicFont) {
       setState(() {
-        final validFonts = [
-          'KfgqpcHafs',
-        ];
+        final validFonts = kQuranFontIds;
         if (widget.arabicFont != null &&
             validFonts.contains(widget.arabicFont)) {
           _currentArabicFont = widget.arabicFont!;
@@ -1483,9 +1482,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
         ),
         child: Icon(
           icon,
-          color: disabled
-              ? AppColors.textGreenMuted
-              : AppColors.primaryDarkest,
+          color: disabled ? AppColors.textGreenMuted : AppColors.primaryDarkest,
           size: 18,
         ),
       ),
@@ -1681,8 +1678,7 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   void _showFontPicker() async {
     final prefs = await SharedPreferences.getInstance();
     final fonts = [
-      // Only font verified to render the official KFGQPC text completely.
-      {'name': 'KFGQPC Hafs · Uthmani', 'id': 'KfgqpcHafs'},
+      for (final f in kQuranFonts) {'name': f.name, 'id': f.id},
     ];
 
     if (!mounted) return;
@@ -1692,156 +1688,160 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.bgWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Text Size',
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: AppColors.bgWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Text Size',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      _sheetSizeBtn(Icons.remove, () {
+                        if (_fontSize > 20) {
+                          setState(() => _fontSize -= 2);
+                          setSheetState(() {});
+                        }
+                      }),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          '${_fontSize.round()}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      _sheetSizeBtn(Icons.add, () {
+                        if (_fontSize < 48) {
+                          setState(() => _fontSize += 2);
+                          setSheetState(() {});
+                        }
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Choose Arabic Font',
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                _sheetSizeBtn(Icons.remove, () {
-                  if (_fontSize > 20) {
-                    setState(() => _fontSize -= 2);
-                    setSheetState(() {});
-                  }
-                }),
-                SizedBox(
-                  width: 48,
-                  child: Text(
-                    '${_fontSize.round()}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: fonts.map((f) {
+                      final isSel = _currentArabicFont == f['id'];
+                      return GestureDetector(
+                        onTap: () async {
+                          setState(() => _currentArabicFont = f['id']!);
+                          await prefs.setString('quran_font', f['id']!);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSel
+                                ? AppColors.gold
+                                : AppColors.primaryDark.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            f['name']!,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontWeight: isSel
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                ),
-                _sheetSizeBtn(Icons.add, () {
-                  if (_fontSize < 48) {
-                    setState(() => _fontSize += 2);
-                    setSheetState(() {});
-                  }
-                }),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Choose Arabic Font',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: fonts.map((f) {
-                final isSel = _currentArabicFont == f['id'];
-                return GestureDetector(
-                  onTap: () async {
-                    setState(() => _currentArabicFont = f['id']!);
-                    await prefs.setString('quran_font', f['id']!);
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSel
-                          ? AppColors.gold
-                          : AppColors.primaryDark.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      f['name']!,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            // PDF button (only for single surah mode)
-            if (!widget.isJuzMode &&
-                SurahsData.isPdfAvailable(widget.surah!)) ...[
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final pdfAssetPath = getSurahPdfAssetPath(widget.surah!);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PdfViewerScreen(
-                        title: widget.surah!['name'] as String,
-                        assetPath: pdfAssetPath,
-                      ),
-                    ),
-                  );
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryDark.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.primaryDark.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.picture_as_pdf,
-                        color: AppColors.primaryDark,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Open PDF',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryDark,
+                  // PDF button (only for single surah mode)
+                  if (!widget.isJuzMode &&
+                      SurahsData.isPdfAvailable(widget.surah!)) ...[
+                    const SizedBox(height: 16),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        final pdfAssetPath = getSurahPdfAssetPath(
+                          widget.surah!,
+                        );
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PdfViewerScreen(
+                              title: widget.surah!['name'] as String,
+                              assetPath: pdfAssetPath,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryDark.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primaryDark.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.picture_as_pdf,
+                              color: AppColors.primaryDark,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Open PDF',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                ],
               ),
-            ],
-            const SizedBox(height: 20),
-          ],
-        ),
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -2008,7 +2008,8 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
   Widget _buildSurahBlock(JuzSurahGroup g) {
     final bool startsFromAyah1 =
         g.ayahs.isNotEmpty && g.ayahs.first['num'] == '1';
-    final bool hasBismillah = startsFromAyah1 && _showsBismillahBanner(g.surahNum);
+    final bool hasBismillah =
+        startsFromAyah1 && _showsBismillahBanner(g.surahNum);
     final List<Map<String, String>> displayAyahs = _withoutBismillahPrefix(
       g.surahNum,
       g.ayahs,
@@ -2060,10 +2061,11 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
               ),
               const Spacer(),
               Text(
-                g.surahArabic,
+                quranTextFor(g.surahArabic, _currentArabicFont),
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontFamily: _currentArabicFont,
+                  fontFamilyFallback: quranFontFallback(_currentArabicFont),
                   fontSize: 20,
                   color: AppColors.gold,
                 ),
@@ -2163,11 +2165,12 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
         ],
       ),
       child: Text(
-        _kBismillah,
+        quranTextFor(_kBismillah, _currentArabicFont),
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: _currentArabicFont,
+          fontFamilyFallback: quranFontFallback(_currentArabicFont),
           fontSize: actualFontSize + 2,
           color: AppColors.primaryDark,
           height: actualHeight,
@@ -2235,13 +2238,14 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
       // Ayah text
       spans.add(
         TextSpan(
-          text: ayahs[i]['a']!,
+          text: quranTextFor(ayahs[i]['a']!, _currentArabicFont),
           recognizer: TapGestureRecognizer()
             ..onTap = () {
               QuranAudioService().playAyah(surahNum, int.parse(ayahNum));
             },
           style: TextStyle(
             fontFamily: _currentArabicFont,
+            fontFamilyFallback: quranFontFallback(_currentArabicFont),
             fontSize: actualFontSize,
             color: AppColors.textDark,
             height: actualHeight,
@@ -2389,11 +2393,15 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '$arabic \u06DD$num\u06DE ',
+                    quranTextFor(
+                      '$arabic \u06DD$num\u06DE ',
+                      _currentArabicFont,
+                    ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.right,
                     style: TextStyle(
                       fontFamily: _currentArabicFont,
+                      fontFamilyFallback: quranFontFallback(_currentArabicFont),
                       fontSize: actualFontSize,
                       color: AppColors.textDark,
                       height: actualHeight,
@@ -2439,7 +2447,9 @@ class _ArabicReadScreenState extends State<ArabicReadScreen> {
                         : TextDirection.ltr,
                     style: TextStyle(
                       fontFamily: isUrdu ? 'Jameel' : 'Cairo',
-                      fontFamilyFallback: isUrdu ? const ['NotoNastaliq'] : null,
+                      fontFamilyFallback: isUrdu
+                          ? const ['NotoNastaliq']
+                          : null,
                       fontSize: isUrdu ? 13 : 13,
                       color: AppColors.textGrey,
                       height: 1.85, // Increased by ~8%

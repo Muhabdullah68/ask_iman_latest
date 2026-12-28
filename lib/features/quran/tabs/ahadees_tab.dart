@@ -230,10 +230,11 @@ class _AhadeesTabState extends State<AhadeesTab>
             children: [
               Positioned.fill(
                 child: Image.asset(
-                'assets/web_assets/home_page/ahadees_book${index + 1}.png',
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(color: AppColors.primaryDark),
-              ),
+                  'assets/web_assets/home_page/ahadees_book${index + 1}.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: AppColors.primaryDark),
+                ),
               ),
               Positioned.fill(
                 child: Container(
@@ -258,7 +259,8 @@ class _AhadeesTabState extends State<AhadeesTab>
                       book.arabic,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
+                        fontFamily:
+                            'Amiri', // hadith Arabic: standard harakat, not the Quran font
                         fontSize: 16,
                         color: AppColors.gold,
                       ),
@@ -555,7 +557,8 @@ class _BookReadScreenState extends State<_BookReadScreen> {
             widget.book.arabic,
             textDirection: TextDirection.rtl,
             style: TextStyle(
-              fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
+              fontFamily:
+                  'Amiri', // hadith Arabic: standard harakat, not the Quran font
               fontSize: 20,
               color: AppColors.gold,
             ),
@@ -655,7 +658,8 @@ class _HadithCard extends StatelessWidget {
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontFamily: 'Amiri', // hadith Arabic: standard harakat, not the Quran font
+                fontFamily:
+                    'Amiri', // hadith Arabic: standard harakat, not the Quran font
                 fontSize: 20,
                 color: AppColors.textWhite,
                 height: 2.0,

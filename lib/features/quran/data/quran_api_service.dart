@@ -578,16 +578,19 @@ class QuranApiService {
           return null;
         }
 
-        return KfgqpcText.apply(num, List.generate(
-          arAyahs.length,
-          (i) => {
-            'a': cleanArabicText(arAyahs[i]['text'] as String),
-            't': enAyahs[i]['text'] as String,
-            'tu': '',
-            'num': '${arAyahs[i]['numberInSurah']}',
-            'audio': arAyahs[i]['audio'] as String? ?? '',
-          },
-        ));
+        return KfgqpcText.apply(
+          num,
+          List.generate(
+            arAyahs.length,
+            (i) => {
+              'a': cleanArabicText(arAyahs[i]['text'] as String),
+              't': enAyahs[i]['text'] as String,
+              'tu': '',
+              'num': '${arAyahs[i]['numberInSurah']}',
+              'audio': arAyahs[i]['audio'] as String? ?? '',
+            },
+          ),
+        );
       } catch (e) {
         debugPrint('fetchSurah error: $e');
         return null;
@@ -631,16 +634,19 @@ class QuranApiService {
       final enAyahs = jsonDecode(results[1].body)['data']['ayahs'] as List;
       final urAyahs = jsonDecode(results[2].body)['data']['ayahs'] as List;
 
-      return KfgqpcText.apply(num, List.generate(
-        arAyahs.length,
-        (i) => {
-          'a': cleanArabicText(arAyahs[i]['text'] as String),
-          't': enAyahs[i]['text'] as String,
-          'tu': urAyahs[i]['text'] as String,
-          'num': '${arAyahs[i]['numberInSurah']}',
-          'audio': arAyahs[i]['audio'] as String? ?? '',
-        },
-      ));
+      return KfgqpcText.apply(
+        num,
+        List.generate(
+          arAyahs.length,
+          (i) => {
+            'a': cleanArabicText(arAyahs[i]['text'] as String),
+            't': enAyahs[i]['text'] as String,
+            'tu': urAyahs[i]['text'] as String,
+            'num': '${arAyahs[i]['numberInSurah']}',
+            'audio': arAyahs[i]['audio'] as String? ?? '',
+          },
+        ),
+      );
     } catch (e) {
       debugPrint('fetchSurahFull error: $e');
       return null;

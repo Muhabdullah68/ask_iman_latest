@@ -13,6 +13,7 @@ import 'tabs/translation_tab.dart';
 import 'tabs/tafseer_tab.dart';
 import 'tabs/ayah_tab.dart';
 import 'tabs/ahadees_tab.dart';
+import 'data/quran_fonts.dart';
 
 class QuranScreen extends StatefulWidget {
   const QuranScreen({super.key, this.onNavigateToTab});
@@ -49,11 +50,8 @@ class QuranScreenState extends State<QuranScreen>
     }
   }
 
-  static const List<Map<String, String>> _fontOptions = [
-    // The only bundled font that renders the official KFGQPC Quran text
-    // with every mark (open tanween, small waw/yeh). The previous Indo-Pak
-    // and other fonts lacked those marks, which is why text was stripped.
-    {'name': 'KFGQPC Hafs · Uthmani (Madinah Mushaf)', 'fontFamily': 'KfgqpcHafs'},
+  static final List<Map<String, String>> _fontOptions = [
+    for (final f in kQuranFonts) {'name': f.name, 'fontFamily': f.id},
   ];
 
   static const _tabs = ['talawat', 'tarjuma', 'tafseer', 'ayat', 'Ahadees'];
@@ -79,10 +77,8 @@ class QuranScreenState extends State<QuranScreen>
     setState(() {
       final savedFont = prefs.getString('quran_font');
       // Use saved font only if it's still in the options, otherwise use default
-      final validFonts = _fontOptions.map((f) => f['fontFamily']).toList();
-      _selectedFont = (savedFont != null && validFonts.contains(savedFont))
-          ? savedFont
-          : 'KfgqpcHafs'; // Earlier font choices are retired
+      // A saved choice is kept if it is still offered; otherwise KFGQPC.
+      _selectedFont = resolveQuranFont(savedFont);
       _useUrduTranslation = prefs.getBool('quran_urdu') ?? false;
       if (_useUrduTranslation) LazyFonts.ensureJameel();
     });
@@ -156,11 +152,15 @@ class QuranScreenState extends State<QuranScreen>
                 child: Center(
                   child: Text(
                     // KFGQPC encoding (U+06E1 sukun) for the Quran font.
-                    'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+                    quranTextFor(
+                      'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+                      _selectedFont,
+                    ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: _selectedFont,
+                      fontFamilyFallback: quranFontFallback(_selectedFont),
                       fontSize: 24,
                       color: AppColors.primaryDark,
                     ),

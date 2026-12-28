@@ -5,6 +5,7 @@ import '../data/curated_data.dart';
 import '../data/surahs_data.dart';
 import '../data/kfgqpc_text.dart';
 import '../data/tafseer_service.dart';
+import '../data/quran_fonts.dart';
 
 class TafseerTab extends StatefulWidget {
   final String searchQuery;
@@ -380,90 +381,92 @@ class _TafseerTabState extends State<TafseerTab>
           ),
         ),
         child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          height: 180,
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            image: const DecorationImage(
-              image: AssetImage('assets/images/mosque interior.png'),
-              fit: BoxFit.cover,
-              opacity: 0.15,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            height: 180,
+            decoration: BoxDecoration(
+              color: AppColors.primaryDark,
+              image: const DecorationImage(
+                image: AssetImage('assets/images/mosque interior.png'),
+                fit: BoxFit.cover,
+                opacity: 0.15,
+              ),
             ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 20,
-                left: 20,
-                child: Text(
-                  _isUrdu ? 'آج کی تفسیر' : 'TAFSEER OF THE DAY',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.gold,
-                    letterSpacing: 1.5,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 20,
+                  left: 20,
+                  child: Text(
+                    _isUrdu ? 'آج کی تفسیر' : 'TAFSEER OF THE DAY',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.gold,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 20),
-                    Text(
-                      _isUrdu
-                          ? '”اور بے شک آپ اخلاق کے بڑے درجے پر ہیں۔“'
-                          : '“And indeed, you are of a great moral character.”',
-                      textDirection: _isUrdu
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
-                      style: TextStyle(
-                        fontFamily: _isUrdu ? 'Jameel' : 'Cairo',
-                        fontFamilyFallback: _isUrdu ? const ['NotoNastaliq'] : null,
-                        fontSize: _isUrdu ? 14 : 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        fontStyle: _isUrdu
-                            ? FontStyle.normal
-                            : FontStyle.italic,
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 20),
+                      Text(
+                        _isUrdu
+                            ? '”اور بے شک آپ اخلاق کے بڑے درجے پر ہیں۔“'
+                            : '“And indeed, you are of a great moral character.”',
+                        textDirection: _isUrdu
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        style: TextStyle(
+                          fontFamily: _isUrdu ? 'Jameel' : 'Cairo',
+                          fontFamilyFallback: _isUrdu
+                              ? const ['NotoNastaliq']
+                              : null,
+                          fontSize: _isUrdu ? 14 : 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          fontStyle: _isUrdu
+                              ? FontStyle.normal
+                              : FontStyle.italic,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: _isUrdu
-                          ? MainAxisAlignment.end
-                          : MainAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.menu_book_rounded,
-                          color: AppColors.gold,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _isUrdu
-                              ? 'ابنِ کثیر • القلم 68:4 — تفسیر پڑھیں'
-                              : 'Ibn Kathir • Al-Qalam 68:4 — read commentary',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white.withValues(alpha: 0.7),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: _isUrdu
+                            ? MainAxisAlignment.end
+                            : MainAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.menu_book_rounded,
+                            color: AppColors.gold,
+                            size: 14,
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 6),
+                          Text(
+                            _isUrdu
+                                ? 'ابنِ کثیر • القلم 68:4 — تفسیر پڑھیں'
+                                : 'Ibn Kathir • Al-Qalam 68:4 — read commentary',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -1159,7 +1162,9 @@ class _TafseerVolumeReaderState extends State<TafseerVolumeReader> {
                             fontFamily: 'Cairo',
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: isLoaded ? AppColors.gold : AppColors.textGrey,
+                            color: isLoaded
+                                ? AppColors.gold
+                                : AppColors.textGrey,
                           ),
                         ),
                       ),
@@ -1294,7 +1299,9 @@ class _TafseerAyahCard extends StatelessWidget {
                     isUrdu
                         ? 'اس تفسیر میں اس آیت کی الگ وضاحت نہیں دی گئی۔'
                         : 'No separate commentary is given for this ayah.',
-                    textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    textDirection: isUrdu
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                     style: TextStyle(
                       fontFamily: isUrdu ? 'Jameel' : 'Cairo',
                       fontSize: isUrdu ? 15 : 13,
@@ -1695,10 +1702,11 @@ class _AyahTafseerCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            item['arabic']?.toString() ?? '',
+            quranTextFor(item['arabic']?.toString() ?? '', aFont),
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: aFont,
+              fontFamilyFallback: quranFontFallback(aFont),
               fontSize: useUrduFont ? 18 : 24,
               color: AppColors.textDark,
               height: 1.8,
@@ -1841,9 +1849,10 @@ Widget _renderMixedText(
     if (i < matches.length) {
       spans.add(
         TextSpan(
-          text: matches[i],
+          text: quranTextFor(matches[i] ?? '', arabicFont),
           style: TextStyle(
             fontFamily: arabicFont ?? 'KfgqpcHafs',
+            fontFamilyFallback: quranFontFallback(arabicFont),
             fontSize:
                 (fontSize ?? (isUrdu ? 17 : 16)) *
                 1.3, // Arabic usually needs to be slightly larger
