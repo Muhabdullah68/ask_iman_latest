@@ -89,7 +89,10 @@ class AskAiSession extends ChangeNotifier {
   final List<AskAiTurn> turns = [];
   bool busy = false;
   AiPhase? phase;
-  String lang = 'en';
+
+  /// 'auto' answers in the language of each question; 'en', 'ur' and
+  /// 'roman' force that language.
+  String lang = 'auto';
   String? lastQuestion;
   int _generation = 0;
 
@@ -487,8 +490,13 @@ class _Header extends StatelessWidget {
             initialValue: lang,
             onSelected: onLang,
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'auto',
+                child: Text('Auto (same as my question)'),
+              ),
               PopupMenuItem(value: 'en', child: Text('English')),
               PopupMenuItem(value: 'ur', child: Text('اردو (Urdu)')),
+              PopupMenuItem(value: 'roman', child: Text('Roman Urdu')),
             ],
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -498,7 +506,12 @@ class _Header extends StatelessWidget {
                   const Icon(Icons.language_rounded, color: _kGold, size: 18),
                   const SizedBox(width: 4),
                   Text(
-                    lang.toUpperCase(),
+                    switch (lang) {
+                      'en' => 'EN',
+                      'ur' => 'UR',
+                      'roman' => 'ROMAN',
+                      _ => 'AUTO',
+                    },
                     style: const TextStyle(
                       fontFamily: FigmaTokens.fontFamilyUiSans,
                       fontSize: 12,

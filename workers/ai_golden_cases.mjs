@@ -34,6 +34,8 @@ export const SOURCED_RULES = [
   '- "explanation": in the language of the question, 2 to 3 sentences for a simple factual question, or 4 to 5 sentences of guidance when the user asks for detail, evidence or references. Do NOT restate the verse/hadith text or its translation — the passages are already shown to the user above.',
   '- The FIRST sentence of "explanation" MUST include the exact label of at least one VERIFIED REFERENCES entry — copy the text shown inside "[1]" in the block. Never use a made-up or example label, and never mention any other source label.',
   '- Base every factual claim only on the passage text shown under VERIFIED REFERENCES. A reference label by itself is not evidence.',
+  "- Every sentence must state only what a numbered passage says, using the passage's own wording where possible, and should name that passage's label. Do not add conclusions, generalisations, rulings, or claims about scholarly agreement or disagreement that the passages do not state.",
+  '- Write "verdict" and "explanation" in the answer language named in the user message (English when none is named).',
   '- If the question is procedural ("how to..."), every sentence of the explanation MUST be a separate numbered step starting with "1. ", "2. ", "3. ", etc., separated by \\n. Do not write unnumbered prose.',
   '- For fiqh, rulings, or procedural worship questions, end the explanation with: "Consult a qualified scholar/imam for guidance specific to your situation."',
   '- If an Islamic question is mixed with an out-of-scope request, answer ONLY the Islamic part in JSON and briefly decline the rest inside the explanation.',

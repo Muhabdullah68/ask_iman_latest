@@ -19,14 +19,268 @@ class OfflineFaqEntry {
   final List<String> keys;
   final Map<String, String> answers; // 'en' | 'ur' | 'ps'
 
+  /// Fixed, human-chosen evidence shown as citation cards under the answer.
+  /// Format: `quran:SURAH:AYAH` or `hadith:BOOK_SLUG:NUMBER` (numbers
+  /// as in the bundled corpus). Each one was checked against the corpus text.
+  final List<String> refs;
+
+  /// Words that mean the question is about something else, so this entry must
+  /// not answer it (e.g. "rakats of taraweeh" is not the daily-rakats entry).
+  final List<String> excludes;
+
   const OfflineFaqEntry({
     required this.id,
     required this.keys,
     required this.answers,
+    this.refs = const [],
+    this.excludes = const [],
   });
 }
 
 const List<OfflineFaqEntry> offlineFaq = [
+  // ── Fixed fundamentals (answered without the model, with fixed evidence) ──
+  OfflineFaqEntry(
+    id: 'articles_of_faith',
+    keys: [
+      'articles of faith',
+      'pillars of iman',
+      'pillars of faith',
+      'pillars iman',
+      'pillars imaan',
+      'articles iman',
+      'six articles',
+      'arkan iman',
+      'arkan imaan',
+      'iman ke arkan',
+      'imaan ke arkan',
+      'imaniyat',
+      'ایمان کے ارکان',
+      'ارکان ایمان',
+      'ایمانیات',
+    ],
+    refs: ['hadith:muslim:93', 'quran:4:136', 'quran:54:49'],
+    excludes: ['about', 'bare', 'baare', 'baray'],
+    answers: {
+      'en':
+          'Iman (faith) has six articles, as the Prophet ﷺ taught in the hadith '
+          'of Jibril (Sahih Muslim #93):\n'
+          '1. Belief in Allah.\n'
+          '2. Belief in His angels.\n'
+          '3. Belief in His revealed books.\n'
+          '4. Belief in His messengers.\n'
+          '5. Belief in the Last Day (the Day of Judgment).\n'
+          '6. Belief in the divine decree (qadr), its good and its bad.\n'
+          'The Quran names the first five together in 4:136, and 54:49 says '
+          'that Allah created all things with predestination.',
+      'ur':
+          'ایمان کے چھ ارکان ہیں، جیسا کہ نبی کریم ﷺ نے حدیثِ جبریل (صحیح مسلم #93) میں سکھایا:\n'
+          '1. اللہ پر ایمان۔\n'
+          '2. اس کے فرشتوں پر ایمان۔\n'
+          '3. اس کی نازل کردہ کتابوں پر ایمان۔\n'
+          '4. اس کے رسولوں پر ایمان۔\n'
+          '5. آخرت کے دن (قیامت) پر ایمان۔\n'
+          '6. اچھی اور بری تقدیر پر ایمان۔\n'
+          'قرآن مجید میں پہلے پانچ کا ذکر ایک ساتھ سورۃ النساء 4:136 میں ہے، اور سورۃ القمر 54:49 میں ہے کہ اللہ نے ہر چیز تقدیر کے ساتھ پیدا کی۔',
+    },
+  ),
+  OfflineFaqEntry(
+    id: 'five_pillars',
+    keys: [
+      'five pillars',
+      'pillars islam',
+      'pillars of islam',
+      'pillars',
+      'arkan islam',
+      'arkan e islam',
+      'arkaan islam',
+      'islam ke arkan',
+      'ارکان اسلام',
+      'اسلام کے ارکان',
+      'ارکان',
+    ],
+    refs: ['hadith:bukhari:8', 'hadith:muslim:113'],
+    excludes: [
+      'iman',
+      'imaan',
+      'faith',
+      'ایمان',
+      'salah',
+      'salat',
+      'namaz',
+      'prayer',
+      'wudu',
+      'hajj',
+      'نماز',
+      'about',
+      'bare',
+      'baare',
+    ],
+    answers: {
+      'en':
+          'Islam is built on five pillars, as the Prophet ﷺ said (Sahih '
+          'al-Bukhari #8):\n'
+          '1. Shahadah: testifying that none has the right to be worshipped but '
+          'Allah and that Muhammad is the Messenger of Allah.\n'
+          '2. Salah: establishing the five daily prayers.\n'
+          '3. Zakat: paying the obligatory charity.\n'
+          '4. Hajj: pilgrimage to the Kaaba, once in a lifetime for whoever is '
+          'able.\n'
+          '5. Sawm: fasting in the month of Ramadan.',
+      'ur':
+          'اسلام کی بنیاد پانچ ارکان پر ہے، جیسا کہ نبی کریم ﷺ نے فرمایا (صحیح بخاری #8):\n'
+          '1. شہادت: اس بات کی گواہی کہ اللہ کے سوا کوئی معبود نہیں اور محمد ﷺ اللہ کے رسول ہیں۔\n'
+          '2. نماز: پانچ وقت کی نماز قائم کرنا۔\n'
+          '3. زکوٰۃ: فرض زکوٰۃ ادا کرنا۔\n'
+          '4. حج: استطاعت رکھنے والے پر زندگی میں ایک بار بیت اللہ کا حج۔\n'
+          '5. روزہ: رمضان کے روزے رکھنا۔',
+    },
+  ),
+  OfflineFaqEntry(
+    id: 'daily_prayers',
+    keys: [
+      'how many prayers',
+      'how many daily prayers',
+      'daily prayers',
+      'five daily prayers',
+      'five prayers',
+      'obligatory prayers',
+      'compulsory prayers',
+      'fard prayers',
+      'kitni namaz',
+      'kitni namazein',
+      'kitni namazain',
+      'namazein farz',
+      'namazain farz',
+      'paanch namaz',
+      'panch namaz',
+      'نمازیں',
+      'کتنی نمازیں',
+      'پانچ نمازیں',
+      'فرض نمازیں',
+    ],
+    refs: ['hadith:bukhari:2678', 'hadith:bukhari:349'],
+    excludes: [
+      'time',
+      'times',
+      'timing',
+      'timings',
+      'waqt',
+      'auqat',
+      'وقت',
+      'اوقات',
+      'rakat',
+      'rakats',
+      'رکعت',
+      'رکعات',
+      'رکعتیں',
+      'missed',
+      'qaza',
+      'qada',
+      'قضا',
+      'about',
+      'importance',
+    ],
+    answers: {
+      'en':
+          'There are five obligatory (fard) prayers every day and night: Fajr, '
+          'Dhuhr, Asr, Maghrib and Isha. When a man asked the Prophet ﷺ about '
+          'Islam, he told him of "five compulsory prayers in a day and a night" '
+          '(Sahih al-Bukhari #2678). In the hadith of the Mi\'raj, Allah made '
+          'them five prayers equal to fifty in reward (Sahih al-Bukhari #349).',
+      'ur':
+          'دن اور رات میں پانچ نمازیں فرض ہیں: فجر، ظہر، عصر، مغرب اور عشاء۔ ایک شخص نے نبی کریم ﷺ سے اسلام کے بارے میں پوچھا تو آپ ﷺ نے دن اور رات میں پانچ فرض نمازیں بتائیں (صحیح بخاری #2678)۔ معراج کی حدیث میں ہے کہ اللہ تعالیٰ نے یہ پانچ نمازیں مقرر فرمائیں جو ثواب میں پچاس کے برابر ہیں (صحیح بخاری #349)۔',
+    },
+  ),
+  OfflineFaqEntry(
+    id: 'last_prophet',
+    keys: [
+      'last prophet',
+      'final prophet',
+      'last messenger',
+      'final messenger',
+      'seal prophets',
+      'seal of the prophets',
+      'khatam nabiyyin',
+      'khatam un nabiyyin',
+      'khatamun nabiyyin',
+      'khatm nabuwat',
+      'khatme nabuwat',
+      'khatam e nabuwat',
+      'aakhri nabi',
+      'akhri nabi',
+      'aakhri paighambar',
+      'akhri paighambar',
+      'آخری نبی',
+      'آخری پیغمبر',
+      'خاتم النبیین',
+      'ختم نبوت',
+    ],
+    refs: ['quran:33:40', 'hadith:bukhari:3535'],
+    excludes: [
+      'say',
+      'said',
+      'says',
+      'teach',
+      'taught',
+      'about',
+      'farmaya',
+      'bare',
+      'baare',
+      'فرمایا',
+    ],
+    answers: {
+      'en':
+          'Muhammad ﷺ is the last of the prophets; no prophet comes after him. '
+          'The Quran calls him "the Messenger of Allah and last of the prophets" '
+          '(33:40), and the Prophet ﷺ said: "I am the last of the Prophets" '
+          '(Sahih al-Bukhari #3535).',
+      'ur':
+          'حضرت محمد ﷺ آخری نبی ہیں؛ آپ ﷺ کے بعد کوئی نبی نہیں آئے گا۔ قرآن مجید میں آپ ﷺ کو "اللہ کے رسول اور خاتم النبیین" فرمایا گیا ہے (سورۃ الاحزاب 33:40)، اور نبی کریم ﷺ نے فرمایا: "میں آخری نبی ہوں" (صحیح بخاری #3535)۔',
+    },
+  ),
+  OfflineFaqEntry(
+    id: 'surah_count',
+    keys: [
+      'how many surahs',
+      'how many surah',
+      'number of surahs',
+      'surahs in quran',
+      'surahs quran',
+      'how many ayahs',
+      'how many verses',
+      'verses in quran',
+      'ayahs in quran',
+      'kitni surat',
+      'kitni surah',
+      'kitni surtein',
+      'kitni ayat',
+      'kitni ayaat',
+      'کتنی سورتیں',
+      'سورتیں',
+      'کتنی آیات',
+    ],
+    excludes: [
+      'about',
+      'bare',
+      'baare',
+      'mention',
+      'mentions',
+      'regarding',
+      'talk',
+      'talks',
+      'say',
+      'says',
+      'mein kya',
+    ],
+    answers: {
+      'en':
+          'The Quran has 114 surahs. In the Kufan count used in most printed '
+          'mushafs (the Hafs recitation) it has 6,236 ayahs, and it is divided '
+          'into 30 juz (parts) for reading.',
+      'ur':
+          'قرآن مجید میں 114 سورتیں ہیں۔ اکثر مطبوعہ مصاحف (روایتِ حفص) میں رائج کوفی شمار کے مطابق اس کی 6236 آیات ہیں، اور تلاوت کے لیے اسے 30 پاروں میں تقسیم کیا گیا ہے۔',
+    },
+  ),
   OfflineFaqEntry(
     id: 'wudu',
     keys: [
@@ -154,8 +408,8 @@ const List<OfflineFaqEntry> offlineFaq = [
       'en':
           'The five daily prayers each have a fixed time window:\n'
           '1. Fajr: from dawn until sunrise.\n'
-          '2. Dhuhr: after the sun passes its zenith until the shadow of an '
-          'object is about double its length.\n'
+          '2. Dhuhr: after the sun passes its zenith until an object\'s shadow '
+          'equals its length (twice its length in the Hanafi school).\n'
           '3. Asr: from that point until just before sunset.\n'
           '4. Maghrib: just after sunset.\n'
           '5. Isha: after twilight ends until before dawn.\n'
@@ -164,7 +418,7 @@ const List<OfflineFaqEntry> offlineFaq = [
       'ur':
           'پانچ نمازوں میں سے ہر ایک کا ایک خاص وقت ہے:\n'
           '1. فجر: صبح صادق سے طلوعِ آفتاب تک۔\n'
-          '2. ظہر: زوالِ آفتاب کے بعد سے سایہ سورج کے دو برابر ہونے تک۔\n'
+          '2. ظہر: زوالِ آفتاب کے بعد سے کسی چیز کا سایہ اس کے برابر ہونے تک (حنفی فقہ میں دو گنا ہونے تک)۔\n'
           '3. عصر: اس وقت سے غروبِ آفتاب سے کچھ پہلے تک۔\n'
           '4. مغرب: غروبِ آفتاب کے فوراً بعد۔\n'
           '5. عشاء: شفق کے غائب ہونے کے بعد سے صبح سے پہلے تک۔\n'
@@ -190,6 +444,48 @@ const List<OfflineFaqEntry> offlineFaq = [
       'rakat ka',
       'رکعات',
       'رکعت',
+      'how many rakats',
+      'how many rakat',
+      'kitni rakat',
+      'kitni rakaat',
+      'kitni rakatein',
+      'rakat fajr',
+      'rakats fajr',
+      'rakat zuhr',
+      'rakat dhuhr',
+      'rakat asr',
+      'rakat maghrib',
+      'rakat isha',
+      'کتنی رکعت',
+      'کتنی رکعتیں',
+      'رکعتیں',
+    ],
+    excludes: [
+      'taraweeh',
+      'tarawih',
+      'witr',
+      'jumma',
+      'jummah',
+      'jumuah',
+      'eid',
+      'janazah',
+      'jenazah',
+      'tahajjud',
+      'ishraq',
+      'chasht',
+      'duha',
+      'nafl',
+      'qasr',
+      'travel',
+      'traveller',
+      'musafir',
+      'تراویح',
+      'وتر',
+      'جمعہ',
+      'عید',
+      'جنازہ',
+      'تہجد',
+      'قصر',
     ],
     answers: {
       'en':
@@ -198,7 +494,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '2. Dhuhr: 4 fard (plus 4 before and 2 after sunnah).\n'
           '3. Asr: 4 fard.\n'
           '4. Maghrib: 3 fard (plus 2 sunnah after).\n'
-          '5. Isha: 4 fard (plus 2 sunnah after).\n'
+          '5. Isha: 4 fard (plus 2 sunnah after, then Witr).\n'
           'This can vary slightly by opinion; a beginner should pray at least '
           'the fard rakats every day.',
       'ur':
@@ -207,7 +503,7 @@ const List<OfflineFaqEntry> offlineFaq = [
           '2. ظہر: 4 فرض (پہلے 4 اور بعد میں 2 سنت)۔\n'
           '3. عصر: 4 فرض۔\n'
           '4. مغرب: 3 فرض (بعد میں 2 سنت)۔\n'
-          '5. عشاء: 4 فرض (بعد میں 2 سنت)۔\n'
+          '5. عشاء: 4 فرض (بعد میں 2 سنت، پھر وتر)۔\n'
           'نظر کے اختلاف سے معمولی فرق ممکن ہے؛ کم از کم فرض رکعات ضرور ادا کیجیے۔',
       'ps':
           'د هر لمونځ معروف رکعات (له سنتونو سره):\n'
@@ -239,12 +535,13 @@ const List<OfflineFaqEntry> offlineFaq = [
           'If a prayer is missed, the general position is to make it up (qada) '
           'as soon as possible, praying it in the same rakat count outside its '
           'time slot. Do not pile up missed prayers out of despair; pray each '
-          'fard promptly, make up what you can steadily, and fehel for any '
-          'legitimate excuse. A missed prayer is not simply waived.',
+          'fard promptly, make up what you can steadily, and repent for any '
+          'prayer missed without a valid excuse. A missed prayer is not simply '
+          'waived.',
       'ur':
-          'اگر نماز چھوٹ جائے تو عام موقف یہ ہے کہ جلد از جلد قضا کر لی جائے، اسی رکعات کے ساتھ وقت سے باہر ادا کی جائے۔ مایوس ہو کر مزید نہ چھوڑیں، ہر فرض وقت پر ادا کریں، جو قضا ہو اسے مستقل نیت سے ادا کریں اور جائز عذر پر توبہ کریں۔ نماز صرف چھوڑ دینے سے معاف نہیں ہوتی۔',
+          'اگر نماز چھوٹ جائے تو عام موقف یہ ہے کہ جلد از جلد قضا کر لی جائے، اسی رکعات کے ساتھ وقت سے باہر ادا کی جائے۔ مایوس ہو کر مزید نہ چھوڑیں، ہر فرض وقت پر ادا کریں، جو قضا ہو اسے مستقل نیت سے ادا کریں اور بغیر عذر کے چھوڑی گئی نماز پر توبہ کریں۔ نماز صرف چھوڑ دینے سے معاف نہیں ہوتی۔',
       'ps':
-          'که لمونځ فوت شوی وي، عمومي نظر دا ده چې ژر تر ژره قضا کړئ، په هماغه شمېر رکعاتو سره له خپل وخت بهر. مایوسي مه کوئ، هر فرض په خپل وخت ادا کړئ، فوت شوي په کراره قضا کړئ او د شرعي عذر لپاره توبه وکړئ.',
+          'که لمونځ فوت شوی وي، عمومي نظر دا ده چې ژر تر ژره قضا کړئ، په هماغه شمېر رکعاتو سره له خپل وخت بهر. مایوسي مه کوئ، هر فرض په خپل وخت ادا کړئ، فوت شوي په کراره قضا کړئ او بې عذره فوت شوي لمانځه لپاره توبه وکړئ.',
     },
   ),
   OfflineFaqEntry(
@@ -446,14 +743,16 @@ const List<OfflineFaqEntry> offlineFaq = [
     keys: ['kaffarah', 'kaffara', 'expiation', 'کفارہ', 'كفارة', 'kafara'],
     answers: {
       'en':
-          'Kaffarah (expiation) applies to specific violations, most commonly an '
-          'intentionally broken Ramadan fast through eating, drinking or marital '
-          'relations, fast 60 consecutive days, or feed 60 poor people if you '
-          'cannot. Deliberately missing fasts without an excuse requires both '
+          'Kaffarah (expiation) is most commonly due for deliberately breaking a '
+          'Ramadan fast: fast 60 consecutive days, or, if you cannot, feed 60 '
+          'poor people. All schools require it for marital relations during the '
+          'fast; whether deliberate eating or drinking also requires it differs '
+          'between the schools (the Hanafi and Maliki schools say yes). '
+          'Deliberately missing fasts without an excuse requires both '
           'making them up (qada) and repentance. Ask a scholar about your exact '
           'situation before acting.',
       'ur':
-          'کفارہ مخصوص گناہوں پر ہے، سب سے عام رمضان کا روزہ جان بوجھ کر (کھانے، پینے یا مباشرت سے) توڑنا، پے در پے 60 روزے رکھیں، یا نہ رکھ سکیں تو 60 مسکینوں کو کھانا کھلائیں۔ بغیر عذر کے چھوڑے گئے روزے قضا کرنا اور توبہ کرنا دونوں ضروری ہیں۔ اپنی صورت حال پر عمل سے پہلے کسی عالم سے پوچھیں۔',
+          'کفارہ سب سے زیادہ رمضان کا روزہ جان بوجھ کر توڑنے پر لازم ہوتا ہے: پے در پے 60 روزے رکھیں، اور اگر طاقت نہ ہو تو 60 مسکینوں کو کھانا کھلائیں۔ روزے کی حالت میں مباشرت پر کفارہ تمام مکاتبِ فکر کے نزدیک لازم ہے؛ جان بوجھ کر کھانے پینے پر اختلاف ہے (حنفی اور مالکی فقہ میں لازم ہے)۔ بغیر عذر کے چھوڑے گئے روزے قضا کرنا اور توبہ کرنا دونوں ضروری ہیں۔ اپنی صورت حال پر عمل سے پہلے کسی عالم سے پوچھیں۔',
       'ps':
           'کفاره ځانګړو سرغړونو ته لازم دی، تر ټولو عام د رمضان روژه په عمد ډول ماتول، ۶۰ پرله پسې روژې ونیسئ، که نشي کولای نو ۶۰ مسکینانو ته خواړه ورکړئ.',
     },

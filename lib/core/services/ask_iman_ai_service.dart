@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../data/offline_faq.dart';
+import '../data/offline_faq_roman.dart';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 // No provider keys are compiled into the app. Text and media inference is
@@ -85,6 +86,8 @@ const double _ocrArAdjudicateMin = 0.50;
 const double _ocrLatinStrictScore = 0.65;
 const double _ocrLatinStrictContainment = 0.60;
 const double _ocrLatinAdjudicateMin = 0.40;
+
+enum _QuoteMode { none, strict, tryVerify }
 
 const Map<String, String> _quranEditions = {
   'ara': 'quran-uthmani-hafs',
@@ -291,6 +294,422 @@ rankMatch({required String hayText, required String needleText}) {
 }
 
 bool isArabicScript(String text) => RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+
+// ── Answer language ──────────────────────────────────────────────────────────
+// Language codes used by Ask AI:
+//   'en'    English
+//   'ur'    Urdu in Urdu script
+//   'roman' Roman Urdu (Urdu written in English letters)
+//   'ps'    Pashto (the model answers in Urdu, as before)
+//   'auto'  input only: detect the language from the message itself.
+/// The answer languages a caller may force. Anything else means "auto".
+const Set<String> kAiAnswerLangs = {'en', 'ur', 'roman', 'ps'};
+
+bool _isArabicScriptLetter(int c) =>
+    (c >= 0x0620 && c <= 0x064A) ||
+    (c >= 0x066E && c <= 0x06D3) ||
+    c == 0x06D5 ||
+    (c >= 0x06EE && c <= 0x06FF) ||
+    (c >= 0x0750 && c <= 0x077F);
+
+bool _isLatinLetter(int c) =>
+    (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A);
+
+/// Letters used in Urdu but not in Arabic (ٹ ڈ ڑ ں ھ ہ ۂ ۃ ے ۓ).
+const Set<int> _urduOnlyLetters = {
+  0x0679, 0x0688, 0x0691, 0x06BA, 0x06BE, 0x06C1, 0x06C2, 0x06C3, //
+  0x06D2, 0x06D3,
+};
+
+/// Perso-Urdu letters that Arabic does not use (ی ک گ پ چ ژ).
+const Set<int> _persoUrduLetters = {
+  0x06CC, 0x06A9, 0x06AF, 0x067E, 0x0686, 0x0698, //
+};
+
+/// Letters used in Pashto but not in Urdu (ټ ځ څ ډ ړ ږ ښ ګ ڼ ۍ ې).
+const Set<int> _pashtoLetters = {
+  0x067C, 0x0681, 0x0685, 0x0689, 0x0693, 0x0696, 0x069A, 0x06AB, //
+  0x06BC, 0x06CD, 0x06D0,
+};
+
+/// Common Roman Urdu words that are not English words. Two of them (or one in
+/// a very short message) mark the message as Roman Urdu.
+const Set<String> _romanUrduMarkers = {
+  'kya', 'kia', 'kyun', 'kyon', 'kyu', 'kiyon', 'kiun', 'kaise', 'kaisay', //
+  'kese', 'kesay', 'kaisa', 'kaisi', 'kitni', 'kitne', 'kitna', 'kab',
+  'kahan', 'kaun', 'kon', 'konsi', 'kaunsi', 'hai', 'hain', 'hy', 'hn',
+  'hota', 'hoti', 'hote', 'hua', 'hui', 'ka', 'ki', 'ke', 'ko', 'se',
+  'mein', 'aur', 'nahi', 'nahin', 'nhi', 'batao', 'btao', 'bataen',
+  'bataein', 'bataiye', 'bataye', 'batain', 'karo', 'karna', 'karen',
+  'karein', 'kare', 'karte', 'krna', 'kro', 'chahiye', 'chahye', 'chahie',
+  'sakte', 'sakta', 'sakti', 'skte', 'wala', 'wali', 'wale', 'liye', 'lie',
+  'sath', 'saath', 'bare', 'baare', 'baray', 'hawala', 'hawale', 'hawalay',
+  'daleel', 'dalail', 'matlab', 'farmaya', 'raha', 'rahe', 'rahi', 'tha',
+  'thi', 'thay', 'agar', 'lekin', 'magar', 'bhi', 'sirf', 'apne', 'apna',
+  'apni', 'mujhe', 'mujhy', 'mera', 'meri', 'mere', 'hamein', 'aap',
+  'unhon', 'yeh', 'woh', 'kuch', 'koi', 'kyunke', 'kyunki', 'isliye',
+  'wajah', 'tareeqa', 'tareeka', 'tarika', 'samjhao', 'samjha', 'bolo',
+  'likho', 'hoga', 'hogi', 'honge', 'jaye', 'jata', 'jati', 'jate', 'gaya',
+  'gayi', 'dena', 'lena', 'parhna', 'parhte', 'parhen',
+};
+
+List<String> _latinWords(String input) => input
+    .toLowerCase()
+    .split(RegExp(r"[^a-z']+"))
+    .where((w) => w.isNotEmpty)
+    .toList();
+
+int _romanMarkerCount(List<String> words) =>
+    words.where(_romanUrduMarkers.contains).length;
+
+/// Detects the language a message is written in: 'en', 'roman', 'ur', 'ps',
+/// 'ar' (Arabic text, usually a quotation) or 'unknown'. Pure and offline.
+String detectQueryLanguage(String input) {
+  var arabicScript = 0;
+  var latin = 0;
+  var urduOnly = 0;
+  var persoUrdu = 0;
+  var pashto = 0;
+  for (final c in input.runes) {
+    if (_isLatinLetter(c)) {
+      latin++;
+      continue;
+    }
+    if (!_isArabicScriptLetter(c)) continue;
+    arabicScript++;
+    if (_urduOnlyLetters.contains(c)) urduOnly++;
+    if (_persoUrduLetters.contains(c)) persoUrdu++;
+    if (_pashtoLetters.contains(c)) pashto++;
+  }
+  if (arabicScript == 0 && latin == 0) return 'unknown';
+  if (arabicScript >= latin) {
+    if (pashto > 0 && pashto >= urduOnly) return 'ps';
+    if (urduOnly > 0 || persoUrdu > 0) return 'ur';
+    return 'ar';
+  }
+  final words = _latinWords(input);
+  if (words.isEmpty) return 'unknown';
+  final hits = _romanMarkerCount(words);
+  if (hits >= 2 || (hits == 1 && words.length <= 4)) return 'roman';
+  return 'en';
+}
+
+/// The language to answer in. A forced [mode] ('en', 'ur', 'roman', 'ps')
+/// always wins; 'auto' (or anything else) follows the message, and falls back
+/// to [fallback] when the message is Arabic or has no letters.
+String resolveAnswerLang(String input, String mode, {String fallback = 'en'}) {
+  if (kAiAnswerLangs.contains(mode)) return mode;
+  final detected = detectQueryLanguage(input);
+  if (kAiAnswerLangs.contains(detected)) return detected;
+  return kAiAnswerLangs.contains(fallback) ? fallback : 'en';
+}
+
+/// True when [text] is written in the answer language [lang]. Reference labels
+/// ("2:275", "[1]", "#5590") and short texts are not judged.
+bool answerLanguageMatches(String text, String lang) {
+  final cleaned = text
+      .replaceAll(RegExp(r'\[\d{1,2}\]'), ' ')
+      .replaceAll(RegExp(r'#\s*\d+'), ' ');
+  var arabicScript = 0;
+  var latin = 0;
+  for (final c in cleaned.runes) {
+    if (_isLatinLetter(c)) {
+      latin++;
+    } else if (_isArabicScriptLetter(c)) {
+      arabicScript++;
+    }
+  }
+  final total = arabicScript + latin;
+  if (total < 12) return true;
+  switch (lang) {
+    case 'ur':
+    case 'ps':
+      return arabicScript / total >= 0.6;
+    case 'roman':
+      if (latin / total < 0.8) return false;
+      final words = _latinWords(cleaned);
+      final hits = _romanMarkerCount(words);
+      return hits >= 3 || (words.isNotEmpty && hits / words.length >= 0.12);
+    default:
+      return latin / total >= 0.8;
+  }
+}
+
+// ── Sentence-level grounding check ───────────────────────────────────────────
+// The model may only say what the retrieved passages say. Every sentence of a
+// sourced answer is compared with the passage text; a sentence whose content
+// words are mostly absent from the passages (an inference, a generalisation, a
+// claim about scholarly agreement, a paraphrase that changes the wording) is
+// removed. Urdu and Roman Urdu sentences cannot be compared word-for-word with
+// the English hadith text, so they must at least name the passage they rely on
+// (or match the Urdu ayah translation).
+
+const Set<String> _groundingIgnore = {
+  // Function words.
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'are', 'was', 'were',
+  'has', 'have', 'had', 'will', 'would', 'should', 'can', 'could', 'may',
+  'might', 'must', 'not', 'but', 'his', 'her', 'him', 'their', 'them',
+  'they', 'you', 'your', 'our', 'its', 'also', 'such', 'than', 'then',
+  'there', 'here', 'into', 'onto', 'upon', 'about', 'over', 'under', 'more',
+  'most', 'very', 'just', 'only', 'even', 'every', 'each', 'any', 'all',
+  'some', 'one', 'who', 'whom', 'which', 'what', 'when', 'where', 'why',
+  'how', 'been', 'being', 'does', 'did', 'done', 'yes', 'it\'s',
+  'these', 'those', 'because', 'therefore', 'thus', 'hence', 'while',
+  'whether', 'both', 'other', 'others', 'well', 'many', 'much', 'own',
+  // Attribution and meta words.
+  'quran', 'quranic', 'hadith', 'hadiths', 'ahadith', 'ayah', 'ayat',
+  'ayahs', 'verse', 'verses', 'surah', 'sura', 'prophet', 'messenger',
+  'allah', 'according', 'states', 'stated', 'state', 'says', 'said', 'say',
+  'mentions', 'mentioned', 'mention', 'narrated', 'narrates', 'reported',
+  'reports', 'reference', 'references', 'passage', 'passages', 'text',
+  'islam', 'islamic', 'muslim', 'muslims', 'peace', 'pbuh', 'teaches',
+  'teach', 'taught', 'shows', 'show', 'explains', 'explain', 'tells',
+  'tell', 'describes', 'describe', 'highlights', 'emphasizes',
+  'emphasises', 'sahih', 'sunan', 'jami', 'bukhari', 'tirmidhi', 'nasai',
+  'nasa', 'majah', 'dawud', 'abi', 'abu', 'ibn', 'al', 'an', 'as', 'at',
+  'ar', 'ash', 'ad', 'reminds', 'reminder', 'believers', 'people',
+};
+
+String _stemEn(String t) {
+  if (t.length <= 4 || !RegExp(r'^[a-z]+$').hasMatch(t)) return t;
+  for (final suf in const [
+    'ingly',
+    'edly',
+    'ness',
+    'ment',
+    'ings',
+    'ing',
+    'ied',
+    'ies',
+    'ed',
+    'es',
+    'ly',
+    's',
+  ]) {
+    if (t.endsWith(suf) && t.length - suf.length >= 3) {
+      return t.substring(0, t.length - suf.length);
+    }
+  }
+  return t;
+}
+
+Map<String, String>? _synsetIndexCache;
+Map<String, String> get _synsetIndex {
+  final cached = _synsetIndexCache;
+  if (cached != null) return cached;
+  final out = <String, String>{};
+  _anchorSynsets.forEach((key, members) {
+    for (final m in members) {
+      out.putIfAbsent(m, () => key);
+    }
+    out.putIfAbsent(key, () => key);
+  });
+  return _synsetIndexCache = out;
+}
+
+/// The forms a word is matched by: itself, its English stem, its canonical
+/// alias ("interest" and "usury" are both "riba") and its synonym group.
+Set<String> _groundForms(String t) {
+  final out = <String>{t, _stemEn(t)};
+  final alias = _anchorAliases[t];
+  if (alias != null) out.add(alias);
+  final syn = _synsetIndex[t];
+  if (syn != null) out.add(syn);
+  return out;
+}
+
+Set<String> _evidenceForms(Iterable<String> texts) {
+  final out = <String>{};
+  for (final text in texts) {
+    for (final t in _tokens(text)) {
+      out.addAll(_groundForms(t));
+    }
+  }
+  return out;
+}
+
+bool _tokenSupported(String t, Set<String> evidence) {
+  if (_groundForms(t).any(evidence.contains)) return true;
+  // Shared 5-letter start for English word families ("alcohol"/"alcoholic",
+  // "prohibition"/"prohibited").
+  if (t.length >= 5 && RegExp(r'^[a-z]+$').hasMatch(t)) {
+    final head = t.substring(0, 5);
+    return evidence.any((e) => e.length >= 5 && e.startsWith(head));
+  }
+  return false;
+}
+
+/// Content words of a sentence that carry a claim (labels and function words
+/// removed).
+List<String> _claimTokens(String sentence, Set<String> labelTokens) {
+  return _tokens(sentence).where((t) {
+    if (RegExp(r'^\d+$').hasMatch(t)) return false;
+    if (_groundingIgnore.contains(t) || labelTokens.contains(t)) return false;
+    if (_topicStopWords.contains(t)) return false;
+    final arabic = _isArabicishToken(t);
+    return arabic ? t.length >= 2 : t.length >= 3;
+  }).toList();
+}
+
+double _supportRatio(List<String> claim, Set<String> evidence) {
+  if (claim.isEmpty) return 1;
+  final hit = claim.where((t) => _tokenSupported(t, evidence)).length;
+  return hit / claim.length;
+}
+
+/// Indexes of the passages a sentence names: "[2]", "2:275", "#5590" or a
+/// book name followed by the hadith number.
+Set<int> _citedRefIndexes(String sentence, List<AskAICitation> refs) {
+  final out = <int>{};
+  for (final m in RegExp(r'\[(\d{1,2})\]').allMatches(sentence)) {
+    final i = int.parse(m[1]!) - 1;
+    if (i >= 0 && i < refs.length) out.add(i);
+  }
+  for (var i = 0; i < refs.length; i++) {
+    final c = refs[i];
+    if (c.kind == 'ayah' && c.surahNumber != null && c.ayahNumber != null) {
+      if (sentence.contains('${c.surahNumber}:${c.ayahNumber}')) out.add(i);
+    } else if (c.hadithNumber != null) {
+      final n = c.hadithNumber;
+      if (RegExp('#\\s*$n\\b').hasMatch(sentence) ||
+          RegExp(
+            '(bukhari|muslim|dawud|tirmidhi|nasa|majah|بخاری|مسلم|ترمذی|داود|نسائی|ماجہ)[^\\n]{0,30}?\\b$n\\b',
+            caseSensitive: false,
+          ).hasMatch(sentence)) {
+        out.add(i);
+      }
+    }
+  }
+  return out;
+}
+
+/// The closing advice to ask a scholar ("Consult a qualified scholar/imam…",
+/// "کسی عالم سے مشورہ کریں", "aalim se mashwara karein"). Only the advice
+/// verbs count, so a claim that merely mentions scholars is still checked.
+final RegExp _scholarAdviceRe = RegExp(
+  r'\bconsult|ask (?:a |your )?(?:qualified |local )?(?:scholar|imam)|مشورہ|رجوع کریں|سے پوچھیں|mashwara|mashwarah|rujoo|se poochein|se puchen',
+  caseSensitive: false,
+);
+
+final RegExp _evidenceNoteRe = RegExp(
+  r'no hadith|no quran|no ayah|no verse|not shown|not included|cards? below|shown below|کوئی حدیث|کوئی آیت|نیچے|koi hadees|koi hadith|koi ayat|neeche',
+  caseSensitive: false,
+);
+
+List<String> _splitSentences(String text) {
+  final out = <String>[];
+  for (final line in text.split('\n')) {
+    final l = line.trim();
+    if (l.isEmpty) continue;
+    if (RegExp(r'^\d+[.)]\s').hasMatch(l)) {
+      out.add(l); // a numbered step stays one unit
+      continue;
+    }
+    out.addAll(
+      l
+          .split(RegExp(r'(?<=[.!?۔؟])\s+'))
+          .map((x) => x.trim())
+          .where((x) => x.isNotEmpty),
+    );
+  }
+  return out;
+}
+
+bool _isRefusalVerdict(String v) => RegExp(
+  r'cannot verify|تصدیق نہیں|verify nahi',
+  caseSensitive: false,
+).hasMatch(v);
+
+/// Keeps only the parts of a model answer that the passages support. Returns
+/// empty strings when nothing survives (the caller then uses the fixed,
+/// source-only fallback answer).
+({String verdict, String explanation, int dropped}) groundSourcedAnswer({
+  required String verdict,
+  required String explanation,
+  required List<AskAICitation> refs,
+  required String lang,
+}) {
+  if (refs.isEmpty) return (verdict: '', explanation: '', dropped: 0);
+  final english = !(lang == 'ur' || lang == 'ps' || lang == 'roman');
+  final labelTokens = <String>{};
+  for (final c in refs) {
+    labelTokens.addAll(_tokens('${c.book} ${c.surahName ?? ''}'));
+  }
+  final evidenceAll = _evidenceForms(refs.map((c) => c.text));
+  final evidenceEach = [
+    for (final c in refs) _evidenceForms([c.text]),
+  ];
+  var dropped = 0;
+  var substantive = 0;
+  final removed = <String>[];
+
+  bool claimSupported(String sentence, {required bool isVerdict}) {
+    final cited = _citedRefIndexes(sentence, refs);
+    final claim = _claimTokens(sentence, labelTokens);
+    if (claim.isEmpty) return true; // "Yes." / a bare label
+    final evidence = cited.isEmpty
+        ? evidenceAll
+        : cited.map((i) => evidenceEach[i]).expand((e) => e).toSet();
+    final ratio = _supportRatio(claim, evidence);
+    if (english) return ratio >= 0.6;
+    // Urdu / Roman Urdu: word overlap works only against the Urdu ayah text.
+    if (ratio >= 0.6) return true;
+    if (isVerdict) {
+      // A short one-line answer to the question is kept; the evidence is in
+      // the cards and the explanation below must still name its passage.
+      return sentence.split(RegExp(r'\s+')).length <= 25;
+    }
+    return cited.isNotEmpty;
+  }
+
+  bool supported(String sentence, {required bool isVerdict}) {
+    if (_scholarAdviceRe.hasMatch(sentence) && !isVerdict) return true;
+    if (_evidenceNoteRe.hasMatch(sentence) && !isVerdict) return true;
+    final ok = claimSupported(sentence, isVerdict: isVerdict);
+    if (ok) {
+      substantive++;
+    } else {
+      removed.add(sentence);
+    }
+    return ok;
+  }
+
+  var v = verdict.trim();
+  if (v.isNotEmpty && !_isRefusalVerdict(v)) {
+    final parts = _splitSentences(v);
+    final kept = parts.where((x) => supported(x, isVerdict: true)).toList();
+    dropped += parts.length - kept.length;
+    v = kept.join(' ').trim();
+  }
+  final sentences = _splitSentences(explanation);
+  final kept = <String>[];
+  for (final x in sentences) {
+    if (supported(x, isVerdict: false)) {
+      kept.add(x);
+    } else {
+      dropped++;
+    }
+  }
+  // Renumber surviving numbered steps so the list stays 1, 2, 3 …
+  var step = 0;
+  final numbered = kept.any((x) => RegExp(r'^\d+[.)]\s').hasMatch(x));
+  final lines = kept.map((x) {
+    final m = RegExp(r'^\d+[.)]\s+').firstMatch(x);
+    if (m == null) return x;
+    step++;
+    return '$step. ${x.substring(m.end)}';
+  }).toList();
+  final exp = numbered ? lines.join('\n') : lines.join(' ');
+  if (kDebugMode && removed.isNotEmpty) {
+    debugPrint('AI: unsupported sentences removed: ${removed.join(' | ')}');
+  }
+  // Only a scholar reminder left and no verdict: nothing was actually
+  // answered, so the caller shows the fixed source-only answer instead.
+  if (v.isEmpty && substantive == 0) {
+    return (verdict: '', explanation: '', dropped: dropped);
+  }
+  return (verdict: v, explanation: exp.trim(), dropped: dropped);
+}
 
 class CorpusMatch {
   final dynamic item;
@@ -643,6 +1062,42 @@ const Map<String, String> _anchorAliases = {
   'صابر': 'patience',
   'صابرين': 'patience',
   'الصابرين': 'patience',
+  // Roman Urdu / Urdu spellings (Urdu keys are written as normalised tokens:
+  // ی → ي, ک → ك).
+  'sood': 'riba',
+  'sud': 'riba',
+  'soodi': 'riba',
+  'سود': 'riba',
+  'parda': 'hijab',
+  'parde': 'hijab',
+  'pardah': 'hijab',
+  'purdah': 'hijab',
+  'پردہ': 'hijab',
+  'پردے': 'hijab',
+  'namazein': 'prayer',
+  'namazain': 'prayer',
+  'namazon': 'prayer',
+  'نمازيں': 'prayer',
+  'نمازوں': 'prayer',
+  'roze': 'fasting',
+  'rozay': 'fasting',
+  'rozon': 'fasting',
+  'روزے': 'fasting',
+  'روزوں': 'fasting',
+  'mausiqi': 'music',
+  'mosiqi': 'music',
+  'mousiqi': 'music',
+  'moseeqi': 'music',
+  'gana': 'music',
+  'gaana': 'music',
+  'gane': 'music',
+  'gaane': 'music',
+  'موسيقي': 'music',
+  'گانا': 'music',
+  'گانے': 'music',
+  'walidain': 'parents',
+  'waldain': 'parents',
+  'والدين': 'parents',
 };
 
 /// Synonym groups for topic anchors whose literal token matches little of the
@@ -889,6 +1344,18 @@ const List<String> _topicStopWords = [
   'بھی',
   'پر',
   'سے',
+  // The same Urdu words as normalised tokens (ی → ي, ک → ك), which is what
+  // the tokenizer produces.
+  'كيا', 'كا', 'كي', 'كے', 'كو', 'ميں', 'ہيں', 'كيوں', 'كيسے', 'بارے',
+  'ساتھ', 'حوالہ', 'حوالے', 'حوالوں', 'وضاحت', 'كريں', 'بتائيں', 'كہتا',
+  'كہتے', 'ديں',
+  // Roman Urdu question and request words.
+  'kyun', 'kyon', 'kyu', 'kaise', 'kese', 'kitni', 'kitne', 'kitna',
+  'hain', 'hoti', 'hota', 'hote', 'batao', 'btao', 'bataen', 'bataiye',
+  'bataye', 'hawala', 'hawale', 'hawalay', 'sath', 'saath', 'bare',
+  'baare', 'baray', 'kehta', 'kehti', 'karo', 'karein', 'reference',
+  'references', 'refrence', 'refrences', 'evidence', 'proof', 'hadees',
+  'ahadees', 'wazahat', 'do', 'dein', 'kab', 'kaun', 'kon',
 ];
 
 bool _isArabicishToken(String t) => RegExp(r'[\u0600-\u06FF]').hasMatch(t);
@@ -908,6 +1375,17 @@ const Set<String> _greetingTerms = {
   'salam',
   'salaam',
   'assalam',
+  'assalamu',
+  'asalamu',
+  'assalamualaikum',
+  'asalamualaikum',
+  'assalamoalaikum',
+  'asalamoalaikum',
+  'salamualaikum',
+  'alaikumussalam',
+  'walaikum',
+  'walaykum',
+  'walaikumassalam',
   'asalam',
   'asslam',
   'aslaam',
@@ -968,6 +1446,26 @@ const Set<String> _greetingFillers = {
   'going',
   'was',
   'it',
+  'wa',
+  'u',
+  'warahmatullah',
+  'rahmatullah',
+  'wabarakatuh',
+  'barakatuh',
+  'mubarak',
+  'kareem',
+  'ramzan',
+  'ورحمه',
+  'ورحمة',
+  'ورحمۃ',
+  'رحمه',
+  'رحمۃ',
+  'الله',
+  'اللہ',
+  'وبركاته',
+  'وبركاتہ',
+  'مبارك',
+  'مبارک',
 };
 
 const Set<String> _acknowledgmentTerms = {
@@ -979,6 +1477,11 @@ const Set<String> _acknowledgmentTerms = {
   'tnx',
   'jazak',
   'jazakallah',
+  'jazakallahkhair',
+  'khair',
+  'khayr',
+  'khayran',
+  'khairan',
   'jazakallahu',
   'shukran',
   'shukriya',
@@ -1128,6 +1631,13 @@ bool _citationIsSubjectCentric(AskAICitation c, Set<String> subjects) =>
 String _topicLabelFor(String question) {
   final subjects = querySubjectTerms(topicQueryTerms(question));
   if (subjects.isEmpty) return 'your question';
+  const generic = {'quran', 'hadith', 'sunnah', 'sunna', 'deen', 'قرآن'};
+  for (final t in _tokens(question)) {
+    final canon = _anchorAliases[t] ?? t;
+    if (generic.contains(canon)) continue;
+    final family = _anchorSynsets[canon] ?? {canon};
+    if (family.any(subjects.contains)) return canon;
+  }
   for (final t in _tokens(question)) {
     final canon = _anchorAliases[t] ?? t;
     final family = _anchorSynsets[canon] ?? {canon};
@@ -1270,7 +1780,13 @@ String _fallbackSourcedAnswer(
     return AskImanAiService._buildUnverifiedAnswer('none', lang);
   }
   final urdu = lang == 'ur' || lang == 'ps';
-  final subject = _topicLabelFor(question);
+  final label = _topicLabelFor(question);
+  final asked = _tokens(question).contains(label.toLowerCase());
+  final subject = urdu
+      ? (isArabicScript(label) ? label : 'اس موضوع')
+      : lang == 'roman'
+      ? (asked ? label : 'is mauzoo')
+      : label;
   final hasAyah = refs.any((r) => r.kind == 'ayah');
   final hasHadith = refs.any((r) => r.kind == 'hadith');
   if (urdu) {
@@ -1284,6 +1800,16 @@ String _fallbackSourcedAnswer(
     }
     return '$subject کے بارے میں دستیاب ذرائع میں صرف احادیث براہِ راست مل ہیں؛ '
         'کسی قرآنی آیت کا اس موضوع سے مضبوط تعلق نہیں ملا۔ عین متن نیچے کارڈز میں ہے۔';
+  }
+  if (lang == 'roman') {
+    final kinds = hasAyah && hasHadith
+        ? 'Quran aur hadees ke'
+        : hasAyah
+        ? 'sirf Quran ki ayaat ke (is mauzoo par koi hadees mazboot tor par nahi mili)'
+        : 'sirf ahadees ke (is mauzoo par koi ayat mazboot tor par nahi mili)';
+    return '$subject ke bare mein dastiyab zaraye mein yeh $kinds mutalliqa '
+        'hawale hain. Un ka asal matn neeche cards mein parhein; apni surat-e-haal '
+        'ke liye kisi mustanad aalim ya imam se mashwara karein.';
   }
   if (hasAyah && hasHadith) {
     return 'On $subject, these are the directly relevant Quran and hadith '
@@ -1309,17 +1835,6 @@ String fallbackSourcedAnswerForTest(
   String lang, {
   String question = '',
 }) => _fallbackSourcedAnswer(refs, lang, question: question);
-
-/// Calm, localized copy for the plain chat path when the AI model is busy
-/// (429/502/503) even after the bounded auto-retries. Keeps the retry
-/// affordance (errorCode is retryable in the UI) without a raw error bubble.
-String _modelUnavailableMessage(String lang) {
-  final urdu = lang == 'ur' || lang == 'ps';
-  if (urdu) {
-    return 'AI سروس اس وقت مصروف ہے۔ کچھ لمحے بعد دوبارہ کوشش کریں۔';
-  }
-  return 'The AI service is temporarily busy. Please try again in a moment.';
-}
 
 // ── Isolate workers (pure, top-level so `compute` can spawn them) ─────────
 // The Quran/hadith editions are multi-MB; decoding and tokenizing them on the
@@ -1436,11 +1951,18 @@ class AskImanAiService {
     _configured = _isConfiguredEndpoint(_modelCallableUrl);
     // Retired answer caches: they are never read again but SharedPreferences
     // still loads them into memory on every launch.
-    unawaited(SharedPreferences.getInstance().then((prefs) async {
-      for (final key in const ['ai_verify_cache_v1', 'ai_verify_cache_v2']) {
-        if (prefs.containsKey(key)) await prefs.remove(key);
-      }
-    }).catchError((Object _) {}));
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((prefs) async {
+            for (final key in const [
+              'ai_verify_cache_v1',
+              'ai_verify_cache_v2',
+            ]) {
+              if (prefs.containsKey(key)) await prefs.remove(key);
+            }
+          })
+          .catchError((Object _) {}),
+    );
     debugPrint(
       'AI: bootstrap() — Cloudflare Worker '
       '${_configured ? 'ready' : 'misconfigured'}: $_modelCallableUrl',
@@ -1450,9 +1972,56 @@ class AskImanAiService {
   // ── Cheap gate before any Gemini call ────────────────────────────────────
   // If the input clearly quotes a verse/hadith, verify it against the corpus
   // directly and skip the classifier (0 Gemini calls for real verifications).
-  static bool _possibleQuote(String raw) {
+  /// Question and request words (Roman Urdu, English, Urdu, Pashto). A message
+  /// containing one is a question to answer, never a quotation to verify.
+  static const Set<String> _questionWords = {
+    // Roman Urdu
+    'kya', 'kia', 'kyun', 'kyon', 'kyu', 'kiyon', 'kaise', 'kaisay', 'kese',
+    'kitni', 'kitne', 'kitna', 'kab', 'kahan', 'kaun', 'kon', 'konsi',
+    'kaunsi', 'batao', 'btao', 'bataen', 'bataein', 'bataiye', 'bataye',
+    'batain', 'hawala', 'hawale', 'hawalay', 'daleel', 'dalail', 'matlab',
+    'samjhao',
+    // English request words
+    'explain', 'explanation', 'reference', 'references', 'refrence',
+    'refrences', 'reffrence', 'proof', 'evidence',
+    // Urdu
+    'کیا', 'کیوں', 'کیسے', 'کیسا', 'کیسی', 'کون', 'کونسا', 'کونسی', 'کتنی',
+    'کتنے', 'کتنا', 'کب', 'کہاں', 'بتائیں', 'بتاؤ', 'بتایئے', 'بتائیے',
+    'بتادیں', 'وضاحت', 'حوالہ', 'حوالے', 'حوالوں', 'مطلب', 'معنی', 'دلیل',
+    'دلائل', 'سمجھائیں',
+    // Pashto
+    'څه', 'ولې', 'څنګه', 'څومره', 'کوم', 'چیرې',
+  };
+
+  static bool _looksLikeQuestion(String t) {
+    final words = t
+        .toLowerCase()
+        .split(RegExp(r'[^\p{L}\p{M}]+', unicode: true))
+        .where((w) => w.isNotEmpty);
+    if (words.any(_questionWords.contains)) return true;
+    final trimmed = t.trimRight();
+    if (trimmed.endsWith('?') || trimmed.endsWith('؟')) {
+      // A quoted narration may itself end with a question ("Do you know who
+      // is bankrupt?"); keep those as quotes.
+      final narration = RegExp(
+        r'narrated|reported|said:|قال|روایت',
+        caseSensitive: false,
+      ).hasMatch(t);
+      return !narration;
+    }
+    return false;
+  }
+
+  static int _harakatCount(String t) =>
+      RegExp(r'[\u064B-\u0652\u0670]').allMatches(t).length;
+
+  /// none: answer as a question. strict: a quotation that must be verified
+  /// (a miss is reported as "cannot verify"). tryVerify: maybe a pasted Urdu
+  /// translation; verify it, and when nothing matches answer it as a question.
+  static _QuoteMode _quoteMode(String raw) {
     final t = raw.trim();
-    if (t.length < 30) return false;
+    if (t.length < 30) return _QuoteMode.none;
+    if (_looksLikeQuestion(t)) return _QuoteMode.none;
     final lower = t.toLowerCase();
     const lowKws = [
       'quran',
@@ -1463,6 +2032,11 @@ class AskImanAiService {
       'hadith',
       'narrat',
       'said the prophet',
+      'the prophet said',
+      'prophet said',
+      'messenger of allah said',
+      'allah says',
+      'allah said',
       'قال الله',
       'قال رسول',
     ];
@@ -1475,12 +2049,51 @@ class AskImanAiService {
       const questionPrefix =
           r'^(can you\b|what\b|which\b|tell me\b|explain\b|meaning of\b|how\b|why\b|is there\b|find me\b|give me\b|show me\b|quote me\b|a verse about\b|an ayah about\b|an ayat about\b|verse about\b|is\b|are\b|does\b|do\b|did\b|can\b|could\b|will\b|would\b|should\b|has\b|have\b|when\b|where\b|who\b)';
       if (RegExp(questionPrefix).hasMatch(lower)) {
-        return false;
+        return _QuoteMode.none;
       }
-      return true;
+      // "Quran mein likha hai ke ..." is a Roman Urdu statement: check it, but
+      // answer it if it is not a quotation.
+      return detectQueryLanguage(t) == 'roman'
+          ? _QuoteMode.tryVerify
+          : _QuoteMode.strict;
     }
-    return isArabicScript(t);
+    if (!isArabicScript(t)) return _QuoteMode.none;
+    final script = detectQueryLanguage(t);
+    if (script == 'ar' || _harakatCount(t) >= 8) return _QuoteMode.strict;
+    if (script == 'ur' || script == 'ps') return _QuoteMode.tryVerify;
+    return _QuoteMode.none;
   }
+
+  static bool _possibleQuote(String raw) => _quoteMode(raw) != _QuoteMode.none;
+
+  /// Test hook: 'none', 'strict' or 'tryVerify'.
+  static String quoteModeForTest(String raw) => _quoteMode(raw).name;
+
+  /// Verifies a quotation against one corpus and, when it is not found there,
+  /// against the other one (Arabic hadith text often has no narrator words, and
+  /// "the Prophet said" sometimes introduces an ayah).
+  static Future<({List<AskAICitation> refs, bool isHadith})> _verifyEither(
+    String text,
+    String lang, {
+    required bool hadithFirst,
+    bool ocrTolerance = false,
+  }) async {
+    if (hadithFirst) {
+      final h = await _verifyHadith(text, lang, ocrTolerance: ocrTolerance);
+      if (h.isNotEmpty) return (refs: h, isHadith: true);
+      final q = await _verifyQuran(text, lang, ocrTolerance: ocrTolerance);
+      return (refs: q, isHadith: q.isEmpty);
+    }
+    final q = await _verifyQuran(text, lang, ocrTolerance: ocrTolerance);
+    if (q.isNotEmpty) return (refs: q, isHadith: false);
+    final h = await _verifyHadith(text, lang, ocrTolerance: ocrTolerance);
+    return (refs: h, isHadith: h.isNotEmpty);
+  }
+
+  /// Test hook for the two-corpus quotation check.
+  static Future<({List<AskAICitation> refs, bool isHadith})>
+  verifyEitherForTest(String text, {String lang = 'en'}) =>
+      _verifyEither(text, lang, hadithFirst: _looksLikeHadith(text));
 
   static bool _looksLikeHadith(String raw) {
     final lower = raw.toLowerCase();
@@ -1490,7 +2103,19 @@ class AskImanAiService {
       'hadith', 'narrat', 'said the prophet', 'the prophet said',
       'messenger of allah', 'messenger said', 'peace be upon him', 'pbuh',
       'abu hurayr', 'abu hurar', 'umar bin', 'ibn umar', 'ibn abbas',
-      'narrated abu', 'aisha', "a'isha",
+      'narrated abu',
+      'aisha',
+      "a'isha",
+      'prophet said',
+      'prophet muhammad said',
+      'rasool', 'rasul allah', 'rasulullah', 'nabi ne', 'huzoor', 'farmaya',
+      'رسول اللہ',
+      'رسول اللّٰہ',
+      'نبی کریم',
+      'نبی ﷺ',
+      'آپ ﷺ',
+      'فرمایا',
+      'روایت',
       // Arabic isnad / narration signatures only. Generic Arabic words like
       // "مسلم"/"صحيح" are deliberately EXCLUDED — they appear in Quranic text
       // too ("مُسْلِمُونَ"), which would misroute a real ayah photo.
@@ -1538,7 +2163,7 @@ class AskImanAiService {
     'make a website', 'book a flight', 'order food',
     // urdu / roman urdu
     'پروگرام بناؤ', 'کوڈ', 'کوڈنگ', 'خبر', 'نیوز', 'موسم',
-    'program banao', 'code likho', 'moosam',
+    'program banao', 'code likho', 'moosam', 'mausam', 'mosam',
     // pashto
     'پروګرام', 'کود', 'اخبار', 'هوا', 'موسم',
   ];
@@ -1550,6 +2175,10 @@ class AskImanAiService {
       type: 'out_of_scope',
       answer: urdu
           ? 'یہ میرے علم کے دائرے سے باہر ہے۔ میں قرآن، حدیث، عبادات اور اسلامی رہنمائی کے لیے ہوں۔ براہِ کرم کوئی اسلامی سوال پوچھیں۔'
+          : lang == 'roman'
+          ? 'Yeh mere ilm ke daire se bahar hai. Main Quran, hadees, ibadat aur '
+                'Islami rehnumai ke liye hoon. Baraye meherbani koi Islami sawal '
+                'poochein.'
           : 'That is outside my Islamic knowledge scope. I am here for the Quran, '
                 'hadith, worship and Islamic guidance. Please ask about an Islamic '
                 'topic instead.',
@@ -1583,22 +2212,103 @@ class AskImanAiService {
   /// or a single key hits and the question is a one-content-word question
   /// (e.g. "what is wudu"). Richer questions fall through to the grounded
   /// pipeline so a generic FAQ never swallows a real sourced answer.
+  /// Words that add nothing to a short fundamentals question ("Who is the
+  /// last prophet in Islam?", "islam ke arkan kya hain"), so a single strong
+  /// key phrase may still answer it.
+  static const List<String> _faqGenericWords = [
+    'islam',
+    'islamic',
+    'quran',
+    'muslim',
+    'muslims',
+    'allah',
+    'please',
+    'plz',
+    'tell',
+    'kya',
+    'kia',
+    'hai',
+    'hain',
+    'hy',
+    'ka',
+    'ki',
+    'ke',
+    'ko',
+    'mein',
+    'se',
+    'hota',
+    'hoti',
+    'hote',
+    'kaise',
+    'kese',
+    'karte',
+    'karen',
+    'karein',
+    'karna',
+    'kare',
+    'karo',
+    'batao',
+    'bataen',
+    'bataiye',
+    'btao',
+    'kaun',
+    'kon',
+    'many',
+    'number',
+    'total',
+    'کیا',
+    'ہے',
+    'ہیں',
+    'کی',
+    'کے',
+    'کا',
+    'میں',
+    'سے',
+    'کیسے',
+    'کرتے',
+    'کریں',
+    'بتائیں',
+    'کون',
+    'اسلام',
+  ];
+  static Set<String>? _faqGenericCache;
+  static Set<String> get _faqGeneric =>
+      _faqGenericCache ??= {for (final w in _faqGenericWords) ..._tokens(w)};
+
   static OfflineFaqEntry? _faqMatch(String raw) {
     final qAll = _tokens(raw);
     if (qAll.isEmpty) return null;
     final qContent = _faqContentTokens(raw);
     if (qContent.isEmpty) return null;
+    final qSet = qAll.toSet();
     OfflineFaqEntry? best;
     var bestHits = 0;
     for (final e in offlineFaq) {
       if (e.answers['en'] == null) continue;
+      final excluded = e.excludes.any((x) {
+        final xt = _tokens(x);
+        return xt.isNotEmpty && xt.every(qSet.contains);
+      });
+      if (excluded) continue;
       var hits = 0;
+      final covered = <String>{};
+      final seenKeys = <String>{};
       for (final key in e.keys) {
         final kt = _tokens(key);
-        if (kt.isNotEmpty && kt.every(qAll.contains)) hits++;
+        // "موسیقی" and "موسيقي" are the same word once normalised.
+        if (!seenKeys.add(kt.join(' '))) continue;
+        if (kt.isNotEmpty && kt.every(qAll.contains)) {
+          hits++;
+          covered.addAll(kt);
+        }
       }
       if (hits <= 0) continue;
-      final qualifies = hits >= 2 || (hits >= 1 && qContent.length <= 1);
+      final leftover = qContent.where(
+        (t) => !covered.contains(t) && !_faqGeneric.contains(t),
+      );
+      final qualifies =
+          hits >= 2 ||
+          (hits >= 1 && (qContent.length <= 1 || leftover.isEmpty));
       if (qualifies && hits > bestHits) {
         best = e;
         bestHits = hits;
@@ -1610,15 +2320,22 @@ class AskImanAiService {
   /// Renders an FAQ entry in the user's language (English fallback) with a
   /// general-guidance closer so it never impersonates a definitive ruling.
   static String _faqAnswer(OfflineFaqEntry e, String lang) {
-    final raw = e.answers[lang];
-    final body = (raw == null || raw.trim().isEmpty)
-        ? (e.answers['en'] ?? '')
-        : raw;
+    String? pick(String? v) => (v == null || v.trim().isEmpty) ? null : v;
+    final body =
+        switch (lang) {
+          'roman' => pick(offlineFaqRoman[e.id]),
+          'ps' => pick(e.answers['ps']) ?? pick(e.answers['ur']),
+          _ => pick(e.answers[lang]),
+        } ??
+        (e.answers['en'] ?? '');
     final text = body.trim();
     if (text.isEmpty) return '';
     final urdu = lang == 'ur' || lang == 'ps';
     final close = urdu
         ? 'عام رہنمائی: آپ کی مخصوص صورتحال کے لیے ہمیشہ کسی مستند عالم سے مشورہ کریں۔'
+        : lang == 'roman'
+        ? 'Aam rehnumai: apni makhsoos surat-e-haal ke liye hamesha kisi mustanad '
+              'aalim se mashwara karein.'
         : 'General guidance: for your specific situation, always consult a qualified scholar.';
     return '$text\n\n$close';
   }
@@ -1926,9 +2643,10 @@ class AskImanAiService {
       contextNote,
       coverage,
     ].where((s) => s.isNotEmpty).join('\n');
-    final user = (lang == 'ur' || lang == 'ps')
-        ? '$question${note.isEmpty ? '' : '\n\n$note'}\n\n(Answer in Urdu.)$refsBlock'
-        : '$question${note.isEmpty ? '' : '\n\n$note'}$refsBlock';
+    final langLine = _answerLangInstruction(lang, question);
+    final user =
+        '$question${note.isEmpty ? '' : '\n\n$note'}'
+        '${langLine.isEmpty ? '' : '\n\n$langLine'}$refsBlock';
     final contextTurns = _buildContextTurns(history);
     String gemini;
     try {
@@ -1951,13 +2669,33 @@ class AskImanAiService {
     // the pipeline past the deadline. The refs are real corpus text, so a
     // deterministic fallback answer grounded on them is safe and instant; the
     // exact ayah/hadith text renders as citation cards regardless.
-    final answer = parsed != null
-        ? buildSourcedAnswer(
-            verdict: parsed.verdict,
-            refs: central,
-            explanation: parsed.explanation,
-          )
-        : _fallbackSourcedAnswer(central, lang, question: question);
+    // Every sentence must be supported by the passages, and the answer must be
+    // in the user's language; otherwise the fixed, source-only answer is used.
+    String? checkedAnswer;
+    if (parsed != null) {
+      final g = groundSourcedAnswer(
+        verdict: parsed.verdict,
+        explanation: parsed.explanation,
+        refs: central,
+        lang: lang,
+      );
+      if (g.dropped > 0) {
+        debugPrint('AI: removed ${g.dropped} unsupported sentence(s).');
+      }
+      final body = '${g.verdict}\n${g.explanation}'.trim();
+      if (body.isNotEmpty && answerLanguageMatches(body, lang)) {
+        checkedAnswer = buildSourcedAnswer(
+          verdict: g.verdict,
+          refs: central,
+          explanation: g.explanation,
+        );
+      } else if (body.isNotEmpty) {
+        debugPrint('AI: answer not in the requested language ($lang).');
+      }
+    }
+    final answer =
+        checkedAnswer ??
+        _fallbackSourcedAnswer(central, lang, question: question);
     final response = AskAIResponse(
       verdict: 'answer',
       type: 'general_qna',
@@ -1996,13 +2734,21 @@ class AskImanAiService {
 
     onPhase?.call(AiPhase.verifying);
     List<AskAICitation> refs;
+    var photoIsHadith = asHadith;
     try {
       // OCR text is never verbatim-perfect, so the photo path verifies with
       // relaxed bars AND funnels borderline hits into the adjudicator, which
       // quotes the correct corpus passage instead of rejecting a real ayah.
-      refs = asHadith
-          ? await _verifyHadith(claim, lang, ocrTolerance: true)
-          : await _verifyQuran(claim, lang, ocrTolerance: true);
+      // Arabic hadith text often has no narrator words, so a Quran miss is
+      // also checked against the hadith books (and the other way round).
+      final found = await _verifyEither(
+        claim,
+        lang,
+        hadithFirst: asHadith,
+        ocrTolerance: true,
+      );
+      refs = found.refs;
+      photoIsHadith = found.refs.isEmpty ? asHadith : found.isHadith;
     } catch (e) {
       debugPrint('AI: photo corpus verify error: $e');
       rethrow;
@@ -2052,25 +2798,12 @@ class AskImanAiService {
           ].where((s) => s.isNotEmpty).join('\n'),
         );
       }
-      onPhase?.call(AiPhase.thinking);
-      final anchor = followUp.isFollowUp
-          ? '\n\n(The user is following up on their earlier question: '
-                '"${followUp.prior}".)'
-          : '';
-      final user = (lang == 'ur' || lang == 'ps')
-          ? '$question$anchor\n\n(Answer in Urdu.)'
-          : '$question$anchor';
-      final answer = await _callGemini(
-        system: _qnaSystemFor('none'),
-        user: user,
-        turns: _buildContextTurns(history),
-      );
+      // No matching passage and no sources for the question: answering from
+      // the model's memory would be unverified, so say so plainly.
       return AskAIResponse(
         verdict: 'unverified',
         type: 'general_qna',
-        answer:
-            'I could not match the text in your photo to any Quran or hadith '
-            'passage in my knowledge.\n\n$answer',
+        answer: _photoNoMatchMessage(lang),
         lang: lang,
       );
     }
@@ -2078,8 +2811,8 @@ class AskImanAiService {
     if (question.trim().isEmpty) {
       final response = AskAIResponse(
         verdict: 'verified',
-        type: asHadith ? 'hadith' : 'quran',
-        answer: asHadith
+        type: photoIsHadith ? 'hadith' : 'quran',
+        answer: photoIsHadith
             ? _buildVerifiedHadithAnswer(refs)
             : _buildVerifiedAyahAnswer(refs),
         citations: refs,
@@ -2221,7 +2954,15 @@ class AskImanAiService {
     String? ocrText,
     String madhhab = 'none',
     void Function(AiPhase phase)? onPhase,
+    String fallbackLang = 'en',
   }) async {
+    // 'auto' (or any unknown value) answers in the language of the message;
+    // an explicit 'en' / 'ur' / 'roman' / 'ps' from the language menu wins.
+    lang = resolveAnswerLang(
+      text.trim().isNotEmpty ? text : (ocrText ?? ''),
+      lang,
+      fallback: fallbackLang,
+    );
     if (!isConfigured) {
       return const AskAIResponse(
         verdict: 'refused',
@@ -2261,6 +3002,18 @@ class AskImanAiService {
       if (ocrText == null || ocrText.trim().isEmpty) {
         final blocked = _scopeGuard(raw, lang);
         if (blocked != null) return blocked;
+      }
+
+      // Greetings and thanks get a fixed, friendly reply: no model call, no
+      // sources needed, nothing that could be wrong.
+      if ((ocrText == null || ocrText.trim().isEmpty) &&
+          (isGreetingOnly(raw) || isAcknowledgementOnly(raw))) {
+        return AskAIResponse(
+          verdict: 'answer',
+          type: 'general_qna',
+          answer: _greetingReply(raw, lang),
+          lang: lang,
+        );
       }
 
       // Fresh (empty-history) turns are the only ones cached for Q&A so a
@@ -2319,25 +3072,43 @@ class AskImanAiService {
         //    against the corpus using ZERO Gemini calls. Both outcomes are
         //    cached locally, so repeat checks (verified or unverified) are
         //    instant and cost no Gemini quota either.
-        if (_possibleQuote(raw)) {
+        final quoteMode = _quoteMode(raw);
+        if (quoteMode != _QuoteMode.none) {
+          final strict = quoteMode == _QuoteMode.strict;
           final asHadith = _looksLikeHadith(raw);
           final checked = asHadith ? 'hadith_check' : 'quran_check';
           final cached = await _checkCache(checked, raw, lang);
-          if (cached != null) return cached;
+          // A "maybe a quote" message only reuses a cached match; an older
+          // cached miss must not stop it from being answered as a question.
+          if (cached != null && (strict || cached.verdict == 'verified')) {
+            return cached;
+          }
 
           onPhase?.call(AiPhase.verifying);
-          List<AskAICitation> refs;
+          ({List<AskAICitation> refs, bool isHadith}) found;
           try {
-            refs = asHadith
-                ? await _verifyHadith(raw, lang)
-                : await _verifyQuran(raw, lang);
+            found = await _verifyEither(raw, lang, hadithFirst: asHadith);
           } catch (e) {
             // Corpus unavailable (e.g. offline with a cold cache): surface an
             // honest error rather than a false "This is not in my knowledge."
             debugPrint('AI: corpus verify error: $e');
             rethrow;
           }
-          if (refs.isEmpty) {
+          final refs = found.refs;
+          if (refs.isNotEmpty) {
+            final response = AskAIResponse(
+              verdict: 'verified',
+              type: found.isHadith ? 'hadith' : 'quran',
+              answer: found.isHadith
+                  ? _buildVerifiedHadithAnswer(refs)
+                  : _buildVerifiedAyahAnswer(refs),
+              citations: refs,
+              lang: lang,
+            );
+            await _storeCache(checked, raw, lang, response);
+            return response;
+          }
+          if (strict) {
             final response = AskAIResponse(
               verdict: 'unverified',
               type: asHadith ? 'hadith' : 'quran',
@@ -2350,17 +3121,7 @@ class AskImanAiService {
             await _storeCache(checked, raw, lang, response);
             return response;
           }
-          final response = AskAIResponse(
-            verdict: 'verified',
-            type: asHadith ? 'hadith' : 'quran',
-            answer: asHadith
-                ? _buildVerifiedHadithAnswer(refs)
-                : _buildVerifiedAyahAnswer(refs),
-            citations: refs,
-            lang: lang,
-          );
-          await _storeCache(checked, raw, lang, response);
-          return response;
+          // Not a quotation after all: answer it as a question below.
         }
 
         // 1) Everything else — questions, greetings, short phrases — is a single
@@ -2385,10 +3146,12 @@ class AskImanAiService {
         if (faq != null) {
           final faqText = _faqAnswer(faq, lang);
           if (faqText.isNotEmpty) {
+            final faqRefs = await _resolveFixedRefs(faq.refs, lang);
             final faqRes = AskAIResponse(
               verdict: 'answer',
               type: 'general_qna',
               answer: faqText,
+              citations: faqRefs,
               lang: lang,
             );
             if (fresh) {
@@ -2435,55 +3198,20 @@ class AskImanAiService {
           return refusal;
         }
         if (refs.isEmpty) {
-          // Plain path: no grounded sources attached.
-          onPhase?.call(AiPhase.thinking);
-          final anchor = followUp.isFollowUp
-              ? '\n\n(The user is following up on their earlier question: '
-                    '"${followUp.prior}".)'
-              : '';
-          final user = (lang == 'ur' || lang == 'ps')
-              ? '$raw$anchor\n\n(Answer in Urdu.)'
-              : '$raw$anchor';
-          String answer;
-          try {
-            answer = await _callGemini(
-              system: _qnaSystemFor(madhhab),
-              user: user,
-              turns: _buildContextTurns(history),
-              retries: 2,
-            );
-          } on _GeminiHttpError catch (e) {
-            if (e.status != 429 && e.status != 502 && e.status != 503) {
-              rethrow;
-            }
-            // The model is overloaded even after the bounded auto-retries and
-            // there are no grounded cards to fall back on. Reply calmly and
-            // keep the retry affordance instead of surfacing a raw error.
-            debugPrint(
-              'AI: plain-path Gemini busy after retries (${e.status}); '
-              'replying with fallback copy.',
-            );
-            return AskAIResponse(
-              verdict: 'refused',
-              type: 'general_qna',
-              answer: _modelUnavailableMessage(lang),
-              errorCode: 'ai_temporarily_busy',
-              lang: lang,
-            );
-          }
-          final response = AskAIResponse(
-            verdict: 'answer',
+          // No passage in the corpus supports an answer. The server refuses
+          // every answer that has no references, so asking the model here
+          // would only spend quota; give the honest reply directly, in the
+          // user's language.
+          final refusal = AskAIResponse(
+            verdict: 'unverified',
             type: 'general_qna',
-            answer: answer,
+            answer: _buildUnverifiedAnswer('none', lang),
             lang: lang,
           );
-          if (response.errorCode == null) {
-            await _recordUsage();
-            if (fresh) {
-              await _storeCache(_qnaIntent(madhhab), raw, lang, response);
-            }
+          if (fresh) {
+            await _storeCache(_qnaIntent(madhhab), raw, lang, refusal);
           }
-          return response;
+          return refusal;
         }
 
         // Sourced path: verdict/explanation from the model, citations assembled
@@ -2569,7 +3297,6 @@ class AskImanAiService {
     required String user,
     List<({String role, String text})>? turns,
     double temperature = 0.3,
-    int retries = 1,
   }) async {
     return _callModelServer({
       'mode': 'text',
@@ -3361,6 +4088,10 @@ class AskImanAiService {
           for (final h in ara)
             if (h['hadithnumber'] is int) h['hadithnumber'] as int: h,
         };
+        final engByNumber = <int, Map<String, dynamic>>{
+          for (final h in eng)
+            if (h['hadithnumber'] is int) h['hadithnumber'] as int: h,
+        };
 
         final hits = arabic
             ? await _findMatchesAsync(ara, 'text', input, _arMinScore, limit: 3)
@@ -3375,14 +4106,25 @@ class AskImanAiService {
         final best = hits.first;
         final num = best.item['hadithnumber'] as int?;
         final araHadith = num != null ? byNumber[num] : null;
+        // An Arabic match must still show the English translation (and the
+        // grade, which only the English edition carries).
+        final engHadith = arabic
+            ? (num != null ? engByNumber[num] : null)
+            : best.item;
         return [
           {
             'slug': book['slug'],
             'book': book['name'],
             'hadithNumber': num,
-            'arabic': (araHadith?['text'] as String?) ?? '',
-            'text': best.item['text'] ?? '',
-            'grade': (best.item['grade'] as String?) ?? '',
+            'arabic': arabic
+                ? (best.item['text'] as String? ?? '')
+                : ((araHadith?['text'] as String?) ?? ''),
+            'text': (engHadith?['text'] as String?) ?? '',
+            'matched': best.item['text'] ?? '',
+            'grade':
+                (engHadith?['grade'] as String?) ??
+                (best.item['grade'] as String?) ??
+                '',
             'score': best.score,
             'containment': best.containment,
           },
@@ -3400,7 +4142,9 @@ class AskImanAiService {
     if (entries.isEmpty) return const [];
 
     String keyOf(Map e) {
-      final t = normalizeForMatch((e['text'] as String?) ?? '');
+      final t = normalizeForMatch(
+        (e['matched'] as String?) ?? (e['text'] as String?) ?? '',
+      );
       return t.length <= 48 ? t : t.substring(0, 48);
     }
 
@@ -4038,12 +4782,12 @@ class AskImanAiService {
     final r = refs.first;
     final loc = r.hadithNumber != null ? 'Hadith ${r.hadithNumber}' : '';
     final header =
-        'Yes, this is a recorded narration. It appears in $r.book, $loc.'
+        'Yes, this is a recorded narration. It appears in ${r.book}, $loc.'
             .replaceAll(' ,', ',')
             .replaceAll(' .', '.');
     final lines = <String>[header.trim()];
     if (r.arabic.isNotEmpty) lines.add(r.arabic);
-    lines.add(r.text);
+    if (r.text.isNotEmpty && r.text != r.arabic) lines.add(r.text);
     if (r.grade != null && r.grade!.isNotEmpty) {
       lines.add('Authenticity note: ${r.grade}');
     }
@@ -4071,8 +4815,196 @@ class AskImanAiService {
       return 'میں اسے دستیاب ذرائع سے تصدیق نہیں کر سکتا۔ '
           'براہِ کرم کسی مستند ذریعے یا اہلِ علم سے مشورہ کریں۔';
     }
+    if (lang == 'roman') {
+      return 'Main is ki dastiyab zaraye se tasdeeq nahi kar sakta. Baraye '
+          'meherbani kisi mustanad zariye ya aalim se mashwara karein.';
+    }
     return english;
   }
+
+  /// The answer-language line added to the model's user message.
+  static String _answerLangInstruction(String lang, String question) {
+    switch (lang) {
+      case 'ur':
+      case 'ps':
+        return '(Answer in Urdu.)';
+      case 'roman':
+        return '(Answer in Roman Urdu, that is the Urdu language written in '
+            'English letters the way Pakistani users type it. Do not use Urdu '
+            'script and do not answer in English.)';
+      default:
+        return detectQueryLanguage(question) == 'en'
+            ? ''
+            : '(Answer in English.)';
+    }
+  }
+
+  static String answerLangInstructionForTest(String lang, String question) =>
+      _answerLangInstruction(lang, question);
+
+  static String _photoNoMatchMessage(String lang) {
+    if (lang == 'ur' || lang == 'ps') {
+      return 'تصویر کا متن کسی قرآنی آیت یا حدیث سے نہیں ملا، اور آپ کے سوال کے لیے بھی کوئی تصدیق شدہ حوالہ نہیں ملا۔ '
+          'براہِ کرم کسی مستند ذریعے یا اہلِ علم سے مشورہ کریں۔';
+    }
+    if (lang == 'roman') {
+      return 'Tasveer ka matn kisi Qurani ayat ya hadees se nahi mila, aur aap '
+          'ke sawal ke liye bhi koi tasdeeq shuda hawala nahi mila. Baraye '
+          'meherbani kisi mustanad zariye ya aalim se mashwara karein.';
+    }
+    return 'I could not match the text in your photo to any Quran or hadith '
+        'passage in my sources, and I found no verified source for your '
+        'question. Please consult a reliable source or a qualified scholar.';
+  }
+
+  /// Fixed reply to a greeting or a thank-you.
+  static String _greetingReply(String raw, String lang) {
+    final toks = _tokens(raw).toSet();
+    final urdu = lang == 'ur' || lang == 'ps';
+    final roman = lang == 'roman';
+    if (isAcknowledgementOnly(raw)) {
+      if (urdu) {
+        return 'وایاکم (آپ کو بھی)۔ قرآن، حدیث یا اسلامی عمل کے بارے میں کچھ اور پوچھنا ہو تو ضرور پوچھیں۔';
+      }
+      if (roman) {
+        return 'Wa iyyakum (aap ko bhi). Quran, hadees ya Islami amal ke bare '
+            'mein kuch aur poochna ho to zaroor poochein.';
+      }
+      return 'Wa iyyakum (and to you as well). Feel free to ask anything else '
+          'about the Quran, hadith or Islamic practice.';
+    }
+    final help = urdu
+        ? 'میں آپ کی کیا مدد کر سکتا ہوں؟ آپ قرآن، حدیث، نماز، روزہ، زکوٰۃ یا کسی بھی اسلامی موضوع کے بارے میں پوچھ سکتے ہیں۔'
+        : roman
+        ? 'Main aap ki kya madad kar sakta hoon? Aap Quran, hadees, namaz, roza, '
+              'zakat ya kisi bhi Islami mauzoo ke bare mein pooch sakte hain.'
+        : 'How can I help you today? You can ask about the Quran, hadith, '
+              'prayer, fasting, zakat or any other Islamic topic.';
+    if (toks.contains('eid') || toks.contains('عيد')) {
+      final head = urdu
+          ? 'عید مبارک! اللہ ہم سے اور آپ سے قبول فرمائے۔'
+          : roman
+          ? 'Eid Mubarak! Allah hum se aur aap se qabool farmaye.'
+          : 'Eid Mubarak! May Allah accept from us and from you.';
+      return '$head $help';
+    }
+    if (toks.contains('ramadan') || toks.contains('ramzan')) {
+      final head = urdu
+          ? 'رمضان مبارک! اللہ ہم سب کو اس کی برکتیں نصیب فرمائے۔'
+          : roman
+          ? 'Ramzan Mubarak! Allah hum sab ko is ki barkatein naseeb farmaye.'
+          : 'Ramadan Mubarak! May Allah grant us all its blessings.';
+      return '$head $help';
+    }
+    final salamGiven = toks.any(
+      (t) =>
+          t.startsWith('sala') ||
+          t.startsWith('assala') ||
+          t.startsWith('asala') ||
+          t.startsWith('assla') ||
+          t.startsWith('asla') ||
+          t.startsWith('alaik') ||
+          t.startsWith('alayk') ||
+          t.startsWith('walaik') ||
+          t == 'slm' ||
+          t.contains('سلام') ||
+          t.contains('عليكم'),
+    );
+    if (salamGiven) {
+      final head = urdu
+          ? 'وعلیکم السلام ورحمۃ اللہ۔'
+          : 'Wa alaikum assalam wa rahmatullah.';
+      return '$head $help';
+    }
+    final head = urdu ? 'السلام علیکم!' : 'Assalamu alaikum!';
+    return '$head $help';
+  }
+
+  static String greetingReplyForTest(String raw, String lang) =>
+      _greetingReply(raw, lang);
+
+  /// Builds citation cards for an offline answer's fixed evidence
+  /// ('quran:4:136', 'hadith:muslim:93'). Any id that cannot be found is
+  /// skipped; a corpus that cannot load gives no cards rather than an error.
+  static Future<List<AskAICitation>> _resolveFixedRefs(
+    List<String> ids,
+    String lang,
+  ) async {
+    if (ids.isEmpty) return const [];
+    final out = <AskAICitation>[];
+    try {
+      final needQuran = ids.any((id) => id.startsWith('quran:'));
+      final urdu = lang == 'ur' || lang == 'ps';
+      final ara = needQuran
+          ? await _loadQuran('ara')
+          : const <Map<String, dynamic>>[];
+      final trans = needQuran
+          ? await _loadQuran(urdu ? 'urd' : 'eng')
+          : const <Map<String, dynamic>>[];
+      final byNumber = <int, Map<String, dynamic>>{
+        for (final t in trans) t['number'] as int: t,
+      };
+      for (final id in ids) {
+        final parts = id.split(':');
+        if (parts.length != 3) continue;
+        if (parts[0] == 'quran') {
+          final surah = int.tryParse(parts[1]);
+          final ayah = int.tryParse(parts[2]);
+          for (final it in ara) {
+            if (it['surah']['number'] == surah && it['numberInSurah'] == ayah) {
+              out.add(_ayahCitation(it, byNumber));
+              break;
+            }
+          }
+        } else if (parts[0] == 'hadith') {
+          final slug = parts[1];
+          final number = int.tryParse(parts[2]);
+          final book = hadithBooks.firstWhere(
+            (b) => b['slug'] == slug,
+            orElse: () => const {},
+          );
+          if (book.isEmpty || number == null) continue;
+          final [eng, arabic] = await Future.wait([
+            _loadHadith(slug, 'eng'),
+            _loadHadith(slug, 'ara'),
+          ]);
+          Map<String, dynamic>? e;
+          for (final h in eng) {
+            if (h['hadithnumber'] == number) {
+              e = h;
+              break;
+            }
+          }
+          if (e == null) continue;
+          var ar = '';
+          for (final h in arabic) {
+            if (h['hadithnumber'] == number) {
+              ar = (h['text'] as String?) ?? '';
+              break;
+            }
+          }
+          out.add(
+            AskAICitation(
+              kind: 'hadith',
+              book: book['name']!,
+              hadithNumber: number,
+              arabic: ar,
+              text: (e['text'] as String?) ?? '',
+              grade: (e['grade'] as String?) ?? '',
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('AI: fixed references unavailable: $e');
+    }
+    return out;
+  }
+
+  static Future<List<AskAICitation>> resolveFixedRefsForTest(
+    List<String> ids, {
+    String lang = 'en',
+  }) => _resolveFixedRefs(ids, lang);
 
   /// Test-only access to the deterministic refusal wording.
   static String unverifiedAnswerForTest(String type, String lang) =>
@@ -4084,6 +5016,11 @@ class AskImanAiService {
     final kindLabel = kind == 'ayah'
         ? (urdu ? 'آیت' : 'ayah')
         : (urdu ? 'حدیث' : 'hadith');
+    if (lang == 'roman') {
+      return 'Mujhe bilkul wahi matn nahi mila, lekin sab se qareeb '
+          '${kind == 'ayah' ? 'ayat' : 'hadees'} yeh hai:\n\n$label\n\n'
+          'Poora matn neeche card mein parhein.';
+    }
     return urdu
         ? 'میں نے وہ بالکل مطابق نہیں پایا، لیکن سب سے قریب $kindLabel $label ہے۔\n\n'
               'نیچے کارڈ میں مکمل متن دیکھیں۔'
@@ -4148,6 +5085,8 @@ class AskImanAiService {
       '- Obey any "STAY ON THE ASKED SUBJECT" note in the user message: it is the topic the answer must address, especially for short follow-ups like "why?".\n'
       '- The FIRST sentence of "explanation" MUST include the exact label of at least one VERIFIED REFERENCES entry — copy the text shown inside "[1]" in the block. Never use a made-up or example label, and never mention any other source label.\n'
       '- Base every factual claim only on the passage text shown under VERIFIED REFERENCES. A reference label by itself is not evidence.\n'
+      '- Every sentence must state only what a numbered passage says, using the passage\'s own wording where possible, and should name that passage\'s label. Do not add conclusions, generalisations, rulings, or claims about scholarly agreement or disagreement that the passages do not state.\n'
+      '- Write "verdict" and "explanation" in the answer language named in the user message (English when none is named).\n'
       '- If the question is procedural ("how to..."), every sentence of the explanation MUST be a separate numbered step starting with "1. ", "2. ", "3. ", etc., separated by \\n. Do not write unnumbered prose.\n'
       '- For fiqh, rulings, or procedural worship questions, end the explanation with: "Consult a qualified scholar/imam for guidance specific to your situation."\n'
       '- If an Islamic question is mixed with an out-of-scope request, answer ONLY the Islamic part in JSON and briefly decline the rest inside the explanation.\n'

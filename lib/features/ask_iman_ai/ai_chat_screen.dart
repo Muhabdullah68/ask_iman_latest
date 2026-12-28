@@ -132,7 +132,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
 
-  late String _lang;
+  /// Answer language: 'auto' follows each message; 'en', 'ur' and 'roman'
+  /// force that language.
+  String _lang = 'auto';
+
+  /// Used by 'auto' when a message has no clear language (e.g. pure Arabic).
+  late String _fallbackLang;
 
   /// Selected school of thought for AI answers ('none' | 'hanafi' | 'shafi' |
   /// 'maliki' | 'hanbali'); persisted device-side by the service.
@@ -170,7 +175,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   void initState() {
     super.initState();
-    _lang = (widget.initialLang == 'ur' || widget.initialLang == 'ps')
+    _fallbackLang = (widget.initialLang == 'ur' || widget.initialLang == 'ps')
         ? widget.initialLang!
         : 'en';
     _loadHistory();
@@ -378,7 +383,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       try {
         await tts.awaitSpeakCompletion(true);
       } catch (_) {}
-      final requested = AskImanAiService.ttsLocaleForLang(_lang);
+      // Read the answer in the language it is written in.
+      final requested = AskImanAiService.ttsLocaleForLang(
+        detectQueryLanguage(message.text) == 'ur' ? 'ur' : 'en',
+      );
       final available = await tts.isLanguageAvailable(requested) == true;
       await tts.setLanguage(available ? requested : 'en-US');
       await tts.setSpeechRate(0.48);
@@ -673,6 +681,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final resp = await AskImanAiService.ask(
         text: effectiveText,
         lang: _lang,
+        fallbackLang: _fallbackLang,
         madhhab: _madhhab,
         ocrText: ocrText,
         // Live progress: the typing row switches between read/corpus/verify/
@@ -1020,7 +1029,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
     String? words;
     try {
       words = await AskImanAiService.transcribe(
-        preferredLocale: _lang == 'ur' ? 'ur-PK' : 'en-US',
+        preferredLocale:
+            (_lang == 'ur' ||
+                _lang == 'roman' ||
+                (_lang == 'auto' && _fallbackLang == 'ur'))
+            ? 'ur-PK'
+            : 'en-US',
       );
     } catch (e) {
       // Belt-and-suspenders: transcribe() already swallows errors, but a
@@ -1060,19 +1074,34 @@ class _AiChatScreenState extends State<AiChatScreen> {
               size: 20,
             ),
           ),
-          TextButton(
-            onPressed: () =>
-                setState(() => _lang = _lang == 'ur' ? 'en' : 'ur'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.gold,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: Text(
-              _lang == 'ur' ? 'اردو' : 'EN',
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
+          Tooltip(
+            message: 'Answer language',
+            child: TextButton(
+              // Auto → English → Urdu → Roman Urdu → Auto.
+              onPressed: () => setState(
+                () => _lang = switch (_lang) {
+                  'auto' => 'en',
+                  'en' => 'ur',
+                  'ur' => 'roman',
+                  _ => 'auto',
+                },
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.gold,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                switch (_lang) {
+                  'en' => 'EN',
+                  'ur' => 'اردو',
+                  'roman' => 'Roman',
+                  _ => 'Auto',
+                },
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
