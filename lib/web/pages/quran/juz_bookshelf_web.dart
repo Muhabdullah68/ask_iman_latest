@@ -39,7 +39,9 @@ class JuzBookshelf extends StatelessWidget {
       builder: (context, constraints) {
         // Below 420px two columns left each tile around 127px, which is too
         // narrow for the cover's two chip rows, so phones get a single column.
-        final cols = constraints.maxWidth >= 1080
+        final cols = constraints.maxWidth >= 1180
+            ? 6
+            : constraints.maxWidth >= 1000
             ? 5
             : constraints.maxWidth >= 820
             ? 4
@@ -63,7 +65,8 @@ class JuzBookshelf extends StatelessWidget {
                 for (var i = 0; i < 30; i++)
                   SizedBox(
                     width: tileWidth,
-                    height: tileWidth / 0.58,
+                    // Was width / 0.58: desktop covers were ~400px tall.
+                    height: tileWidth / 0.85,
                     child: _JuzBook(
                       juzNum: i + 1,
                       onTap: () => onSelectJuz(
@@ -211,7 +214,8 @@ class _JuzBook extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontFamily: FigmaTokens.fontFamilyArabicSerif,
+                                      fontFamily:
+                                          FigmaTokens.fontFamilyArabicSerif,
                                       fontSize: 11,
                                       height: 1.2,
                                       color: FigmaTokens.accentGoldLight,
@@ -289,7 +293,9 @@ class _JuzBook extends StatelessWidget {
                                       fontFamily: FigmaTokens.fontFamilyUiSans,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white.withValues(alpha: 0.75),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.75,
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -50,12 +50,13 @@ int juzStartSurah(int n) => juzStartAyat[n - 1].$1;
 /// The ayah at which juz [n] begins.
 int juzStartAyah(int n) => juzStartAyat[n - 1].$2;
 
-/// Surah numbers recited in juz [n] (from its start surah up to, but not
-/// including, the start surah of the next juz — or 114 at the end).
+/// Surah numbers recited in juz [n], from its start surah to the surah of its
+/// last ayah. (It used to stop at the surah before the next juz's start
+/// surah, which gave juz 2 and 3 no surahs at all and left surah 4 out of
+/// juz 4.)
 List<int> surahsInJuz(int n) {
-  final start = juzStartSurah(n);
-  final end = n < juzStartAyat.length ? juzStartSurah(n + 1) - 1 : 114;
-  return List.generate(end - start + 1, (i) => start + i);
+  final r = juzRange(n);
+  return List.generate(r.endSurah - r.startSurah + 1, (i) => r.startSurah + i);
 }
 
 /// A contiguous (surah, ayah) span used to clamp the reader to one juz.
@@ -64,12 +65,21 @@ List<int> surahsInJuz(int n) {
 /// too, so a juz that ends mid-surah does not leak into the next juz.
 typedef JuzRange = ({int startSurah, int startAyah, int endSurah, int endAyah});
 
-/// The inclusive ayah span of juz [n], derived from the next juz's start
-/// (the last juz runs to the end of An-Naba, 114:6).
+/// The inclusive ayah span of juz [n]: it ends on the ayah just before the
+/// next juz starts (the last juz runs to the end of An-Nas, 114:6). The end
+/// used to be the next juz's first ayah itself.
 JuzRange juzRange(int n) {
   final start = juzStartAyat[n - 1];
   final isLast = n >= juzStartAyat.length;
-  final end = isLast ? (114, 6) : juzStartAyat[n];
+  final (int, int) end;
+  if (isLast) {
+    end = (114, 6);
+  } else {
+    final next = juzStartAyat[n];
+    end = next.$2 > 1
+        ? (next.$1, next.$2 - 1)
+        : (next.$1 - 1, _ayahCountOf(next.$1 - 1));
+  }
   return (
     startSurah: start.$1,
     startAyah: start.$2,

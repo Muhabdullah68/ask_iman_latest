@@ -632,11 +632,17 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                                   _selectedTafsirScholar = v;
                                   _expandedTafsirCard = v;
                                 }),
-                                onFontDecrease: () => context
-                                    .read<TextScaleController>()
-                                    .step(-1),
-                                onFontIncrease: () =>
-                                    context.read<TextScaleController>().step(1),
+                                // Tafsir A-/A+ resize the reading text only
+                                // (they used to scale the whole site, the
+                                // toolbar included).
+                                onFontDecrease: () {
+                                  final p = QuranReaderPrefs.instance;
+                                  p.setTranslationStep(p.translationStep - 1);
+                                },
+                                onFontIncrease: () {
+                                  final p = QuranReaderPrefs.instance;
+                                  p.setTranslationStep(p.translationStep + 1);
+                                },
                                 isBookmarked: _isBookmarked,
                                 onToggleBookmark: _toggleBookmark,
                                 onOpenPdf: (context, s) =>
@@ -1883,10 +1889,12 @@ class _ControlBar extends StatelessWidget {
               onTap: onFontIncrease,
             ),
             _IconAction(
-              icon: Icons.bookmark_border_rounded,
-              label: 'Bookmark',
-              accent: false,
-              onTap: () {},
+              icon: isBookmarked
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_border_rounded,
+              label: isBookmarked ? 'Bookmarked' : 'Bookmark',
+              accent: isBookmarked,
+              onTap: onToggleBookmark,
             ),
           ] else ...[
             _IconAction(
@@ -2355,9 +2363,7 @@ class _TafsirSourceDropdown extends StatelessWidget {
   final ValueChanged<int> onChanged;
   const _TafsirSourceDropdown({required this.source, required this.onChanged});
 
-  static final _sources = [
-    for (final b in TafseerService.books) b.shortName,
-  ];
+  static final _sources = [for (final b in TafseerService.books) b.shortName];
 
   @override
   Widget build(BuildContext context) {
@@ -4797,8 +4803,11 @@ class _ExplanationBody extends StatefulWidget {
 class _ExplanationBodyState extends State<_ExplanationBody> {
   late Future<(TafseerEntry, TafseerEntry)?> _future;
 
-  TafseerBook get _book => TafseerService
-      .books[widget.scholarIndex.clamp(0, TafseerService.books.length - 1)];
+  TafseerBook get _book =>
+      TafseerService.books[widget.scholarIndex.clamp(
+        0,
+        TafseerService.books.length - 1,
+      )];
   TafseerEdition get _edition => _book.editionFor(preferUrdu: widget.urdu);
 
   @override
@@ -5065,7 +5074,10 @@ class _TarjumaVerseCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              // Translation 5 : Arabic 4. It was 1 : 3, which squeezed the
+              // translation into a quarter-width column on desktop.
               Expanded(
+                flex: 5,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: TranslationText(
@@ -5084,7 +5096,7 @@ class _TarjumaVerseCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                flex: 3,
+                flex: 4,
                 child: _ArabicRightColumn(
                   arabic: arabic,
                   ayahNum: ayahNum,
@@ -5350,7 +5362,7 @@ class _RefPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        'Al-$surahName: $ayahNum',
+        '$surahName: $ayahNum',
         style: TextStyle(
           fontFamily: FigmaTokens.fontFamilyUiSans,
           fontSize: 12,

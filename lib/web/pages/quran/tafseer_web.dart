@@ -7,6 +7,7 @@
 // loading live in TafseerService, shared with the mobile app.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import '../../data/quran_reader_prefs.dart';
 import 'dart:async';
 import '../../../features/quran/data/kfgqpc_text.dart';
 
@@ -571,10 +572,10 @@ class _TafseerList extends StatelessWidget {
 
   String _juzLabel(int n) {
     final meta = SurahsData.surahs[juzStartSurah(n) - 1];
-    final end = n < juzStartAyat.length ? juzStartSurah(n + 1) - 1 : 114;
-    final endMeta = SurahsData.surahs[end - 1];
-    return '${meta['arabic']} · starts ${juzStartSurah(n)}:${juzStartAyah(n)}'
-        ' · through ${endMeta['name']}';
+    final r = juzRange(n);
+    final endMeta = SurahsData.surahs[r.endSurah - 1];
+    return '${meta['arabic']} · ${r.startSurah}:${r.startAyah}'
+        '–${r.endSurah}:${r.endAyah} · through ${endMeta['name']}';
   }
 }
 
@@ -887,7 +888,8 @@ class _TafseerParagraphsState extends State<TafseerParagraphs> {
     final spans = <InlineSpan>[];
     var last = 0;
     for (final m in _arabicRun.allMatches(text)) {
-      if (m.start > last) spans.add(TextSpan(text: text.substring(last, m.start)));
+      if (m.start > last)
+        spans.add(TextSpan(text: text.substring(last, m.start)));
       spans.add(
         TextSpan(
           text: m[0],
@@ -904,7 +906,14 @@ class _TafseerParagraphsState extends State<TafseerParagraphs> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: QuranReaderPrefs.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
+    // Follows the reader's text size (the A-/A+ buttons).
+    final k = QuranReaderPrefs.instance.translationScale;
     final edition = widget.edition;
     final rtl = edition.isRtl;
     final urdu = edition.lang == TafseerLang.urdu;
@@ -916,7 +925,7 @@ class _TafseerParagraphsState extends State<TafseerParagraphs> {
     final base = TextStyle(
       fontFamily: family,
       fontFamilyFallback: urdu ? const ['NotoNastaliq'] : null,
-      fontSize: rtl ? 18 : 15,
+      fontSize: (rtl ? 18 : 15) * k,
       height: urdu ? 2.2 : (rtl ? 1.95 : 1.8),
       color: widget.color,
     );
@@ -941,7 +950,7 @@ class _TafseerParagraphsState extends State<TafseerParagraphs> {
                     style: base.copyWith(
                       fontWeight: FontWeight.w800,
                       color: widget.headingColor,
-                      fontSize: rtl ? 19 : 16,
+                      fontSize: (rtl ? 19 : 16) * k,
                     ),
                   )
                 : rtl
