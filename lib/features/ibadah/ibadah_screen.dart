@@ -1338,44 +1338,11 @@ class _IbadahScreenState extends State<IbadahScreen> {
 
   // Helpers for calendar grid
 
-  int _hijriDaysInMonth(int month, int year) {
-    // Standard rule: odd months = 30 days, even months = 29 days
-    // Month 12 in a leap year = 30 days
-    if (month % 2 == 1) return 30;
-    if (month == 12 && _isHijriLeapYear(year)) return 30;
-    return 29;
-  }
+  int _hijriDaysInMonth(int month, int year) =>
+      HijriDate.daysInMonth(month, year);
 
-  bool _isHijriLeapYear(int year) {
-    // 11 leap years in a 30-year cycle
-    final r = year % 30;
-    return [2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29].contains(r);
-  }
-
-  DateTime _hijriToGregorian(int day, int month, int year) {
-    // Convert Hijri to JDN then to DateTime
-    final n =
-        day +
-        (29.5001 * (month - 1)).ceil() +
-        (year - 1) * 354 +
-        (3 + 11 * year) ~/ 30 +
-        1948440 -
-        385;
-    final jd = n.toDouble();
-
-    // JDN to Gregorian
-    var z = jd.floor();
-    final a = ((z - 1867216.25) / 36524.25).floor();
-    z += 1 + a - (a ~/ 4);
-    final b = z + 1524;
-    final c = ((b - 122.1) / 365.25).floor();
-    final d = (365.25 * c).floor();
-    final e = ((b - d) / 30.6001).floor();
-    final dd = b - d - (30.6001 * e).floor();
-    final mm = e < 14 ? e - 1 : e - 13;
-    final yy = mm > 2 ? c - 4716 : c - 4715;
-    return DateTime(yy, mm, dd);
-  }
+  DateTime _hijriToGregorian(int day, int month, int year) =>
+      HijriDate.toGregorian(day, month, year);
 
   // ══════════════════════════════════════════════════════════════════════════
   // 4. Quick Tools (Qiblah + Tasbeeh only)
@@ -1663,8 +1630,8 @@ class _IbadahScreenState extends State<IbadahScreen> {
               label: 'Prayer Reminders',
               value: _svc.notifEnabled
                   ? (_svc.reminderMinutes == 0
-                      ? 'At prayer time'
-                      : '${_svc.reminderMinutes} min before')
+                        ? 'At prayer time'
+                        : '${_svc.reminderMinutes} min before')
                   : 'Off',
               onTap: () => _showNotifSettings(context),
             ),

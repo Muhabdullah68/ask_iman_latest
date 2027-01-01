@@ -1250,7 +1250,13 @@ class _UpcomingEventsWidget extends StatelessWidget {
             ...visible.asMap().entries.map((entry) {
               final o = entry.value;
               final greg = o['gregDate'] as DateTime;
-              final diffDays = greg.difference(now).inDays;
+              // Whole calendar days (the time of day made tomorrow read
+              // "Today" in the afternoon).
+              final diffDays = DateTime.utc(
+                greg.year,
+                greg.month,
+                greg.day,
+              ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
               final daysText = diffDays > 0
                   ? '$diffDays days away'
                   : diffDays == 0
@@ -1286,6 +1292,18 @@ class _UpcomingEventsWidget extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          Text(
+            'Dates are calculated (Umm al-Qura style) and may differ by a day '
+            'from local moon sighting. Follow your local announcement for '
+            'Ramadan and the Eids.',
+            style: TextStyle(
+              fontFamily: FigmaTokens.fontFamilyUiSans,
+              fontSize: 12,
+              height: 1.5,
+              color: figma.textMuted,
+            ),
+          ),
         ],
       ),
     );
@@ -1444,6 +1462,7 @@ class _EventCardText extends StatelessWidget {
     );
   }
 }
+
 String _occasionIcon(String name) {
   if (name.contains('New Year')) return '\u{1F319}';
   if (name.contains('Ashura')) return '\u{1F54C}';
@@ -1669,38 +1688,11 @@ class _PrayerRow extends StatelessWidget {
 // HIJRI ↔ GREGORIAN HELPERS (duplicated from IbadahScreen)
 // ══════════════════════════════════════════════════════════════════════════════
 
-int _hijriDaysInMonth(int month, int year) {
-  if (month % 2 == 1) return 30;
-  if (month == 12 && _isHijriLeapYear(year)) return 30;
-  return 29;
-}
+int _hijriDaysInMonth(int month, int year) =>
+    HijriDate.daysInMonth(month, year);
 
-bool _isHijriLeapYear(int year) {
-  final r = year % 30;
-  return [2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29].contains(r);
-}
-
-DateTime _hijriToGregorian(int day, int month, int year) {
-  final n =
-      day +
-      (29.5001 * (month - 1)).ceil() +
-      (year - 1) * 354 +
-      (3 + 11 * year) ~/ 30 +
-      1948440 -
-      385;
-  final jd = n.toDouble();
-  var z = jd.floor();
-  final a = ((z - 1867216.25) / 36524.25).floor();
-  z += 1 + a - (a ~/ 4);
-  final b = z + 1524;
-  final c = ((b - 122.1) / 365.25).floor();
-  final d = (365.25 * c).floor();
-  final e = ((b - d) / 30.6001).floor();
-  final dd = b - d - (30.6001 * e).floor();
-  final mm = e < 14 ? e - 1 : e - 13;
-  final yy = mm > 2 ? c - 4716 : c - 4715;
-  return DateTime(yy, mm, dd);
-}
+DateTime _hijriToGregorian(int day, int month, int year) =>
+    HijriDate.toGregorian(day, month, year);
 
 // ══════════════════════════════════════════════════════════════════════════════
 // TASBEEH DEEP-LINK PAGE (kept for route compatibility)

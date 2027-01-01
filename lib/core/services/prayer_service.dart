@@ -126,6 +126,59 @@ class HijriDate {
   /// Today's Hijri date
   static HijriDate get today => fromGregorian(DateTime.now());
 
+  /// The Gregorian date of a Hijri date, as the exact inverse of
+  /// [fromGregorian] (the two always agree). The estimate from the mean month
+  /// length is corrected by converting back until it lands on the same day.
+  static DateTime toGregorian(int day, int month, int year) {
+    // 1 Muharram 1 AH = 16 July 622 (Julian) = JD 1948439.5.
+    final estimateJd =
+        1948439.5 +
+        (year - 1) * 354.36667 +
+        (month - 1) * 29.530589 +
+        (day - 1);
+    var g = _jdToDate(estimateJd);
+    final target = year * 400 + month * 31 + day;
+    for (var i = 0; i < 40; i++) {
+      final h = fromGregorian(g);
+      final cur = h.year * 400 + h.month * 31 + h.day;
+      if (cur == target) return g;
+      // A short month (29 days) never contains day 30: return the last day.
+      if (h.year == year && h.month == month && day > h.day && i > 0) {
+        final next = fromGregorian(g.add(const Duration(days: 1)));
+        if (next.month != month) return g;
+      }
+      g = DateTime(g.year, g.month, g.day + (cur < target ? 1 : -1));
+    }
+    return g;
+  }
+
+  /// Days in a Hijri month (29 or 30), consistent with [toGregorian].
+  static int daysInMonth(int month, int year) {
+    final first = toGregorian(1, month, year);
+    final nextFirst = month == 12
+        ? toGregorian(1, 1, year + 1)
+        : toGregorian(1, month + 1, year);
+    return DateTime.utc(
+      nextFirst.year,
+      nextFirst.month,
+      nextFirst.day,
+    ).difference(DateTime.utc(first.year, first.month, first.day)).inDays;
+  }
+
+  static DateTime _jdToDate(double jd) {
+    var z = (jd + 0.5).floor();
+    final a = ((z - 1867216.25) / 36524.25).floor();
+    z += 1 + a - (a ~/ 4);
+    final b = z + 1524;
+    final c = ((b - 122.1) / 365.25).floor();
+    final d = (365.25 * c).floor();
+    final e = ((b - d) / 30.6001).floor();
+    final dd = b - d - (30.6001 * e).floor();
+    final mm = e < 14 ? e - 1 : e - 13;
+    final yy = mm > 2 ? c - 4716 : c - 4715;
+    return DateTime(yy, mm, dd);
+  }
+
   /// Special Islamic occasions for the current Hijri year
   /// Returns a list of {name, hijriDate, gregorianDate?}
   static List<Map<String, dynamic>> islamicOccasions(int hijriYear) {
@@ -320,6 +373,28 @@ class PrayerService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Use a chosen place instead of the device location (for example when
+  /// the browser blocks location access). Saved like a real fix.
+  void setManualLocation(double latitude, double longitude) {
+    _position = Position(
+      latitude: latitude,
+      longitude: longitude,
+      timestamp: DateTime.now(),
+      accuracy: 0,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+    _error = null;
+    unawaited(_prefs?.setDouble(_prefLat, latitude));
+    unawaited(_prefs?.setDouble(_prefLng, longitude));
+    _calculatePrayerTimes();
+    notifyListeners();
+  }
+
   void setCalculationMethod(String name) {
     if (kCalculationMethods.containsKey(name) && _calcMethodName != name) {
       _calcMethodName = name;
@@ -376,8 +451,7 @@ class PrayerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> testAzanPreview() =>
-      AzanPlaybackController.instance.preview();
+  Future<void> testAzanPreview() => AzanPlaybackController.instance.preview();
 
   /// Silences an Azan that is sounding now. Pending Azans stay scheduled.
   Future<void> stopAzan() async {
@@ -539,8 +613,10 @@ class PrayerService extends ChangeNotifier {
 
   Future<void> _enableAndSchedule() async {
     if (kIsWeb || _notifPlugin == null) return;
-    final android = _notifPlugin!.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _notifPlugin!
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android != null) {
       try {
         final granted = await NotificationService.requestPermission();
@@ -635,12 +711,7 @@ class PrayerService extends ChangeNotifier {
           nextName = name;
           nextId = id;
         }
-        await _scheduleOne(
-          id: id,
-          name: name,
-          fire: fire,
-          details: details,
-        );
+        await _scheduleOne(id: id, name: name, fire: fire, details: details);
       }
     }
 
@@ -667,7 +738,8 @@ class PrayerService extends ChangeNotifier {
         : 'Allahu Akbar. $name begins in $_reminderMins minutes.';
     final payload = 'azan|$id|$name';
     final scheduled = tz.TZDateTime.from(fire, tz.local);
-    Future<void> schedule(AndroidScheduleMode mode) => _notifPlugin!.zonedSchedule(
+    Future<void> schedule(AndroidScheduleMode mode) =>
+        _notifPlugin!.zonedSchedule(
           id,
           '$name Azan',
           body,
