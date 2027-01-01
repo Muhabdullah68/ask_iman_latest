@@ -651,9 +651,10 @@ class _HeroSection extends StatelessWidget {
               onTap: () => context.go(WebRoutes.quran),
               icon: Icons.arrow_forward_rounded,
             ),
+            // There is no promo video: the second button opens Ask AI.
             _heroWatchCta(
-              label: 'Watch Video',
-              onTap: () => context.go(WebRoutes.about),
+              label: 'Ask Iman AI',
+              onTap: () => context.go(WebRoutes.askAi),
             ),
           ],
         ),
@@ -776,24 +777,23 @@ class _HeroSection extends StatelessWidget {
   }
 
   // ── Trusted avatars row: 5 photos + 2-line label ────────────────────────
+  /// Trust line: what the content is built on (no stock photos or
+  /// unverifiable user counts).
   Widget _trustedAvatarsRow() {
-    const avatarSeedCount = 5;
-    const bgPalette = [
-      Color(0xFF0F5132),
-      Color(0xFFC9A24C),
-      Color(0xFF1A7A4B),
-      Color(0xFF8A6A20),
-      Color(0xFF165C3B),
+    const badges = [
+      (icon: Icons.menu_book_rounded, bg: Color(0xFF0F5132)),
+      (icon: Icons.auto_stories_rounded, bg: Color(0xFFC9A24C)),
+      (icon: Icons.verified_rounded, bg: Color(0xFF1A7A4B)),
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          width: 150,
+          width: 92,
           height: 44,
           child: Stack(
             children: [
-              for (var i = 0; i < avatarSeedCount; i++)
+              for (var i = 0; i < badges.length; i++)
                 Positioned(
                   left: i * 24.5,
                   top: 2,
@@ -802,6 +802,7 @@ class _HeroSection extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
+                      color: badges[i].bg,
                       border: Border.all(color: Colors.white, width: 2),
                       boxShadow: const [
                         BoxShadow(
@@ -811,20 +812,7 @@ class _HeroSection extends StatelessWidget {
                         ),
                       ],
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.network(
-                      'https://picsum.photos/seed/askiman${i + 101}/120',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: bgPalette[i],
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
+                    child: Icon(badges[i].icon, color: Colors.white, size: 18),
                   ),
                 ),
             ],
@@ -833,7 +821,7 @@ class _HeroSection extends StatelessWidget {
         const SizedBox(width: 16),
         const Expanded(
           child: Text(
-            'Trusted by thousands\nof seekers worldwide',
+            'The Quran and six authentic Hadith\ncollections, free for everyone',
             style: TextStyle(
               fontFamily: _E.fontUiSans,
               fontSize: 12.5,
@@ -944,7 +932,7 @@ Widget _heroWatchCta({required String label, required VoidCallback onTap}) {
                     ],
                   ),
                   child: Icon(
-                    Icons.play_arrow_rounded,
+                    Icons.auto_awesome_rounded,
                     color: Colors.white,
                     size: tight ? 17 : 20,
                   ),
@@ -1078,10 +1066,10 @@ class _PlatformSection extends StatelessWidget {
     _TileSpec(
       icon: Icons.smartphone_rounded,
       title: 'Our App',
-      subtitle: 'Access Ask Iman on\nyour mobile device',
+      subtitle: 'Android and iOS apps\ncoming soon',
       bg: Color(0xFFF4E8CB),
       color: _E.accentGold,
-      route: '/coming-soon',
+      route: WebRoutes.help,
     ),
   ];
 
@@ -1800,7 +1788,7 @@ class _ToolsSection extends StatelessWidget {
       sub: 'Find the accurate Qibla\ndirection, anywhere.',
       bg: Color(0xFFE3EFE7),
       color: _E.accentMintDeep,
-      route: '/coming-soon',
+      route: WebRoutes.qibla,
     ),
     (
       icon: Icons.mosque_outlined,
@@ -1808,7 +1796,7 @@ class _ToolsSection extends StatelessWidget {
       sub: 'Get accurate prayer times\nfor your location.',
       bg: Color(0xFFF7EDD6),
       color: _E.platformGold,
-      route: '/coming-soon',
+      route: WebRoutes.prayerTimes,
     ),
   ];
 
@@ -2139,7 +2127,7 @@ class _AppBannerSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         const Text(
-          'Access all features on the go.\nAvailable now on Android and iOS.',
+          'Access all features on the go.\nComing soon to Android and iOS.',
           style: TextStyle(
             fontFamily: _E.fontUiSans,
             fontSize: 15,
@@ -2159,15 +2147,15 @@ class _AppBannerSection extends StatelessWidget {
       children: [
         _storeBadge(
           icon: Icons.apple_rounded,
-          title: 'Download on the',
+          title: 'Coming soon to the',
           subtitle: 'App Store',
-          onTap: () => context.go('/coming-soon'),
+          onTap: null,
         ),
         _storeBadge(
           icon: Icons.play_circle_fill_rounded,
-          title: 'GET IT ON',
+          title: 'Coming soon to',
           subtitle: 'Google Play',
-          onTap: () => context.go('/coming-soon'),
+          onTap: null,
         ),
       ],
     );
@@ -2177,7 +2165,7 @@ class _AppBannerSection extends StatelessWidget {
     required IconData icon,
     required String title,
     required String subtitle,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return Material(
       color: Colors.black.withValues(alpha: 0.75),

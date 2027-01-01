@@ -67,7 +67,7 @@ class ScrollReveal extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 500),
+    this.duration = const Duration(milliseconds: 380),
     this.slideOffset = const Offset(0, 30),
     this.autoStart = false,
     this.scrollTriggered = false,
@@ -105,7 +105,8 @@ class _ScrollRevealState extends State<ScrollReveal>
         if (!_hasAnimated) {
           // Safety net: never leave content stuck at zero opacity, even if no
           // scroll activity is ever observed.
-          _delayTimer = Timer(const Duration(milliseconds: 1200), () {
+          // 500ms (was 1200ms): sections stayed blank too long on navigation.
+          _delayTimer = Timer(const Duration(milliseconds: 500), () {
             if (mounted) _startReveal();
           });
         }
