@@ -94,7 +94,7 @@ class _CharityWebPageState extends State<CharityWebPage> {
         final causes = snap.data ?? const <CharityCause>[];
         return WebPageScaffold(
           backgroundColor: _cream,
-          maxWidth: 1180,
+          maxWidth: webRailWidth(context),
           top: _Hero(
             causes: snap.hasData ? causes : null,
             onDonate: () =>
@@ -273,7 +273,7 @@ class _Hero extends StatelessWidget {
           ),
           const Positioned.fill(child: NoorParticles(count: 18)),
           WebContentRail(
-            maxWidth: 1180,
+            maxWidth: webRailWidth(context),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: wide ? 72 : 44),
               child: wide

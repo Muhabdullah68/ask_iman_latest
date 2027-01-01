@@ -101,17 +101,31 @@ class _QuranPageState extends State<QuranPage> {
                     constraints: BoxConstraints(
                       minHeight: constraints.maxHeight,
                     ),
+                    // Content, then the footer: on short pages the footer
+                    // sits at the bottom of the window.
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _ExplorerHeader(current: _tabIndex, onSelect: _select),
-                        const SizedBox(height: 24),
-                        WebContentRail(
-                          child: _pane(_tabIndex)
-                              .animate(key: ValueKey<int>(_tabIndex))
-                              .fadeIn(duration: 300.ms, curve: Curves.easeOut),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _ExplorerHeader(
+                              current: _tabIndex,
+                              onSelect: _select,
+                            ),
+                            const SizedBox(height: 24),
+                            WebContentRail(
+                              child: _pane(_tabIndex)
+                                  .animate(key: ValueKey<int>(_tabIndex))
+                                  .fadeIn(
+                                    duration: 180.ms,
+                                    curve: Curves.easeOut,
+                                  ),
+                            ),
+                            const SizedBox(height: 56),
+                          ],
                         ),
-                        const SizedBox(height: 56),
                         const WebFooter(),
                       ],
                     ),
@@ -310,7 +324,7 @@ class _ExplorerHeader extends StatelessWidget {
                 Expanded(child: title),
                 const SizedBox(width: 10),
                 if (wideSearch)
-                  const SizedBox(width: 280, child: _HeaderSearchField())
+                  const _HeaderSearchField()
                 else
                   iconAction(
                     Icons.search_rounded,
@@ -345,10 +359,18 @@ class _HeaderSearchField extends StatefulWidget {
 
 class _HeaderSearchFieldState extends State<_HeaderSearchField> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -363,8 +385,19 @@ class _HeaderSearchFieldState extends State<_HeaderSearchField> {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.of(context).disableAnimations;
+    return AnimatedContainer(
+      duration: still ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      width: _focus.hasFocus ? 340 : 260,
+      child: _field(),
+    );
+  }
+
+  Widget _field() {
     return TextField(
       controller: _controller,
+      focusNode: _focus,
       onSubmitted: (_) => _submit(),
       textInputAction: TextInputAction.search,
       style: const TextStyle(
@@ -415,22 +448,50 @@ class _StudyTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.of(context).disableAnimations;
+    const n = 3;
     // IntrinsicHeight: equal-height tabs inside the page's scroll view,
-    // which gives the row unbounded height.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < WebQuranTab.values.length; i++)
-            Expanded(
-              child: _StudyTab(
-                tab: WebQuranTab.values[i],
-                selected: i == current,
-                onTap: () => onSelect(i),
+    // which gives the row unbounded height. One gold indicator glides under
+    // the selected tab (200ms, none under reduced motion).
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth / n;
+        return Stack(
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < WebQuranTab.values.length; i++)
+                    Expanded(
+                      child: _StudyTab(
+                        tab: WebQuranTab.values[i],
+                        selected: i == current,
+                        onTap: () => onSelect(i),
+                      ),
+                    ),
+                ],
               ),
             ),
-        ],
-      ),
+            AnimatedPositioned(
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              left: w * current + 12,
+              width: w - 24,
+              bottom: 0,
+              height: 3,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _qGold,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -475,11 +536,8 @@ class _StudyTab extends StatelessWidget {
               color: selected
                   ? _qDeepGreen.withValues(alpha: 0.06)
                   : Colors.transparent,
-              border: Border(
-                bottom: BorderSide(
-                  color: selected ? _qGold : Colors.transparent,
-                  width: 3,
-                ),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(10),
               ),
             ),
             child: Flex(

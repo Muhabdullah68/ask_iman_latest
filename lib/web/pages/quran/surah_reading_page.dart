@@ -32,6 +32,7 @@
 import 'dart:async';
 import '../../../features/quran/data/kfgqpc_text.dart';
 import '../../data/quran_reader_prefs.dart';
+import '../../widgets/number_badge.dart';
 import '../../widgets/translation_text.dart';
 import 'dart:math' as math;
 
@@ -578,127 +579,139 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 48),
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 18),
-                            ScrollReveal(
-                              delay: const Duration(milliseconds: 30),
-                              child: _BreadcrumbRow(surah: n),
-                            ),
-                            const SizedBox(height: 18),
-                            ScrollReveal(
-                              delay: const Duration(milliseconds: 70),
-                              child: _EditorialHero(surah: n, meta: meta),
-                            ),
-                            const SizedBox(height: 22),
-                            ScrollReveal(
-                              delay: const Duration(milliseconds: 110),
-                              child: _ModeTabBar(
-                                current: _tabIndex,
-                                onSelect: _selectTab,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            ScrollReveal(
-                              delay: const Duration(milliseconds: 150),
-                              child: _ControlBar(
-                                surah: n,
-                                totalAyahs: _rangeClamped
-                                    ? _lastVisibleAyah
-                                    : (meta['ayahs'] as int),
-                                currentAyah:
-                                    _currentAyah ??
-                                    widget.initialAyah ??
-                                    _firstVisibleAyah,
-                                onPrevAyah: _prevAyah,
-                                onNextAyah: _nextAyah,
-                                onAyahChanged: (v) {
-                                  setState(() => _currentAyah = v);
-                                  _scrollToReading(ayah: v);
-                                },
-                                urdu: _urdu,
-                                urduLoading: _urduLoading,
-                                onUrduToggle: _toggleUrdu,
-                                onSurahSelected: _selectSurah,
-                                tabIndex: _tabIndex,
-                                tafsirSource: _selectedTafsirSource,
-                                onTafsirSourceChanged: (v) => setState(() {
-                                  _selectedTafsirSource = v;
-                                  _selectedTafsirScholar = v;
-                                  _expandedTafsirCard = v;
-                                }),
-                                // Tafsir A-/A+ resize the reading text only
-                                // (they used to scale the whole site, the
-                                // toolbar included).
-                                onFontDecrease: () {
-                                  final p = QuranReaderPrefs.instance;
-                                  p.setTranslationStep(p.translationStep - 1);
-                                },
-                                onFontIncrease: () {
-                                  final p = QuranReaderPrefs.instance;
-                                  p.setTranslationStep(p.translationStep + 1);
-                                },
-                                isBookmarked: _isBookmarked,
-                                onToggleBookmark: _toggleBookmark,
-                                onOpenPdf: (context, s) =>
-                                    context.go(WebRoutes.pdf(s)),
-                              ),
-                            ),
-                            const SizedBox(height: 26),
-                            LayoutBuilder(
-                              builder: (context, c) {
-                                if (!wide) {
-                                  return KeyedSubtree(
-                                    key: _readingTopKey,
-                                    child: _mainColumn(),
-                                  );
-                                }
-                                return Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      flex: 8,
-                                      child: KeyedSubtree(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 48),
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 18),
+                                ScrollReveal(
+                                  delay: const Duration(milliseconds: 30),
+                                  child: _BreadcrumbRow(surah: n),
+                                ),
+                                const SizedBox(height: 18),
+                                ScrollReveal(
+                                  delay: const Duration(milliseconds: 70),
+                                  child: _EditorialHero(surah: n, meta: meta),
+                                ),
+                                const SizedBox(height: 22),
+                                ScrollReveal(
+                                  delay: const Duration(milliseconds: 110),
+                                  child: _ModeTabBar(
+                                    current: _tabIndex,
+                                    onSelect: _selectTab,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                ScrollReveal(
+                                  delay: const Duration(milliseconds: 150),
+                                  child: _ControlBar(
+                                    surah: n,
+                                    totalAyahs: _rangeClamped
+                                        ? _lastVisibleAyah
+                                        : (meta['ayahs'] as int),
+                                    currentAyah:
+                                        _currentAyah ??
+                                        widget.initialAyah ??
+                                        _firstVisibleAyah,
+                                    onPrevAyah: _prevAyah,
+                                    onNextAyah: _nextAyah,
+                                    onAyahChanged: (v) {
+                                      setState(() => _currentAyah = v);
+                                      _scrollToReading(ayah: v);
+                                    },
+                                    urdu: _urdu,
+                                    urduLoading: _urduLoading,
+                                    onUrduToggle: _toggleUrdu,
+                                    onSurahSelected: _selectSurah,
+                                    tabIndex: _tabIndex,
+                                    tafsirSource: _selectedTafsirSource,
+                                    onTafsirSourceChanged: (v) => setState(() {
+                                      _selectedTafsirSource = v;
+                                      _selectedTafsirScholar = v;
+                                      _expandedTafsirCard = v;
+                                    }),
+                                    // Tafsir A-/A+ resize the reading text only
+                                    // (they used to scale the whole site, the
+                                    // toolbar included).
+                                    onFontDecrease: () {
+                                      final p = QuranReaderPrefs.instance;
+                                      p.setTranslationStep(
+                                        p.translationStep - 1,
+                                      );
+                                    },
+                                    onFontIncrease: () {
+                                      final p = QuranReaderPrefs.instance;
+                                      p.setTranslationStep(
+                                        p.translationStep + 1,
+                                      );
+                                    },
+                                    isBookmarked: _isBookmarked,
+                                    onToggleBookmark: _toggleBookmark,
+                                    onOpenPdf: (context, s) =>
+                                        context.go(WebRoutes.pdf(s)),
+                                  ),
+                                ),
+                                const SizedBox(height: 26),
+                                LayoutBuilder(
+                                  builder: (context, c) {
+                                    if (!wide) {
+                                      return KeyedSubtree(
                                         key: _readingTopKey,
                                         child: _mainColumn(),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 24),
-                                    SizedBox(
-                                      width: 320,
-                                      child: _SidePanel(
-                                        currentSurah: n,
-                                        currentJuz: _selectedJuz,
-                                        sideTab: _sideTabIndex,
-                                        onSideTab: (i) {
-                                          setState(() => _sideTabIndex = i);
-                                          if (i == 0) _ensureSideRowVisible();
-                                        },
-                                        onSelectJuz: (j) {
-                                          final r = juzRange(j);
-                                          setState(() {
-                                            _selectedJuz = j;
-                                            _currentAyah = null;
-                                            _revealedAyahs = _ayahChunk;
-                                          });
-                                          _selectSurahFrom(r.startSurah);
-                                        },
-                                        onSelectSurah: _selectSurah,
-                                        scrollController: _sideScroll,
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
+                                      );
+                                    }
+                                    return Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          flex: 8,
+                                          child: KeyedSubtree(
+                                            key: _readingTopKey,
+                                            child: _mainColumn(),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 24),
+                                        SizedBox(
+                                          width: 320,
+                                          child: _SidePanel(
+                                            currentSurah: n,
+                                            currentJuz: _selectedJuz,
+                                            sideTab: _sideTabIndex,
+                                            onSideTab: (i) {
+                                              setState(() => _sideTabIndex = i);
+                                              if (i == 0)
+                                                _ensureSideRowVisible();
+                                            },
+                                            onSelectJuz: (j) {
+                                              final r = juzRange(j);
+                                              setState(() {
+                                                _selectedJuz = j;
+                                                _currentAyah = null;
+                                                _revealedAyahs = _ayahChunk;
+                                              });
+                                              _selectSurahFrom(r.startSurah);
+                                            },
+                                            onSelectSurah: _selectSurah,
+                                            scrollController: _sideScroll,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 40),
+                              ],
                             ),
-                            const SizedBox(height: 40),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                       const WebFooter(),
                     ],
@@ -3189,7 +3202,7 @@ class _EditorialAyahCard extends StatelessWidget {
                 ),
               ),
               child: Text(
-                arabicNumeral(ayahNum),
+                '${ayahNum}',
                 style: const TextStyle(
                   fontFamily: FigmaTokens.fontFamilyArabicSerif,
                   fontSize: 10.5,
@@ -3249,7 +3262,7 @@ class _EditorialAyahCard extends StatelessWidget {
           onTap: () {
             final uri = Uri(
               path: '/quran/surah/$surah',
-              queryParameters: {'ayah': '$ayahNum'},
+              queryParameters: {'ayah': '${ayahNum}'},
             );
             _toast(context, 'Link ready: $uri');
           },
@@ -3299,43 +3312,7 @@ class _AyahBadge extends StatelessWidget {
   const _AyahBadge({required this.num});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 54,
-      height: 54,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: FigmaTokens.surfaceCream,
-        border: Border.all(
-          color: FigmaTokens.ornamentGold.withValues(alpha: 0.55),
-          width: 1.4,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: FigmaTokens.ornamentGold.withValues(alpha: 0.10),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(size: const Size(44, 44), painter: _OctaOutlinePainter()),
-          Text(
-            '$num',
-            style: const TextStyle(
-              fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: FigmaTokens.accentEmerald,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NumberBadge(number: num, size: 42);
 }
 
 class _OctaOutlinePainter extends CustomPainter {
@@ -3554,7 +3531,7 @@ class _SidePanel extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          arabicNumeral(juz),
+                          '${juz}',
                           style: const TextStyle(
                             fontFamily: FigmaTokens.fontFamilyArabicSerif,
                             fontSize: 13,
@@ -4352,78 +4329,7 @@ class _OrnateAyahBadge extends StatelessWidget {
   const _OrnateAyahBadge({required this.num});
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 66,
-      height: 66,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(66, 66),
-            painter: _DiamondFramePainter(),
-          ),
-          Transform.rotate(
-            angle: math.pi / 4,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: FigmaTokens.surfaceCream,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-          Center(
-            child: Text(
-              '$num',
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: FigmaTokens.accentEmerald,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DiamondFramePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path();
-    final w = size.width;
-    final h = size.height;
-    path.moveTo(w / 2, 2);
-    path.lineTo(w - 2, h / 2);
-    path.lineTo(w / 2, h - 2);
-    path.lineTo(2, h / 2);
-    path.close();
-    final outerPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = FigmaTokens.ornamentGold;
-    canvas.drawPath(path, outerPaint);
-
-    final inner = Path();
-    final inset = 6.0;
-    inner.moveTo(w / 2, 2 + inset);
-    inner.lineTo(w - 2 - inset, h / 2);
-    inner.lineTo(w / 2, h - 2 - inset);
-    inner.lineTo(2 + inset, h / 2);
-    inner.close();
-    final innerPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = FigmaTokens.ornamentGold.withValues(alpha: 0.55);
-    canvas.drawPath(inner, innerPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _DiamondFramePainter oldDelegate) => false;
+  Widget build(BuildContext context) => NumberBadge(number: num, size: 44);
 }
 
 class _PlayAudioButton extends StatelessWidget {
@@ -4705,37 +4611,7 @@ class _NumberedBadge extends StatelessWidget {
   const _NumberedBadge({required this.number});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 52,
-      height: 52,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: FigmaTokens.surfaceCream,
-        border: Border.all(
-          color: FigmaTokens.ornamentGold.withValues(alpha: 0.65),
-          width: 1.4,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: FigmaTokens.ornamentGold.withValues(alpha: 0.10),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Text(
-        '$number',
-        style: TextStyle(
-          fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-          fontSize: 22,
-          fontWeight: FontWeight.w900,
-          color: FigmaTokens.ornamentGold,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NumberBadge(number: number, size: 40);
 }
 
 class _SelectedPill extends StatelessWidget {
@@ -5118,131 +4994,7 @@ class _GoldFlowerBadge extends StatelessWidget {
   const _GoldFlowerBadge({required this.num});
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 64,
-      height: 64,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(64, 64),
-            painter: _Gold8PointFlowerPainter(),
-          ),
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: FigmaTokens.ornamentGold.withValues(alpha: 0.16),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Text(
-              '$num',
-              style: TextStyle(
-                fontFamily: FigmaTokens.fontFamilyDisplaySerif,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: FigmaTokens.accentEmerald,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Gold8PointFlowerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final cx = w / 2;
-    final cy = h / 2;
-    final outerPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = FigmaTokens.ornamentGold;
-    final innerPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = FigmaTokens.ornamentGold.withValues(alpha: 0.6);
-
-    final petalPath = Path();
-    final petals = 8;
-    final outerR = (w / 2) - 2;
-    final innerR = (w / 2) * 0.58;
-    for (var i = 0; i < petals; i++) {
-      final angle = (i * 2 * math.pi) / petals - math.pi / 2;
-      final nextAngle = ((i + 1) * 2 * math.pi) / petals - math.pi / 2;
-      final midAngle = angle + (nextAngle - angle) / 2;
-      final a = Offset(
-        cx + math.cos(angle) * innerR,
-        cy + math.sin(angle) * innerR,
-      );
-      final b = Offset(
-        cx + math.cos(nextAngle) * innerR,
-        cy + math.sin(nextAngle) * innerR,
-      );
-      if (i == 0) {
-        petalPath.moveTo(a.dx, a.dy);
-      }
-      final cp1 = Offset(
-        a.dx + math.cos(midAngle) * (outerR - innerR) * 0.9,
-        a.dy + math.sin(midAngle) * (outerR - innerR) * 0.9,
-      );
-      final cp2 = Offset(
-        b.dx + math.cos(midAngle) * (outerR - innerR) * 0.9,
-        b.dy + math.sin(midAngle) * (outerR - innerR) * 0.9,
-      );
-      petalPath.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, b.dx, b.dy);
-    }
-    petalPath.close();
-    canvas.drawPath(petalPath, outerPaint);
-
-    final innerPetals = 8;
-    final outerR2 = (w / 2) * 0.88;
-    final innerR2 = (w / 2) * 0.50;
-    final innerPath = Path();
-    for (var i = 0; i < innerPetals; i++) {
-      final angle =
-          (i * 2 * math.pi) / innerPetals -
-          math.pi / 2 +
-          (2 * math.pi) / (innerPetals * 2);
-      final nextAngle =
-          ((i + 1) * 2 * math.pi) / innerPetals -
-          math.pi / 2 +
-          (2 * math.pi) / (innerPetals * 2);
-      final midAngle = angle + (nextAngle - angle) / 2;
-      final a = Offset(
-        cx + math.cos(angle) * innerR2,
-        cy + math.sin(angle) * innerR2,
-      );
-      final b = Offset(
-        cx + math.cos(nextAngle) * innerR2,
-        cy + math.sin(nextAngle) * innerR2,
-      );
-      if (i == 0) innerPath.moveTo(a.dx, a.dy);
-      final apex = Offset(
-        cx + math.cos(midAngle) * outerR2,
-        cy + math.sin(midAngle) * outerR2,
-      );
-      innerPath.quadraticBezierTo(apex.dx, apex.dy, b.dx, b.dy);
-    }
-    innerPath.close();
-    canvas.drawPath(innerPath, innerPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _Gold8PointFlowerPainter oldDelegate) => false;
+  Widget build(BuildContext context) => NumberBadge(number: num, size: 44);
 }
 
 class _ArabicRightColumn extends StatelessWidget {
@@ -5289,63 +5041,7 @@ class _SmallArabicAyahBadge extends StatelessWidget {
   const _SmallArabicAyahBadge({required this.num, required this.size});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        border: Border.all(color: FigmaTokens.ornamentGold, width: 1.2),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ClipOval(
-            child: CustomPaint(
-              size: Size(size, size),
-              painter: _DiamondRingPainter(),
-            ),
-          ),
-          Text(
-            '$num',
-            style: TextStyle(
-              fontFamily: FigmaTokens.fontFamilyArabicMushaf,
-              fontSize: size * 0.42,
-              fontWeight: FontWeight.w900,
-              color: FigmaTokens.accentEmerald,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DiamondRingPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final cx = w / 2;
-    final cy = h / 2;
-    final path = Path();
-    final r = (w / 2) - 1.5;
-    path.moveTo(cx, cy - r);
-    path.lineTo(cx + r, cy);
-    path.lineTo(cx, cy + r);
-    path.lineTo(cx - r, cy);
-    path.close();
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..color = FigmaTokens.ornamentGold.withValues(alpha: 0.65);
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _DiamondRingPainter oldDelegate) => false;
+  Widget build(BuildContext context) => NumberBadge(number: num, size: size);
 }
 
 class _RefPill extends StatelessWidget {

@@ -97,72 +97,67 @@ class HadithLibraryPage extends StatelessWidget {
     setPageTitle('Authentic Hadith Library \u00b7 Ask Iman');
     return Container(
       color: figma.surfaceBackground,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 480),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 48,
+      child: LayoutBuilder(
+        builder: (context, viewport) => SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: viewport.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: webRailWidth(context),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const WebSectionHeader(
-                          eyebrow: 'Ahadith',
-                          title: 'Authentic Hadith Library',
-                          subtitle:
-                              'Six canonical collections of the Prophet\'s '
-                              'traditions \u2014 Sahih al-Bukhari, Sahih Muslim, '
-                              'Jami at-Tirmidhi, Sunan Abu Dawud, Sunan an-Nasai '
-                              'and Sunan Ibn Majah.',
-                        ),
-                        const SizedBox(height: 36),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final cols = constraints.maxWidth >= 1020
-                                ? 3
-                                : constraints.maxWidth >= 720
-                                ? 2
-                                : 1;
-                            return GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: kHadithBookSlugs.length,
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: cols,
-                                    mainAxisSpacing: 28,
-                                    crossAxisSpacing: 28,
-                                    childAspectRatio: cols == 1 ? 1.1 : 1.55,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 48,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _HadithLibraryHeader(),
+                          const SizedBox(height: 36),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final cols = constraints.maxWidth >= 1020
+                                  ? 3
+                                  : constraints.maxWidth >= 720
+                                  ? 2
+                                  : 1;
+                              return GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: kHadithBookSlugs.length,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: cols,
+                                      mainAxisSpacing: 28,
+                                      crossAxisSpacing: 28,
+                                      childAspectRatio: cols == 1 ? 1.1 : 1.55,
+                                    ),
+                                itemBuilder: (context, i) => _BookCover(
+                                  slug: kHadithBookSlugs[i],
+                                  index: i,
+                                  onTap: () => context.go(
+                                    '/quran/hadith/${kHadithBookSlugs[i]}',
                                   ),
-                              itemBuilder: (context, i) => _BookCover(
-                                slug: kHadithBookSlugs[i],
-                                index: i,
-                                onTap: () => context.go(
-                                  '/quran/hadith/${kHadithBookSlugs[i]}',
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 56),
-                      ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 56),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const WebFooter(),
-              const SizedBox(height: 72),
-            ],
+                const WebFooter(),
+              ],
+            ),
           ),
         ),
       ),
@@ -287,7 +282,9 @@ class _BookCover extends StatelessWidget {
                             fontFamily: FigmaTokens.fontFamilyUiSans,
                             fontSize: 12.5,
                             height: 1.45,
-                            color: FigmaTokens.textOnDark.withValues(alpha: 0.88),
+                            color: FigmaTokens.textOnDark.withValues(
+                              alpha: 0.88,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -399,15 +396,25 @@ class _HadithBookPageState extends State<HadithBookPage> {
     'ibn-majah': 'ibnmajah',
   };
 
-  Uri _url(String file) => Uri.base.resolve(
-    '/hadith/${_assetName[_resolved] ?? _resolved}/$file',
-  );
+  Uri _url(String file) =>
+      Uri.base.resolve('/hadith/${_assetName[_resolved] ?? _resolved}/$file');
+
+  /// The book index, with one quick retry: a single network blip used to
+  /// send the reader to the whole-book download (about 6 s for Bukhari).
+  Future<http.Response> _getMeta() async {
+    try {
+      return await http
+          .get(_url('meta.json'))
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return http.get(_url('meta.json')).timeout(const Duration(seconds: 8));
+    }
+  }
 
   Future<void> _load() async {
     try {
-      final res = await http
-          .get(_url('meta.json'))
-          .timeout(const Duration(seconds: 15));
+      final res = await _getMeta();
       if (res.statusCode != 200 || !res.body.trimLeft().startsWith('{')) {
         throw StateError('no split pages');
       }
@@ -483,7 +490,7 @@ class _HadithBookPageState extends State<HadithBookPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1180),
+                constraints: BoxConstraints(maxWidth: webRailWidth(context)),
                 child: SizedBox(
                   height: 44,
                   child: Row(
@@ -600,7 +607,7 @@ class _HadithList extends StatelessWidget {
         if (i == 0) {
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
+              constraints: BoxConstraints(maxWidth: webRailWidth(context)),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
                 child: _BookHero(
@@ -615,14 +622,14 @@ class _HadithList extends StatelessWidget {
         if (i == count + 1) {
           return const Column(
             mainAxisSize: MainAxisSize.min,
-            children: [WebFooter(), SizedBox(height: 72)],
+            children: [WebFooter()],
           );
         }
         final h = hadithAt(i - 1);
         if (h == null) {
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
+              constraints: BoxConstraints(maxWidth: webRailWidth(context)),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 child: failed
@@ -640,7 +647,7 @@ class _HadithList extends StatelessWidget {
         }
         return Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
+            constraints: BoxConstraints(maxWidth: webRailWidth(context)),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
               child: _HadithCard(
@@ -863,6 +870,114 @@ class _HadithSkeleton extends StatelessWidget {
           Align(alignment: Alignment.centerLeft, child: bar(340, 12)),
         ],
       ),
+    );
+  }
+}
+
+/// Library header with an Islamic book (the Sahih al-Bukhari cover art that
+/// the book cards already use) behind the heading, on the brand deep green.
+/// The book sits on the right and fades behind the text on phones so the
+/// heading always stays readable.
+class _HadithLibraryHeader extends StatelessWidget {
+  const _HadithLibraryHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final narrow = c.maxWidth < 640;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            constraints: BoxConstraints(minHeight: narrow ? 220 : 250),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color(0xFF063B2C),
+                  Color(0xFF0B4D3B),
+                  Color(0xFF125C45),
+                ],
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: narrow ? -40 : 24,
+                  top: narrow ? 10 : -20,
+                  bottom: narrow ? 10 : -20,
+                  child: Opacity(
+                    opacity: narrow ? 0.28 : 0.9,
+                    child: Image.asset(
+                      'assets/web_assets/home_page/ahadees_book1.png',
+                      fit: BoxFit.contain,
+                      cacheHeight: 600,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    narrow ? 22 : 36,
+                    narrow ? 26 : 38,
+                    narrow ? 22 : 260,
+                    narrow ? 26 : 38,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'AHADITH',
+                        style: TextStyle(
+                          fontFamily: FigmaTokens.fontFamilyUiSans,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.8,
+                          color: Color(0xFFE9D08A),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Semantics(
+                        header: true,
+                        headingLevel: 1,
+                        child: Text(
+                          'Authentic Hadith Library',
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                            fontSize: narrow ? 26 : 34,
+                            fontWeight: FontWeight.w800,
+                            height: 1.15,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 620),
+                        child: Text(
+                          "Six canonical collections of the Prophet's "
+                          'traditions \u2014 Sahih al-Bukhari, Sahih Muslim, '
+                          'Jami at-Tirmidhi, Sunan Abu Dawud, Sunan an-Nasai '
+                          'and Sunan Ibn Majah.',
+                          style: TextStyle(
+                            fontFamily: FigmaTokens.fontFamilyUiSans,
+                            fontSize: narrow ? 14 : 15.5,
+                            height: 1.6,
+                            color: Colors.white.withValues(alpha: 0.86),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

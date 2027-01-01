@@ -153,6 +153,8 @@ void main() {
     Size(1600, 900),
     Size(1920, 1080),
     Size(2560, 1440),
+    // 1920px screen at 50% browser zoom.
+    Size(3840, 2160),
   ];
 
   String sizeLabel(Size s) {

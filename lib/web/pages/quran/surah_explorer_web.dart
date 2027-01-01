@@ -247,7 +247,6 @@ class _AyahScrollView extends StatelessWidget {
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
         const SliverToBoxAdapter(child: WebFooter()),
-        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
     );
   }

@@ -21,12 +21,24 @@ import 'web_footer.dart';
 // now resolves against this one constant.
 const double kWebContentMaxWidth = 1240;
 
+/// Content width for the current window: the classic 1240px up to a 1400px
+/// window, then 88% of the window up to 1920px, so large, ultrawide and
+/// zoomed-out screens use their space instead of a narrow centred column.
+/// Reading text keeps its own narrower measure where a page sets one.
+double webRailWidth(BuildContext context) {
+  final w = MediaQuery.sizeOf(context).width;
+  if (w <= 1400) return kWebContentMaxWidth;
+  return (w * 0.88).clamp(kWebContentMaxWidth, 1920.0);
+}
+
 /// Centres its child inside the canonical reading column and keeps a safe
 /// gutter on narrow viewports. Use for any section that should line up with
 /// the footer and the homepage sections.
 class WebContentRail extends StatelessWidget {
   final Widget child;
-  final double maxWidth;
+
+  /// Null = the responsive [webRailWidth].
+  final double? maxWidth;
 
   /// Horizontal breathing room applied outside the rail on every viewport.
   /// Set to 0 for bands that manage their own inner padding.
@@ -35,7 +47,7 @@ class WebContentRail extends StatelessWidget {
   const WebContentRail({
     super.key,
     required this.child,
-    this.maxWidth = kWebContentMaxWidth,
+    this.maxWidth,
     this.gutter = 24,
   });
 
@@ -49,7 +61,9 @@ class WebContentRail extends StatelessWidget {
           );
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+        constraints: BoxConstraints(
+          maxWidth: maxWidth ?? webRailWidth(context),
+        ),
         child: inner,
       ),
     );
@@ -60,14 +74,16 @@ class WebContentRail extends StatelessWidget {
 class WebPageScaffold extends StatelessWidget {
   final Widget child;
   final Widget? top;
-  final double maxWidth;
+
+  /// Null = the responsive [webRailWidth].
+  final double? maxWidth;
   final Color? backgroundColor;
 
   const WebPageScaffold({
     super.key,
     required this.child,
     this.top,
-    this.maxWidth = kWebContentMaxWidth,
+    this.maxWidth,
     this.backgroundColor,
   });
 

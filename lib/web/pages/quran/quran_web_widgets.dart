@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import '../../widgets/web_widgets.dart' show webRailWidth;
 import '../../widgets/translation_text.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../widgets/web_animations.dart';
@@ -46,7 +47,9 @@ class QuranPaneContent extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 28, 24, 44),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
+                    constraints: BoxConstraints(
+                      maxWidth: webRailWidth(context),
+                    ),
                     child: child,
                   ),
                 ),

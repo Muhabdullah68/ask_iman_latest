@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/web_editorial_tokens.dart';
 import '../pages/about_page.dart' show AboutPage;
 import 'web_animations.dart';
-import 'web_widgets.dart' show HoverLift, kWebContentMaxWidth;
+import 'web_widgets.dart' show HoverLift, webRailWidth;
 import '../web_router.dart' show WebRoutes;
 
 typedef _E = WebEditorialTokens;
@@ -61,12 +61,13 @@ class WebFooter extends StatelessWidget {
             right: false,
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+              // 84 at the bottom (was 24 plus a blank 72px strip on some
+              // pages): the floating Ask AI button never covers the last
+              // line, and there is no empty band below the footer.
+              padding: const EdgeInsets.fromLTRB(24, 56, 24, 84),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: kWebContentMaxWidth,
-                  ),
+                  constraints: BoxConstraints(maxWidth: webRailWidth(context)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

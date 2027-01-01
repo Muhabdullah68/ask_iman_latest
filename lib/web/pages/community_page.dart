@@ -34,7 +34,7 @@ class CommunityPage extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
             child: CircularProgressIndicator(
-              color: FigmaTokens.accentGoldAmber
+              color: FigmaTokens.accentGoldAmber,
             ),
           );
         }
@@ -53,8 +53,6 @@ class CommunityPage extends StatelessWidget {
     );
   }
 }
-
-
 
 /// Charity sub-page — full charity campaign list with footer.
 class CharityPage extends StatelessWidget {
@@ -80,8 +78,8 @@ class CharityPage extends StatelessWidget {
                       Align(
                         alignment: Alignment.topCenter,
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: kWebContentMaxWidth,
+                          constraints: BoxConstraints(
+                            maxWidth: webRailWidth(context),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

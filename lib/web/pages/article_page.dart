@@ -129,7 +129,7 @@ class _ArticleHero extends StatelessWidget {
               ),
             ),
           WebContentRail(
-            maxWidth: 1180,
+            maxWidth: webRailWidth(context),
             child: Padding(
               padding: EdgeInsets.fromLTRB(0, 32, wide ? 360 : 0, 44),
               child: HeroEntrance(
@@ -399,7 +399,7 @@ class ArticlesIndexPage extends StatelessWidget {
     setPageTitle('${category ?? 'All'} articles · Islamic Studies · Ask Iman');
     return WebPageScaffold(
       backgroundColor: _cream,
-      maxWidth: 1180,
+      maxWidth: webRailWidth(context),
       child: Padding(
         padding: const EdgeInsets.only(top: 36),
         child: Column(

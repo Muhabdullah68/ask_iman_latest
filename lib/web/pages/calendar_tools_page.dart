@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import '../widgets/web_widgets.dart' show webRailWidth;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/web_animations.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -143,7 +144,7 @@ class _CalendarToolsPageState extends State<CalendarToolsPage>
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: BoxConstraints(maxWidth: webRailWidth(context)),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 800;
@@ -235,7 +236,7 @@ class _CalendarToolsPageState extends State<CalendarToolsPage>
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: BoxConstraints(maxWidth: webRailWidth(context)),
           child: _UpcomingEventsWidget(
             expanded: _eventsExpanded,
             onToggleExpand: () => setState(() => _eventsExpanded = true),
@@ -250,7 +251,7 @@ class _CalendarToolsPageState extends State<CalendarToolsPage>
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: BoxConstraints(maxWidth: webRailWidth(context)),
           child: const _PrayerTimesWidget(),
         ),
       ),
@@ -275,7 +276,7 @@ class _HeroSection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: BoxConstraints(maxWidth: webRailWidth(context)),
           child: Row(
             children: [
               Expanded(

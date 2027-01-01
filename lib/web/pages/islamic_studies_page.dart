@@ -16,19 +16,32 @@ class IslamicStudiesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     setPageTitle('Islamic Studies: Learn, Reflect, Apply · Ask Iman');
-    return SingleChildScrollView(
-      physics: webScrollPhysics,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: const [
-          _Hero(),
-          _BrowseCategories(),
-          _FeaturedArticles(),
-          _LatestArticles(),
-          SizedBox(height: 56),
-          _DecorativeFooterBanner(),
-          WebFooter(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: webScrollPhysics,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Hero(),
+                  _BrowseCategories(),
+                  _FeaturedArticles(),
+                  _LatestArticles(),
+                  SizedBox(height: 56),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [_DecorativeFooterBanner(), WebFooter()],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
