@@ -51,6 +51,9 @@ import 'pages/quran/quran_pdf_web.dart';
 import 'pages/quran/surah_reading_page.dart';
 import 'pages/quran_page.dart';
 import 'pages/search_page.dart';
+import 'pages/info_pages.dart';
+import 'pages/qibla_prayer_page.dart';
+import '../core/utils/seo_meta.dart';
 import 'widgets/web_shell.dart';
 
 class WebRoutes {
@@ -71,6 +74,11 @@ class WebRoutes {
   static const islamicStudies = '/islamic-studies';
   static const search = '/search';
   static const comingSoon = '/coming-soon';
+  static const qibla = '/qibla';
+  static const prayerTimes = '/prayer-times';
+  static const privacy = '/privacy';
+  static const terms = '/terms';
+  static const help = '/help';
   static const askAi = '/ask-ai';
   static const adminDashboard = '/secret-admin-dashboard';
 
@@ -135,7 +143,152 @@ Widget _slideFadeTransition(Widget child, Animation<double> animation) {
   );
 }
 
+/// Title and description for each fixed page. Pages with their own subject
+/// (a surah, an article, a hadith book) are not listed: they set their own
+/// title when they open.
+const Map<String, ({String title, String description})> kRouteSeo = {
+  '/': (
+    title: 'Ask Iman: Quran, Hadith, Prayer Times & Islamic AI',
+    description:
+        'Read the Quran with translation and tafseer, search authentic '
+        'Hadith, find prayer times and the Qibla, and ask Islamic questions '
+        'answered from the Quran and Hadith.',
+  ),
+  '/quran': (
+    title: 'Quran Explorer: Talawat, Tarjuma, Tafseer · Ask Iman',
+    description:
+        'Read and listen to all 114 surahs with Arabic text, English and Urdu '
+        'translation and tafseer.',
+  ),
+  '/quran/talawat': (
+    title: 'Quran Talawat: Recitation · Ask Iman',
+    description: 'Listen to the recitation of every surah of the Quran.',
+  ),
+  '/quran/tarjuma': (
+    title: 'Quran Tarjuma: English & Urdu Translation · Ask Iman',
+    description:
+        'The Quran with Sahih International English and Ahmed Ali Urdu '
+        'translation, ayah by ayah.',
+  ),
+  '/quran/tafseer': (
+    title: 'Quran Tafseer: Explanation of the Quran · Ask Iman',
+    description: 'Tafseer (explanation) of the Quran, surah by surah.',
+  ),
+  '/quran/hadith': (
+    title: 'Authentic Hadith Library · Ask Iman',
+    description:
+        'Search Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami\' '
+        'at-Tirmidhi, Sunan an-Nasa\'i and Sunan Ibn Majah.',
+  ),
+  '/quran/juzz': (
+    title: 'Quran by Juz (Para) · Ask Iman',
+    description: 'Read the Quran by its 30 juz (paras).',
+  ),
+  '/quran/pdf': (
+    title: 'Quran PDF Downloads · Ask Iman',
+    description: 'Download surahs of the Quran as PDF.',
+  ),
+  '/islamic-studies': (
+    title: 'Islamic Studies: Learn, Reflect, Apply · Ask Iman',
+    description:
+        'Articles and lessons on Islamic belief, worship and character.',
+  ),
+  '/calendar-tools': (
+    title: 'Hijri Calendar, Tasbeeh & Prayer Times · Ask Iman',
+    description:
+        'The Hijri calendar with upcoming Islamic events, a digital tasbeeh '
+        'and today\'s prayer times.',
+  ),
+  '/calendar-tools/99-names': (
+    title: '99 Names of Allah: Asmaul Husna · Ask Iman',
+    description: 'The 99 beautiful names of Allah with meanings.',
+  ),
+  '/calendar-tools/tasbeeh': (
+    title: 'Tasbeeh: Digital Dhikr Counter · Ask Iman',
+    description: 'A simple digital tasbeeh counter for your daily dhikr.',
+  ),
+  '/qibla': (
+    title: 'Qibla Finder: Direction of the Kaaba · Ask Iman',
+    description:
+        'Find the Qibla direction from your location or city, in degrees from '
+        'true north, with today\'s prayer times.',
+  ),
+  '/prayer-times': (
+    title: 'Prayer Times Today · Ask Iman',
+    description:
+        'Today\'s Fajr, Dhuhr, Asr, Maghrib and Isha times for your location, '
+        'with Hanafi and Shafi\'i Asr.',
+  ),
+  '/community': (
+    title: 'Community: Classes, Groups & Charity · Ask Iman',
+    description: 'Join Islamic classes and study groups.',
+  ),
+  '/charity': (
+    title: 'Charity: Sadaqah, Zakat & Relief · Ask Iman',
+    description: 'Support verified charity campaigns and help requests.',
+  ),
+  '/about': (
+    title: 'About Us: Our Mission · Ask Iman',
+    description: 'Who we are, what Ask Iman offers and how to contact us.',
+  ),
+  '/ask-ai': (
+    title: 'Ask AI: Islamic answers with sources · Ask Iman',
+    description:
+        'Ask Islamic questions in English, Urdu or Roman Urdu and get answers '
+        'with the Quran and Hadith references shown.',
+  ),
+  '/search': (
+    title: 'Search · Ask Iman',
+    description: 'Search the Quran, Hadith and Islamic Studies.',
+  ),
+  '/privacy': (
+    title: 'Privacy Policy · Ask Iman',
+    description: 'How Ask Iman collects, uses and protects your information.',
+  ),
+  '/terms': (
+    title: 'Terms of Service · Ask Iman',
+    description: 'The terms for using the Ask Iman app and website.',
+  ),
+  '/help': (
+    title: 'Help & FAQ · Ask Iman',
+    description: 'Answers to common questions about Ask Iman.',
+  ),
+  '/sign-in': (
+    title: 'Sign In · Ask Iman',
+    description: 'Sign in to your Ask Iman account.',
+  ),
+  '/sign-up': (
+    title: 'Join Free · Ask Iman',
+    description: 'Create a free Ask Iman account.',
+  ),
+  '/profile': (
+    title: 'Profile: My Account · Ask Iman',
+    description: 'Your Ask Iman profile.',
+  ),
+};
+
+String? _lastSeoPath;
+
+/// Sets the tab title and meta description after every navigation, so the
+/// previous page's title never stays behind.
+void _applyRouteSeo(GoRouterState state) {
+  final path = state.uri.path.length > 1 && state.uri.path.endsWith('/')
+      ? state.uri.path.substring(0, state.uri.path.length - 1)
+      : state.uri.path;
+  if (path == _lastSeoPath) return;
+  _lastSeoPath = path;
+  // Every page is its own canonical URL (query strings are view state).
+  WidgetsBinding.instance.addPostFrameCallback((_) => setPageCanonical(path));
+  final seo = kRouteSeo[path];
+  if (seo == null) return; // the page sets its own title
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    setPageTitle(seo.title);
+    setPageDescription(seo.description);
+  });
+}
+
 CustomTransitionPage<void> _buildPage(Widget child, GoRouterState state) {
+  _applyRouteSeo(state);
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
@@ -438,12 +591,46 @@ final router = GoRouter(
           _buildPage(const WebShell(child: AskAiPage()), state),
     ),
 
-    // ── Placeholders ──────────────────────────────────────────────────────
+    // ── Tools and information pages ───────────────────────────────────────
+    GoRoute(
+      path: WebRoutes.qibla,
+      name: 'qibla',
+      pageBuilder: (context, state) => _buildPage(
+        const WebShell(child: QiblaPrayerPage(qiblaFirst: true)),
+        state,
+      ),
+    ),
+    GoRoute(
+      path: WebRoutes.prayerTimes,
+      name: 'prayerTimes',
+      pageBuilder: (context, state) => _buildPage(
+        const WebShell(child: QiblaPrayerPage(qiblaFirst: false)),
+        state,
+      ),
+    ),
+    GoRoute(
+      path: WebRoutes.privacy,
+      name: 'privacy',
+      pageBuilder: (context, state) =>
+          _buildPage(const WebShell(child: PrivacyPolicyPage()), state),
+    ),
+    GoRoute(
+      path: WebRoutes.terms,
+      name: 'terms',
+      pageBuilder: (context, state) =>
+          _buildPage(const WebShell(child: TermsOfServicePage()), state),
+    ),
+    GoRoute(
+      path: WebRoutes.help,
+      name: 'help',
+      pageBuilder: (context, state) =>
+          _buildPage(const WebShell(child: HelpFaqPage()), state),
+    ),
+    // Old links to the retired placeholder page go home.
     GoRoute(
       path: WebRoutes.comingSoon,
       name: 'comingSoon',
-      pageBuilder: (context, state) =>
-          _buildPage(const WebShell(child: ComingSoonPage()), state),
+      redirect: (context, state) => WebRoutes.home,
     ),
 
     // ── Hidden admin dashboard (guard) ────────────────────────────────────
@@ -474,6 +661,12 @@ final router = GoRouter(
       ),
     ),
   ],
-  errorBuilder: (context, state) =>
-      WebShell(child: ComingSoonPage(title: 'Page Not Found')),
+  errorBuilder: (context, state) {
+    _lastSeoPath = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setPageTitle('Page not found · Ask Iman');
+      setPageDescription('This page does not exist on Ask Iman.');
+    });
+    return const WebShell(child: NotFoundPage());
+  },
 );

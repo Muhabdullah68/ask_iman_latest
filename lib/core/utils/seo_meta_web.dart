@@ -13,7 +13,43 @@ void setTitle(String title) {
     if (html.document.title != title) {
       html.document.title = title;
     }
+    _setMeta('property', 'og:title', title);
+    _setMeta('name', 'twitter:title', title);
   } catch (_) {
     // Silently swallow — failing to set a title is non-critical.
+  }
+}
+
+void setDescription(String description) {
+  _setMeta('name', 'description', description);
+  _setMeta('property', 'og:description', description);
+  _setMeta('name', 'twitter:description', description);
+}
+
+void _setMeta(String attr, String key, String value) {
+  try {
+    var el = html.document.head?.querySelector('meta[$attr="$key"]');
+    if (el == null) {
+      el = html.MetaElement()..setAttribute(attr, key);
+      html.document.head?.append(el);
+    }
+    el.setAttribute('content', value);
+  } catch (_) {
+    // Non-critical.
+  }
+}
+
+void setCanonical(String path) {
+  try {
+    final href = '${html.window.location.origin}$path';
+    var el = html.document.head?.querySelector('link[rel="canonical"]');
+    if (el == null) {
+      el = html.LinkElement()..rel = 'canonical';
+      html.document.head?.append(el);
+    }
+    el.setAttribute('href', href);
+    _setMeta('property', 'og:url', href);
+  } catch (_) {
+    // Non-critical.
   }
 }

@@ -11,6 +11,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/figma_tokens.dart';
 import '../../core/utils/seo_meta.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../data/site_contact.dart';
 import '../widgets/web_animations.dart';
 import '../widgets/web_ornaments.dart';
 import '../widgets/web_widgets.dart';
@@ -621,14 +623,40 @@ class _ContactSectionState extends State<_ContactSection> {
     setState(() {
       _sending = true;
     });
-    // The form is intentionally non-navigation: we simulate submission for
-    // now. Real delivery will land in the ask_iman_admin repo inbox.
-    await Future.delayed(const Duration(milliseconds: 600));
+    // The website has no mail server: open the visitor's email app with the
+    // message filled in, addressed to the support inbox. "Sent" is only shown
+    // once the email app actually opened.
+    final subject = _subject.text.trim().isEmpty
+        ? 'Message from the Ask Iman website'
+        : _subject.text.trim();
+    final body =
+        '${_message.text.trim()}\n\n'
+        '— ${_name.text.trim()} (${_email.text.trim()})';
+    final uri = Uri(
+      scheme: 'mailto',
+      path: kSupportEmail,
+      query:
+          'subject=${Uri.encodeComponent(subject)}'
+          '&body=${Uri.encodeComponent(body)}',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(uri);
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _sent = true;
+      _sent = opened;
     });
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open an email app. Please email us at $kSupportEmail.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -642,7 +670,7 @@ class _ContactSectionState extends State<_ContactSection> {
           title: 'Reach Out to Us',
           subtitle:
               'Questions, feedback or partnership? We would love to hear '
-              'from you. We typically reply within 24 hours.',
+              'from you. Email us at $kSupportEmail or use the form below.',
         ),
         const SizedBox(height: 24),
         Container(
@@ -779,7 +807,7 @@ class _ContactSectionState extends State<_ContactSection> {
                                         ),
                                         SizedBox(width: 8),
                                         Text(
-                                          'Message sent! We will get back to you soon.',
+                                          'Your email app has opened with your message. Press Send there to reach us at $kSupportEmail.',
                                           style: TextStyle(
                                             fontFamily:
                                                 FigmaTokens.fontFamilyUiSans,

@@ -316,9 +316,9 @@ class WebFooter extends StatelessWidget {
   static const List<({String label, String route})> _supportLinks = [
     (label: 'About Us', route: WebRoutes.about),
     (label: 'Contact Us', route: '${WebRoutes.about}#contact'),
-    (label: 'Privacy Policy', route: '/coming-soon'),
-    (label: 'Terms of Service', route: '/coming-soon'),
-    (label: 'Help & FAQ', route: '/coming-soon'),
+    (label: 'Privacy Policy', route: WebRoutes.privacy),
+    (label: 'Terms of Service', route: WebRoutes.terms),
+    (label: 'Help & FAQ', route: WebRoutes.help),
   ];
 
   /// Navigates to a footer link, scrolling to the anchor when the route

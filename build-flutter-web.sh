@@ -26,6 +26,9 @@ flutter build web --release
 echo "Step 4: split hadith corpus into small pages for the website"
 node tools/split_hadith.js build/web/hadith
 
+echo "Step 5: 404 page (the app itself, served with a real 404 status)"
+cp build/web/index.html build/web/404.html
+
 echo "=== Flutter Web build complete ==="
 echo "Output directory: $(pwd)/build/web"
 ls -la build/web/

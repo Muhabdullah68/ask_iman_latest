@@ -5,3 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 void setTitle(String title) {}
+
+void setDescription(String description) {}
+
+void setCanonical(String path) {}

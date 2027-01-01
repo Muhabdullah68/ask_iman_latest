@@ -7,7 +7,107 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/",
+      "destination": "/index"
+    },
+    {
+      "source": "/qibla",
+      "destination": "/index"
+    },
+    {
+      "source": "/prayer-times",
+      "destination": "/index"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index"
+    },
+    {
+      "source": "/help",
+      "destination": "/index"
+    },
+    {
+      "source": "/charity",
+      "destination": "/index"
+    },
+    {
+      "source": "/about",
+      "destination": "/index"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index"
+    },
+    {
+      "source": "/sign-in",
+      "destination": "/index"
+    },
+    {
+      "source": "/search",
+      "destination": "/index"
+    },
+    {
+      "source": "/ask-ai",
+      "destination": "/index"
+    },
+    {
+      "source": "/coming-soon",
+      "destination": "/index"
+    },
+    {
+      "source": "/secret-admin-dashboard",
+      "destination": "/index"
+    },
+    {
+      "source": "/quran",
+      "destination": "/index"
+    },
+    {
+      "source": "/quran/:path*",
+      "destination": "/index"
+    },
+    {
+      "source": "/calendar-tools",
+      "destination": "/index"
+    },
+    {
+      "source": "/calendar-tools/:path*",
+      "destination": "/index"
+    },
+    {
+      "source": "/community",
+      "destination": "/index"
+    },
+    {
+      "source": "/community/:path*",
+      "destination": "/index"
+    },
+    {
+      "source": "/sign-up",
+      "destination": "/index"
+    },
+    {
+      "source": "/sign-up/:path*",
+      "destination": "/index"
+    },
+    {
+      "source": "/pending-approval",
+      "destination": "/index"
+    },
+    {
+      "source": "/pending-approval/:path*",
+      "destination": "/index"
+    },
+    {
+      "source": "/islamic-studies",
+      "destination": "/index"
+    },
+    {
+      "source": "/islamic-studies/:path*",
       "destination": "/index"
     }
   ],

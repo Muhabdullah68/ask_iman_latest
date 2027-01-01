@@ -33,6 +33,8 @@ import 'package:ask_iman/web/pages/about_page.dart';
 import 'package:ask_iman/web/pages/auth_page.dart';
 import 'package:ask_iman/web/pages/calendar_tools_page.dart';
 import 'package:ask_iman/web/pages/coming_soon_page.dart';
+import 'package:ask_iman/web/pages/info_pages.dart';
+import 'package:ask_iman/web/pages/qibla_prayer_page.dart';
 import 'package:ask_iman/web/pages/community_page.dart';
 import 'package:ask_iman/web/pages/home_page.dart';
 import 'package:ask_iman/web/pages/islamic_studies_page.dart';
@@ -201,11 +203,43 @@ void main() {
     await _settleAndUnmount(t);
   });
 
-  testWidgets('ComingSoonPage renders without overflow at all widths', (
+  testWidgets('NotFoundPage renders without overflow at all widths', (t) async {
+    for (final s in sizes) {
+      await _pumpAt(t, const NotFoundPage(), s, '404 ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('PrivacyPolicyPage renders without overflow at all widths', (
     t,
   ) async {
     for (final s in sizes) {
-      await _pumpAt(t, const ComingSoonPage(), s, 'ComingSoon ${sizeLabel(s)}');
+      await _pumpAt(t, const PrivacyPolicyPage(), s, 'Privacy ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('TermsOfServicePage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final s in sizes) {
+      await _pumpAt(t, const TermsOfServicePage(), s, 'Terms ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('HelpFaqPage renders without overflow at all widths', (t) async {
+    for (final s in sizes) {
+      await _pumpAt(t, const HelpFaqPage(), s, 'Help ${sizeLabel(s)}');
+    }
+    await _settleAndUnmount(t);
+  });
+
+  testWidgets('QiblaPrayerPage renders without overflow at all widths', (
+    t,
+  ) async {
+    for (final s in sizes) {
+      await _pumpAt(t, const QiblaPrayerPage(), s, 'Qibla ${sizeLabel(s)}');
     }
     await _settleAndUnmount(t);
   });
@@ -292,12 +326,31 @@ void main() {
     t,
   ) async {
     const widths = [
-      320, 360, 375, 390, 414, 430, 480, 768, 820, 1024, 1180, 1280, 1366,
-      1440, 1600, 1920,
+      320,
+      360,
+      375,
+      390,
+      414,
+      430,
+      480,
+      768,
+      820,
+      1024,
+      1180,
+      1280,
+      1366,
+      1440,
+      1600,
+      1920,
     ];
     const labels = [
-      'Home', 'Quran', 'Hadith', 'Islamic Studies', 'Tools',
-      'Charity', 'Community',
+      'Home',
+      'Quran',
+      'Hadith',
+      'Islamic Studies',
+      'Tools',
+      'Charity',
+      'Community',
     ];
     for (final w in widths) {
       final size = Size(w.toDouble(), 900);
@@ -384,12 +437,7 @@ void main() {
     t,
   ) async {
     for (final s in sizes) {
-      await _pumpAt(
-        t,
-        const CommunityPage(),
-        s,
-        'Community ${sizeLabel(s)}',
-      );
+      await _pumpAt(t, const CommunityPage(), s, 'Community ${sizeLabel(s)}');
     }
     await _settleAndUnmount(t);
   });

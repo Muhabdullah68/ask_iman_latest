@@ -1,59 +1,88 @@
 // lib/web/pages/coming_soon_page.dart
 // ─────────────────────────────────────────────────────────────────────────────
-// ASK IMAN WEBSITE — COMING SOON
+// ASK IMAN WEBSITE: page-not-found (404).
 //
-// Graceful placeholder for features still under construction.
+// The old "Under Construction" placeholder is retired: every feature it stood
+// in for now has a real page, and /coming-soon redirects home.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../core/theme/figma_tokens.dart';
+import '../web_router.dart' show WebRoutes;
 import '../widgets/web_widgets.dart';
 
-class ComingSoonPage extends StatelessWidget {
-  final String title;
-  const ComingSoonPage({super.key, this.title = 'Coming Soon'});
+class NotFoundPage extends StatelessWidget {
+  const NotFoundPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final figma = context.figma;
+    final links = <({String label, String route})>[
+      (label: 'Home', route: WebRoutes.home),
+      (label: 'Quran', route: WebRoutes.quran),
+      (label: 'Hadith', route: '${WebRoutes.quran}/hadith'),
+      (label: 'Prayer Times', route: WebRoutes.prayerTimes),
+      (label: 'Ask AI', route: WebRoutes.askAi),
+      (label: 'Help & FAQ', route: WebRoutes.help),
+    ];
     return WebPageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 40),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 32),
+            padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 32),
             decoration: BoxDecoration(
               gradient: figma.heroGradient,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Column(
               children: [
-                Icon(Icons.construction_rounded,
-                    size: 48, color: figma.accentGoldAmber)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
-                    .slideY(begin: 0, end: -0.05, duration: 1500.ms, curve: Curves.easeInOut),
-                const SizedBox(height: 16),
                 Text(
-                  'Under Construction',
+                  '404',
+                  style: TextStyle(
+                    fontFamily: FigmaTokens.fontFamilyDisplaySerif,
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    color: figma.accentGoldAmber,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Page not found',
                   style: TextStyle(
                     fontFamily: FigmaTokens.fontFamilyDisplaySerif,
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
                     color: figma.textHeading,
                   ),
-                ).animate().fadeIn(duration: 400.ms),
+                ),
                 const SizedBox(height: 8),
                 Text(
-                  'This section is being crafted with care. Check back soon.',
+                  'The link may be old or mistyped. Try one of these:',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: FigmaTokens.fontFamilyUiSans,
-                    fontSize: 14,
+                    fontSize: 14.5,
                     color: figma.textBody,
                   ),
-                ).animate(delay: const Duration(milliseconds: 150)).fadeIn(duration: 400.ms),
+                ),
+                const SizedBox(height: 22),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final l in links)
+                      WebButton(
+                        label: l.label,
+                        outlined: l.route != WebRoutes.home,
+                        onPressed: () => context.go(l.route),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
