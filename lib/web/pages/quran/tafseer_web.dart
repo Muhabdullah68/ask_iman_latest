@@ -541,7 +541,7 @@ class _TafseerList extends StatelessWidget {
           for (var n = 1; n <= 30; n++)
             _RowListItem(
               key: ValueKey('juz-$n'),
-              leading: arabicNumeral(n),
+              leading: '$n',
               title: 'Juz $n',
               subtitle: _juzLabel(n),
               subtitleMaxLines: 2,

@@ -210,7 +210,7 @@ class _JuzBook extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    'الجزء ${arabicNumeral(juzNum)}',
+                                    'الجزء $juzNum',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
