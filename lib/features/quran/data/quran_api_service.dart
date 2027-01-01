@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import 'kfgqpc_text.dart';
@@ -545,6 +546,93 @@ class QuranApiService {
     );
   }
 
+  // ── Local Quran text (no third-party API) ─────────────────────────────────
+  // The bundled corpus (assets/corpus/quran_{ara,eng,urd}.json) holds the
+  // same quran-uthmani-hafs, en.sahih and ur.ahmedali editions as the API;
+  // all 6,236 ayahs were compared and found identical (1 Jan 2027). On the
+  // website each surah is also published as /quran-text/<n>.json at build
+  // time (tools/split_quran.js), so a surah opens with one small same-site
+  // request. The API stays as the last fallback.
+
+  static Future<Map<String, List<dynamic>>>? _bundled;
+
+  /// The three bundled editions, loaded once.
+  static Future<Map<String, List<dynamic>>> _bundledQuran() => _bundled ??=
+      () async {
+        final out = <String, List<dynamic>>{};
+        for (final l in const ['ara', 'eng', 'urd']) {
+          final text = await rootBundle.loadString(
+            'assets/corpus/quran_$l.json',
+          );
+          out[l] = ((jsonDecode(text) as Map)['data'] as Map)['surahs'] as List;
+        }
+        return out;
+      }().catchError((Object e) {
+        _bundled = null; // allow a later retry
+        throw e;
+      });
+
+  /// Rows {n, a, t, u} for [num] from the website's per-surah file, or from
+  /// the bundled corpus. Null when neither is available.
+  static Future<List<Map<String, String>>?> _localRows(int num) async {
+    if (num < 1 || num > 114) return null;
+    if (kIsWeb) {
+      try {
+        final r = await http
+            .get(Uri.base.resolve('/quran-text/$num.json'))
+            .timeout(const Duration(seconds: 8));
+        if (r.statusCode == 200 && r.body.trimLeft().startsWith('[')) {
+          return [
+            for (final e in jsonDecode(r.body) as List)
+              {
+                'n': '${e['n']}',
+                'a': '${e['a']}',
+                't': '${e['t']}',
+                'u': '${e['u']}',
+              },
+          ];
+        }
+      } catch (e) {
+        debugPrint('quran-text $num unavailable: $e');
+      }
+    }
+    try {
+      final q = await _bundledQuran();
+      final ar = (q['ara']![num - 1] as Map)['ayahs'] as List;
+      final en = (q['eng']![num - 1] as Map)['ayahs'] as List;
+      final ur = (q['urd']![num - 1] as Map)['ayahs'] as List;
+      if (en.length != ar.length || ur.length != ar.length) return null;
+      return [
+        for (var i = 0; i < ar.length; i++)
+          {
+            'n': '${(ar[i] as Map)['numberInSurah']}',
+            'a': '${(ar[i] as Map)['text']}',
+            't': '${(en[i] as Map)['text']}',
+            'u': '${(ur[i] as Map)['text']}',
+          },
+      ];
+    } catch (e) {
+      debugPrint('bundled Quran unavailable: $e');
+      return null;
+    }
+  }
+
+  /// Ayahs of [num] in the same shape as the API path, from local text.
+  static Future<List<Map<String, String>>?> _localSurah(int num) async {
+    final rows = await _localRows(num);
+    if (rows == null || rows.isEmpty) return null;
+    return KfgqpcText.apply(num, [
+      for (final r in rows)
+        {
+          'a': cleanArabicText(r['a']!),
+          't': r['t']!,
+          'tu': r['u']!,
+          'num': r['n']!,
+          'audio': '',
+        },
+    ]);
+  }
+
   /// In-flight de-duplication so the prefetcher and a real read never race to
   /// download the same surah twice.
   static final Map<String, Future<dynamic>> _inFlight = {};
@@ -563,6 +651,8 @@ class QuranApiService {
   /// [fetchUrdu] and cached separately.
   static Future<List<Map<String, String>>?> fetchSurah(int num) async {
     return _dedupe<List<Map<String, String>>?>('surah:$num', () async {
+      final local = await _localSurah(num);
+      if (local != null) return local;
       try {
         final results = await Future.wait([
           http.get(Uri.parse('$_base/surah/$num/$_arabic')),
@@ -602,6 +692,10 @@ class QuranApiService {
   /// common path costs 2 requests instead of 3.
   static Future<Map<String, String>?> fetchUrdu(int num) async {
     return _dedupe<Map<String, String>?>('urdu:$num', () async {
+      final rows = await _localRows(num);
+      if (rows != null && rows.isNotEmpty) {
+        return {for (final r in rows) r['n']!: r['u']!};
+      }
       try {
         final r = await http
             .get(Uri.parse('$_base/surah/$num/$_urdu'))
@@ -621,6 +715,8 @@ class QuranApiService {
   /// Fetches Arabic + English + Urdu together (3 requests). Kept for callers
   /// that genuinely want all translations up front.
   static Future<List<Map<String, String>>?> fetchSurahFull(int num) async {
+    final local = await _localSurah(num);
+    if (local != null) return local;
     try {
       final results = await Future.wait([
         http.get(Uri.parse('$_base/surah/$num/$_arabic')),

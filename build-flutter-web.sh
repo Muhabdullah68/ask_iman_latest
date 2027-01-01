@@ -26,6 +26,9 @@ flutter build web --release
 echo "Step 4: split hadith corpus into small pages for the website"
 node tools/split_hadith.js build/web/hadith
 
+echo "Step 4b: split the verified Quran text into one file per surah"
+node tools/split_quran.js build/web/quran-text
+
 echo "Step 5: 404 page (the app itself, served with a real 404 status)"
 cp build/web/index.html build/web/404.html
 
